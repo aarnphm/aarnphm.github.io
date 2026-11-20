@@ -157,7 +157,6 @@ export function dressTree(grown: GrownTree) {
   type Cluster = {
     marks: Record<Exclude<Tone, 'trunk' | 'bark'>, string[]>
     snow: string[]
-    flip: string[]
     sprout: string[]
   }
   const clusters = new Map<number, Cluster>()
@@ -174,12 +173,7 @@ export function dressTree(grown: GrownTree) {
     const key = plan.owner[index]
     let cluster = clusters.get(key)
     if (!cluster) {
-      cluster = {
-        marks: { light: [], crown: [], dark: [], gold: [] },
-        snow: [],
-        flip: [],
-        sprout: [],
-      }
+      cluster = { marks: { light: [], crown: [], dark: [], gold: [] }, snow: [], sprout: [] }
       clusters.set(key, cluster)
     }
     const cell = `M${x} ${y}h${pixel}v${pixel}h${-pixel}Z`
@@ -188,12 +182,9 @@ export function dressTree(grown: GrownTree) {
     const exposed = !cells.has(cellKey(x / pixel, y / pixel - 1))
     if (exposed)
       cluster.snow.push(`M${x} ${y}h${pixel}v${Math.max(1, Math.floor(pixel / 2))}h${-pixel}Z`)
-    // Broadleaves show their paler undersides when a gust turns them; needles do not.
     let hash = Math.imul(x / pixel, 374761393) + Math.imul(y / pixel, 668265263)
     hash = Math.imul(hash ^ (hash >>> 13), 1274126177)
     hash = (hash ^ (hash >>> 16)) >>> 0
-    if (!habit.needles && tone !== 'light' && hash % (kind === 'aspen' ? 4 : 7) === 0)
-      cluster.flip.push(cell)
     // The first leaves of spring, and the last of autumn, are a third of a broadleaf crown. A
     // conifer's new growth comes at the tips of its shoots, on top of the old needles.
     if (habit.needles ? exposed && (hash >>> 3) % 2 === 0 : (hash >>> 3) % 3 === 0)
@@ -248,9 +239,6 @@ export function dressTree(grown: GrownTree) {
           .filter(tone => cluster.marks[tone].length)
           .map(tone => `<path class="trail-tree-${tone}" d="${cluster.marks[tone].join('')}"/>`)
           .join('') +
-        (cluster.flip.length
-          ? `<path class="trail-tree-flip" d="${cluster.flip.join('')}"/>`
-          : '') +
         (cluster.sprout.length
           ? `<path class="trail-tree-sprout" d="${cluster.sprout.join('')}"/>`
           : '') +

@@ -1,0 +1,37 @@
+// Pond water in flat tones (visitor-trail/pond-water.ts). The canvas takes these colours, so the
+// theme sets them like any other fill. In order: the far bank's mirror, the deep middle, the far
+// water, a step toward the viewer, the near water under the sky, a lapping dash, a glint, the
+// shallows over mud, and three leaves. On paper the near water keeps the pond's own colour and
+// the far water is darker. In the dark theme the far water keeps it and the near water is lighter.
+.homepage-trail-scene {
+  .trail-pond {
+    --trail-pond-0: color-mix(in srgb, var(--light) 20%, #829a9f);
+    --trail-pond-1: color-mix(in srgb, var(--light) 30%, #8fa5a8);
+    --trail-pond-2: color-mix(in srgb, var(--light) 40%, #96a9ab);
+    --trail-pond-3: color-mix(in srgb, var(--light) 52%, #99acae);
+    --trail-pond-4: color-mix(in srgb, var(--light) 64%, #9caeb0);
+    --trail-pond-5: color-mix(in srgb, var(--light) 80%, #9caeb0);
+    --trail-pond-6: color-mix(in srgb, var(--light) 94%, #9caeb0);
+    --trail-pond-7: color-mix(in srgb, var(--light) 50%, #9aa58c);
+    --trail-pond-8: #b44039;
+    --trail-pond-9: #ce7134;
+    --trail-pond-10: #c8a121;
+  }
+  .trail-scene[data-lighting='moonlit'] .trail-pond {
+    --trail-pond-0: color-mix(in srgb, var(--light) 80%, #829a9f);
+    --trail-pond-1: color-mix(in srgb, var(--light) 72%, #9caeb0);
+    --trail-pond-2: color-mix(in srgb, var(--light) 64%, #9caeb0);
+    --trail-pond-3: color-mix(in srgb, var(--light) 55%, #93b8be);
+    --trail-pond-4: color-mix(in srgb, var(--light) 42%, #9fbbbd);
+    --trail-pond-5: color-mix(in srgb, var(--light) 34%, #a3baba);
+    --trail-pond-6: color-mix(in srgb, var(--light) 6%, #b7c2bf);
+    --trail-pond-7: color-mix(in srgb, var(--light) 45%, #8fa297);
+  }
+  .trail-pond-water {
+    pointer-events: none;
+  }
+  .trail-pond-canvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+}

@@ -186,15 +186,15 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .trail-weather-gust {
-      animation: trail-weather-gust var(--trail-wind-period, 8s) linear infinite;
+      animation: trail-weather-gust var(--trail-wind-loop, 19s) linear infinite;
       animation-delay: var(--trail-weather-delay, 0s);
     }
     .trail-weather-sweep {
-      animation: trail-weather-sweep var(--trail-wind-period, 8s) steps(40, end) infinite;
+      animation: trail-weather-sweep var(--trail-wind-loop, 19s) steps(96, end) infinite;
       animation-delay: var(--trail-weather-delay, 0s);
     }
     .trail-weather-paw {
-      animation: trail-weather-paw var(--trail-wind-period, 8s) linear infinite;
+      animation: trail-weather-paw var(--trail-wind-loop, 19s) linear infinite;
       animation-delay: var(--trail-weather-delay, 0s);
     }
     .trail-weather-snow {
@@ -226,41 +226,43 @@
   }
 }
 
-// A streak runs the length of its streamline as the gust front passes, in step with the leaf
-// clusters below it (their peak is at 34% of the same period and delay).
+// These three play once in the wind's loop of gusts. Each mark shows one gust, and its delay puts
+// that gust's centre 14.2% into the keyframes (markDelay in visitor-trail/wind-field.ts), so the
+// mark and the crowns near it move together. A mark under a weak patch is fainter.
+// A streak runs the length of its streamline as the gust passes.
 @keyframes trail-weather-gust {
   0%,
-  20% {
+  8.3% {
     stroke-dashoffset: 34;
     opacity: 0;
   }
-  26% {
-    opacity: calc(0.35 + var(--trail-gust-strength, 0) * 0.45);
+  10.8% {
+    opacity: calc((0.35 + var(--trail-gust-strength, 0) * 0.45) * var(--trail-mark-weight, 1));
   }
-  42% {
-    opacity: calc(0.3 + var(--trail-gust-strength, 0) * 0.4);
+  17.5% {
+    opacity: calc((0.3 + var(--trail-gust-strength, 0) * 0.4) * var(--trail-mark-weight, 1));
   }
-  48%,
+  20%,
   100% {
     stroke-dashoffset: -100;
     opacity: 0;
   }
 }
-// The grass lies down as the front arrives (the leaves peak at 34%), runs downwind, and stands up.
+// The grass lies down as the gust arrives, runs downwind, and stands up.
 @keyframes trail-weather-sweep {
   0%,
-  22% {
+  9.2% {
     opacity: 0;
     transform: translate(0, 0);
   }
-  30% {
-    opacity: calc(0.4 + var(--trail-gust-strength, 0) * 0.5);
+  12.5% {
+    opacity: calc((0.4 + var(--trail-gust-strength, 0) * 0.5) * var(--trail-mark-weight, 1));
   }
-  44% {
-    opacity: calc(0.3 + var(--trail-gust-strength, 0) * 0.4);
+  18.3% {
+    opacity: calc((0.3 + var(--trail-gust-strength, 0) * 0.4) * var(--trail-mark-weight, 1));
     transform: translate(var(--trail-sweep-x, 0), var(--trail-sweep-y, 0));
   }
-  52%,
+  21.7%,
   100% {
     opacity: 0;
     transform: translate(
@@ -271,16 +273,16 @@
 }
 @keyframes trail-weather-paw {
   0%,
-  24% {
+  10% {
     opacity: 0;
   }
-  32% {
-    opacity: calc(0.45 + var(--trail-gust-strength, 0) * 0.45);
+  13.3% {
+    opacity: calc((0.45 + var(--trail-gust-strength, 0) * 0.45) * var(--trail-mark-weight, 1));
   }
-  40% {
-    opacity: calc(0.3 + var(--trail-gust-strength, 0) * 0.3);
+  16.7% {
+    opacity: calc((0.3 + var(--trail-gust-strength, 0) * 0.3) * var(--trail-mark-weight, 1));
   }
-  50%,
+  20.8%,
   100% {
     opacity: 0;
   }

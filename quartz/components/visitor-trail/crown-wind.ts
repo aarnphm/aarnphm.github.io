@@ -1,9 +1,13 @@
 import type { MotionTuning } from './motion-tuning'
 import {
-  frontStrength,
+  gustArrival,
+  gustWeight,
+  gusts,
   loopAlong,
   loopUp,
-  sampleWind,
+  sumWind,
+  windAcross,
+  windLoop,
   windTables,
   type WindShape,
 } from './wind-field'
@@ -12,39 +16,39 @@ import {
 // far crown in one piece.
 type Clump = {
   leaves: SVGGElement
-  flip: SVGPathElement | null
   // Share of the crown's lean it takes, growing toward the crown top.
   lift: number
   // Share of the leaf loop it walks: stiff at the middle of the crown, loose at its edge.
   loose: number
+  // Cells a conifer's tier dips for each cell of reach as the trunk bends, most on the low boughs.
+  bob: number
   cell: number
-  // Seconds the gust front takes to reach it from the tree's foot.
+  // Seconds the wind takes to reach it from the tree's foot.
   lag: number
   // Its place along the wind in wavelengths of the leaf wave, from its place in the scene.
   wave: number
   offset: string
-  flipped: boolean
 }
 type Crown = {
   clumps: Clump[]
   // Scene y of the tree's foot, to skip trees out of view.
   ground: number
-  // The tree's place across the wind, which sets how hard each front hits it.
-  across: number
+  // How hard each gust blows at the tree, from its place across the wind, and the seconds into
+  // the loop when each one reaches its foot.
+  weights: number[]
+  arrivals: number[]
   shape: WindShape
   // The tree's own give, a conifer's stiffer leaves, and its longer lever.
   give: number
   flutter: number
   sway: number
-  // Seconds behind the scene's gust clock, from the tree's place along the wind.
-  delay: number
   // Pieces that have left rest hold a zero offset there, so the compositor keeps their textures.
   armed: boolean
   held: boolean
   resting: boolean
 }
 
-const needled = new Set(['pine', 'spruce', 'fir', 'hemlock', 'cypress', 'larch'])
+const needled = new Set(['pine', 'spruce', 'fir', 'hemlock', 'cypress', 'larch', 'sequoia'])
 // Poses change ten times a second. A slower clock reads as steps and a faster one as jitter.
 const interval = 100
 const reread = 3000
@@ -57,8 +61,8 @@ const turn = Math.PI * 2
 const still = 'translate(0 0)'
 
 // Leaf clumps walk a small loop in whole cells as a wave travelling downwind, and the crown leans
-// into each gust and swings back like a spring. Between gusts the air is still and nothing is
-// written. The clock writes only offsets that changed, for trees uncovered during the opening.
+// into each gust that crosses it and swings back like a spring. Between gusts the air is still and
+// nothing is written. The clock writes only offsets that changed, for trees uncovered during the opening.
 export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: MotionTuning) {
   const document = scene.ownerDocument
   const view = document.defaultView
@@ -72,6 +76,8 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
   let counted = -1
   let cached = false
   let read = -Infinity
+  // The wind period the crowns' arrival times were worked out for.
+  let timed = 0
   let frame = 0
   let last = -Infinity
   let moving = false
@@ -85,9 +91,7 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
     for (const crown of crowns) {
       for (const clump of crown.clumps) {
         if (clump.offset) clump.leaves.removeAttribute('transform')
-        if (clump.flipped) clump.flip?.style.removeProperty('opacity')
         clump.offset = ''
-        clump.flipped = false
       }
       crown.armed = false
       crown.resting = true
@@ -107,8 +111,12 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
     const pace = Math.hypot(lagX, lagY)
     const windX = pace ? lagX / pace : 1
     const windY = pace ? lagY / pace : 0
+    timed = number(style, '--trail-wind-period') || 9
+    const loop = windLoop(timed)
+    const box = scene.querySelector('svg')?.viewBox.baseVal
+    const width = box?.width || 1024
+    const height = box?.height || 768
     crowns = []
-    const places: number[] = []
     const site = (element: SVGGElement) => {
       const root = element.closest<SVGGElement>(
         '.trail-tree, .trail-woodland-tree, .trail-understory',
@@ -118,21 +126,22 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
       const conifer = needled.has(root?.dataset.tree ?? '')
       const x = Number(root?.dataset.groundX ?? 0)
       const y = Number(root?.dataset.groundY ?? 0)
+      const across = windAcross(x, y, windX, windY, width, height)
+      const travel = x * lagX + y * lagY
       const crown: Crown = {
         clumps: [],
         ground: y,
-        across: 0.5,
+        weights: gusts.map(gust => gustWeight(gust, across)),
+        arrivals: gusts.map(gust => gustArrival(gust, loop, travel)),
         shape: conifer ? 'conifer' : 'broadleaf',
         give: Math.sqrt(Number.isFinite(scale) && scale > 0 ? scale : 1),
         flutter: conifer ? 0.45 : 1,
         sway: conifer ? 1.8 : 1.3,
-        delay: Number(tree?.dataset.windDelay) || 0,
         armed: false,
         held: false,
         resting: true,
       }
       crowns.push(crown)
-      places.push(y * windX - x * windY)
       return { crown, tree, x, y, size: Number(root?.dataset.treeScale) || 1 }
     }
     // The bands of an evergreen's trunk slide with the lean and take no part in the leaf loop.
@@ -140,36 +149,35 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
     const stems = (at: ReturnType<typeof site>) => {
       if (!at.tree) return
       for (const stem of at.tree.getElementsByClassName('trail-tree-stem'))
-        at.crown.clumps.push(clump(stem as SVGGElement, at, false))
+        at.crown.clumps.push({ ...clump(stem as SVGGElement, at), bob: 0 })
       const ornament = at.tree.querySelector<SVGGElement>('[data-holiday-tree]')
       if (ornament)
         at.crown.clumps.push({
-          ...clump(ornament, at, false),
+          ...clump(ornament, at),
           lift: 0.5,
           loose: 0,
+          bob: 0,
           cell:
             Number(at.tree.querySelector<SVGGElement>('.trail-tree-leaves')?.dataset.leafCell) || 1,
         })
     }
-    const clump = (group: SVGGElement, at: ReturnType<typeof site>, flips: boolean): Clump => {
+    const clump = (group: SVGGElement, at: ReturnType<typeof site>): Clump => {
       const x = (Number(group.dataset.leafX) || 0) * at.size
       const y = (Number(group.dataset.leafY) || 0) * at.size
-      const flip = flips ? group.querySelector<SVGPathElement>('.trail-tree-flip') : null
       const loose = Number(group.dataset.leafLoose)
+      const lift = Number(group.dataset.leafLift) || 0
       return {
         leaves: group,
-        flip,
-        lift: Number(group.dataset.leafLift) || 0,
+        lift,
         loose: Number.isFinite(loose) ? loose : 0.7,
+        bob: at.crown.shape === 'conifer' ? (1 - lift) * 0.8 : 0,
         cell: Number(group.dataset.leafCell) || 1,
         lag: x * lagX + y * lagY,
         wave: ((at.x + x) * windX + (at.y + y) * windY) / wavelength,
         offset: group.getAttribute('transform') ?? '',
-        // A reread can land during a peak; retain its painted state so the next step releases it.
-        flipped: flip !== null && flip.style.opacity !== '',
       }
     }
-    if (webgl)
+    if (webgl) {
       for (const element of canopies) {
         const canopy = element as SVGGElement
         const at = site(canopy)
@@ -182,14 +190,13 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
           const sample = canopy.querySelector<SVGGElement>('.trail-tree-leaves')
           at.crown.clumps.push({
             leaves: canopy,
-            flip: null,
             lift: 0.7,
             loose: 0.6,
+            bob: 0,
             cell: Number(sample?.dataset.leafCell) || 1,
             lag: 0,
             wave: (at.x * windX + at.y * windY) / wavelength,
             offset: canopy.getAttribute('transform') ?? '',
-            flipped: false,
           })
           continue
         }
@@ -197,9 +204,17 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
         stems(at)
         for (const child of canopy.children)
           if (child.classList.contains('trail-tree-leaves'))
-            at.crown.clumps.push(clump(child as SVGGElement, at, false))
+            at.crown.clumps.push(clump(child as SVGGElement, at))
       }
-    else {
+      // A plant of the understory has no canopy: its top is one piece.
+      for (const element of leaves) {
+        const top = element as SVGGElement
+        if (top.parentElement?.classList.contains('trail-tree-canopy')) continue
+        const at = site(top)
+        at.crown.held = true
+        at.crown.clumps.push(clump(top, at))
+      }
+    } else {
       const owners = new Map<Element, ReturnType<typeof site>>()
       for (const element of leaves) {
         const group = element as SVGGElement
@@ -211,18 +226,10 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
           owners.set(owner, at)
           stems(at)
         }
-        at.crown.clumps.push(clump(group, at, true))
+        at.crown.clumps.push(clump(group, at))
       }
     }
-    let low = Infinity
-    let high = -Infinity
-    for (const place of places) {
-      low = Math.min(low, place)
-      high = Math.max(high, place)
-    }
-    for (let index = 0; index < crowns.length; index++) {
-      const crown = crowns[index]
-      if (high > low) crown.across = (places[index] - low) / (high - low)
+    for (const crown of crowns) {
       for (const piece of crown.clumps) {
         if (!piece.offset) continue
         if (crown.held) crown.armed = true
@@ -244,27 +251,29 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
     frame = view.requestAnimationFrame(step)
     if (time - last < interval) return
     last = time
+    const style = scene.style
+    const period = number(style, '--trail-wind-period') || 9
     if (
       time - read > reread ||
+      period !== timed ||
       leaves.length + canopies.length !== counted ||
       (scene.dataset.trailRenderer === 'webgl') !== cached
     )
       collect(time)
-    const style = scene.style
     const pushX = number(style, '--trail-leaf-push-x')
     // Cells a loose clump at the top of the crown moves at the gust's peak.
     const push = (number(style, '--trail-leaf-push') || Math.abs(pushX)) * (tuning.wind / 100)
-    const period = number(style, '--trail-wind-period') || 9
     const lagX = number(style, '--trail-leaf-lag-x')
     const lagY = number(style, '--trail-leaf-lag-y')
     const pace = Math.hypot(lagX, lagY)
     // Crowns sway sideways on the page. A wind blowing up or down it still stirs them a little.
     const across = pace ? lagX / pace : pushX < 0 ? -1 : 1
     const heading = Math.abs(across) < 0.4 ? (across < 0 ? -0.4 : 0.4) : across
-    const flip = number(style, '--trail-leaf-flip')
     // Harder wind shortens the leaf wave's period.
     const beat = 1.9 - 0.5 * Math.min(1, number(style, '--trail-gust-strength'))
     const tables = windTables(period)
+    // Seconds until the gust pattern repeats.
+    const span = tables.loop
     const top = view.scrollY - sceneTop - 40
     const bottom = top + view.innerHeight + 200
     const now = time / 1000
@@ -272,34 +281,34 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
     moving = true
     for (const crown of crowns) {
       if (crown.ground < top || crown.ground > bottom) continue
-      const passed = (now - crown.delay) / period
-      const front = Math.floor(passed)
-      const u = passed - front
+      const { weights, arrivals } = crown
       const lean = tables.lean[crown.shape]
-      const reach = push * crown.give * frontStrength(front, crown.across)
+      const reach = push * crown.give
       // Still air and a crown at rest: nothing to work out and nothing to write.
       if (
         crown.resting &&
-        (Math.abs(sampleWind(lean, u)) * crown.sway +
-          sampleWind(tables.breeze, u) * crown.flutter) *
+        (Math.abs(sumWind(lean, span, now, weights, arrivals)) * crown.sway +
+          Math.min(1, sumWind(tables.breeze, span, now, weights, arrivals)) * crown.flutter) *
           reach <
           0.5
       )
         continue
       let resting = true
       for (const clump of crown.clumps) {
-        const at = u - clump.lag / period
-        const gust = sampleWind(tables.gust, at)
-        const breeze = sampleWind(tables.breeze, at)
+        const gust = Math.min(1, sumWind(tables.gust, span, now, weights, arrivals, clump.lag))
+        const breeze = Math.min(1, sumWind(tables.breeze, span, now, weights, arrivals, clump.lag))
         const angle = turn * (clock - clump.wave)
         const loop = (clump.loose * crown.flutter * reach) / 2.2
+        const bend = sumWind(lean, span, now, weights, arrivals, clump.lag)
         const dx =
           Math.round(
-            (sampleWind(lean, at) * crown.sway * clump.lift * reach +
-              loopAlong(angle, breeze, gust) * loop) *
+            (bend * crown.sway * clump.lift * reach + loopAlong(angle, breeze, gust) * loop) *
               heading,
           ) * clump.cell
-        const dy = Math.round(loopUp(angle, breeze, gust) * loop) * -clump.cell
+        // A bough dips as the trunk bends away and lifts as it swings back.
+        const dy =
+          (Math.round(bend * clump.bob * reach) - Math.round(loopUp(angle, breeze, gust) * loop)) *
+          clump.cell
         const moved = dx !== 0 || dy !== 0
         if (moved) resting = false
         // The first piece to leave rest takes the rest of its crown with it in one write each, so
@@ -317,15 +326,6 @@ export function mountCrownWind(scene: HTMLElement, signal: AbortSignal, tuning: 
           if (offset) clump.leaves.setAttribute('transform', offset)
           else clump.leaves.removeAttribute('transform')
           clump.offset = offset
-        }
-        // Undersides show while a gust is at its hardest.
-        if (clump.flip) {
-          const flipped = flip > 0 && gust > 0.85
-          if (flipped !== clump.flipped) {
-            if (flipped) clump.flip.style.opacity = flip.toFixed(3)
-            else clump.flip.style.removeProperty('opacity')
-            clump.flipped = flipped
-          }
         }
       }
       crown.resting = resting

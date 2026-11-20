@@ -244,6 +244,59 @@ export function* planTrailTreeSteps(
       }
       yield
     }
+  // Waterside trees stand on the far bank of the pond, a few pixels behind the waterline, so the
+  // water below them can carry their reflections. They come last and draw from their own
+  // generator, so every other tree keeps its slot and its draws.
+  const shore = trailRandom(seed ^ 0x1b873593)
+  const shoreTrees = Math.max(2, Math.min(5, Math.round(pond.rx / 28)))
+  for (let index = 0; index < shoreTrees; index++) {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      // The foot stands 4 to 9 px behind the waterline straight in front of it, whatever the
+      // pond's proportions; past 0.9 of the half width the shore turns away and leaves no water.
+      const across = (shore() - 0.5) * 1.8
+      const candidate = {
+        x: pond.x + across * pond.rx,
+        y: pond.y - pond.ry * Math.sqrt(1 - across * across) - 4 - shore() * 5,
+      }
+      if (
+        candidate.x < 26 ||
+        candidate.x > width - 30 ||
+        candidate.y < meadowTop + 64 ||
+        creekDistance(candidate, landscape) <=
+          Math.max(16, creekSection(candidate, landscape).waterHalf + 12) ||
+        Math.hypot(candidate.x - camp.x, candidate.y - camp.y) <= 102 ||
+        // A crown on the bank hides what stands close behind it, so a shore tree keeps out of the
+        // column in front of a hearth or a tent.
+        clearings.some(
+          site =>
+            candidate.y > site.y &&
+            candidate.y - site.y < 80 &&
+            Math.abs(candidate.x - site.x) < Math.min(site.radius, 64),
+        ) ||
+        nearestDistance(candidate, roots) <= 18 ||
+        nearestDistance(candidate, walks) <= 12
+      )
+        continue
+      roots.push(candidate)
+      placements.push({
+        id: `tree-shore-${index + 1}`,
+        x: Math.round(candidate.x),
+        y: Math.round(candidate.y),
+        standalone: true,
+        foothill: false,
+        cluster: 0,
+        kind: waterside[Math.floor(shore() * waterside.length)],
+        treeSeed: Math.floor(shore() * 4294967296),
+        height: 36 + shore() * 20,
+        growth: 1,
+        generation: 0,
+        log: null,
+        pool: waterside,
+      })
+      break
+    }
+    yield
+  }
   return yield* grow(placements, landscape, forestYear(now), water)
 }
 
@@ -262,7 +315,12 @@ function* grow(
   const placements: TreePlacement[] = []
   for (const [slot, plannedPlacement] of planned.entries()) {
     const { pool, ...placement } = plannedPlacement
-    if (!pool || year < 0) placements.push(placement)
+    // A shore tree stays low through every generation, so the far meadow shows over its crown and
+    // its reflection ends inside the pond.
+    const low = placement.id.startsWith('tree-shore-')
+    const settle = (tree: TreePlacement) =>
+      placements.push(low ? { ...tree, height: Math.round(16 + (tree.height - 16) * 0.45) } : tree)
+    if (!pool || year < 0) settle(placement)
     else {
       const edge = placement.id.startsWith('tree-edge-')
       const occupant = slotOccupant(
@@ -274,7 +332,7 @@ function* grow(
         placement.standalone && !edge,
         water.get(placement.id),
       )
-      placements.push({ ...placement, ...occupant })
+      settle({ ...placement, ...occupant })
     }
     yield
   }

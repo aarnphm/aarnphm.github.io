@@ -1,5 +1,6 @@
 // Grass and wildflower drifts on the open meadow. Blade tips lean as each gust front reaches the
-// drift: the delay comes from the drift's position along the wind, as for the tree crowns.
+// drift: the delay comes from the drift's position along the wind, as for the tree crowns. The
+// pond's reeds and bank plants lean by the same rule, a whole cell of their own at a time.
 .homepage-trail-scene {
   .trail-meadow {
     shape-rendering: crispEdges;
@@ -62,9 +63,16 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .trail-meadow-tips {
-      animation: trail-meadow-lean var(--trail-wind-period, 8s) steps(1, end) infinite;
+      animation: trail-meadow-lean var(--trail-wind-loop, 19s) steps(1, end) infinite;
+      // The grass leans with the gust that crosses the whole scene. That gust reaches a drift 7%
+      // into the keyframes below, just after the tips come to their full lean. The delay is
+      // negative, and the animation counts from the frame clock's zero (visitor-trail/wind-clock.ts).
       animation-delay: calc(
-        var(--mx, 0) * var(--trail-leaf-lag-x, 0s) + var(--my, 0) * var(--trail-leaf-lag-y, 0s)
+        mod(
+            var(--trail-front-at, 0s) - var(--trail-wind-loop, 19s) * 0.07 + var(--mx, 0) *
+              var(--trail-front-lag-x, 0s) + var(--my, 0) * var(--trail-front-lag-y, 0s),
+            var(--trail-wind-loop, 19s)
+          ) - var(--trail-wind-loop, 19s)
       );
     }
     .trail-scene[data-weather-motion='paused'] .trail-meadow-tips {
@@ -78,16 +86,16 @@
   100% {
     transform: translateX(0);
   }
-  8% {
-    transform: translateX(round(calc(var(--trail-leaf-push-x, 1) * 1px), 1px));
+  3.3% {
+    transform: translateX(round(calc(var(--trail-leaf-push-x, 1) * 1px), var(--tip-cell, 1px)));
   }
-  14% {
-    transform: translateX(round(calc(var(--trail-leaf-push-x, 1) * 2px), 1px));
+  5.8% {
+    transform: translateX(round(calc(var(--trail-leaf-push-x, 1) * 2px), var(--tip-cell, 1px)));
   }
-  26% {
-    transform: translateX(round(calc(var(--trail-leaf-push-x, 1) * 1px), 1px));
+  10.8% {
+    transform: translateX(round(calc(var(--trail-leaf-push-x, 1) * 1px), var(--tip-cell, 1px)));
   }
-  36% {
+  15% {
     transform: translateX(0);
   }
 }

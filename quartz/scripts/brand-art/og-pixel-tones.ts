@@ -50,7 +50,7 @@ const trees = (scope: string, leaf: Leaf, lightgray: string, sky: string, haze: 
 }
 // The pet's eyes a row down from the brim, so they do not read as a fringe under the hat.
 const hidden =
-  '.trail-tree-limbs,.trail-tree-sprout,.trail-tree-bud,.trail-tree-snow,.trail-winter-kit,.trail-fair-weather-kit,.trail-camp-drift,.trail-fire-thaw,.trail-smoulder,.trail-camp-shadow,.trail-firelight-halo,.trail-smoke,.camp>.trail-log,[data-part]{display:none}[data-part=eyes-down]{display:inline}'
+  '.trail-tree-limbs,.trail-tree-sprout,.trail-tree-bud,.trail-tree-snow,.trail-winter-kit,.trail-fair-weather-kit,.trail-camp-drift,.trail-fire-thaw,.trail-smoulder,.trail-camp-shadow,.trail-firelight-halo,.camp>.trail-log,[data-part]{display:none}[data-part=eyes-down]{display:inline}'
 
 // The pet as trail-pet.scss prints it (the 404's tones) by day, and by night a dark body in a
 // moonlight keyline as the night card's camper is drawn.

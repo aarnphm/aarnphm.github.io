@@ -2,16 +2,6 @@
 $bare: ':is(.trail-tree, .trail-woodland-tree):is([data-tree="maple"], [data-tree="oak"], [data-tree="aspen"], [data-tree="birch"], [data-tree="larch"], [data-tree="willow"], [data-tree="beech"])';
 
 .homepage-trail-scene {
-  // Undersides are the crown's own light tone, a little paler; the paper never shows through.
-  .trail-tree-flip {
-    fill: color-mix(
-      in srgb,
-      color-mix(in srgb, var(--trail-tree-light) 82%, var(--trail-leaf-lit))
-        calc(100% - var(--trail-tree-haze, 0%)),
-      var(--light)
-    );
-    opacity: 0;
-  }
   .trail-tree-hollow {
     fill: color-mix(
       in srgb,
@@ -72,8 +62,7 @@ $bare: ':is(.trail-tree, .trail-woodland-tree):is([data-tree="maple"], [data-tre
       .trail-tree-light,
       .trail-tree-crown,
       .trail-tree-dark,
-      .trail-tree-gold,
-      .trail-tree-flip
+      .trail-tree-gold
     ) {
       display: none;
     }

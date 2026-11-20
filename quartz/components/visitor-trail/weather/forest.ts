@@ -52,9 +52,7 @@ export function createForestWeather(
     host.dispatchEvent(new CustomEvent('trail:sun', { detail: { dx, dy, low } }))
   }
   const refreshForest = () => {
-    const { weather, seed } = read()
-    const state = decoration(weather)
-    const period = 9 - state.gust * 3
+    const { seed } = read()
     scene.querySelectorAll<SVGGElement>('.trail-tree-motion').forEach(tree => {
       const root = tree.closest<SVGGElement>('.trail-tree, .trail-woodland-tree, .trail-understory')
       const random = trailRandom(
@@ -62,15 +60,9 @@ export function createForestWeather(
           Math.imul(Number(root?.dataset.groundX ?? 0), 16807) ^
           Math.imul(Number(root?.dataset.groundY ?? 0), 48271),
       )
-      const alongWind =
-        Number(root?.dataset.groundX ?? 0) * state.dx +
-        Number(root?.dataset.groundY ?? 0) * state.dy
-      const travel = alongWind / (55 + state.gust * 90) + random() * 0.8
-      const phase = ((travel % period) + period) % period
+      // The tree's own give in the wind. When a gust reaches it comes from where it stands.
       const strength = (0.55 + random() * 0.45).toFixed(2)
-      const delay = (phase - period).toFixed(2)
       if (tree.dataset.windScale !== strength) tree.dataset.windScale = strength
-      if (tree.dataset.windDelay !== delay) tree.dataset.windDelay = delay
     })
     updateLighting()
   }

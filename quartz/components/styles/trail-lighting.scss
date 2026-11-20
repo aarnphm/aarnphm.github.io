@@ -1,3 +1,6 @@
+@use 'sass:list';
+@use 'sass:math';
+
 body[data-slug='index'] {
   .visitor-weather-sun,
   .visitor-weather-moon {
@@ -79,13 +82,40 @@ body[data-home-theme-freeze] *::after {
     fill: var(--dark);
     opacity: 0.2;
   }
+  // Firelight in flat steps (visitor-trail/firelight.ts). The steps lie over each other, so each
+  // adds its share of one warm tone, and the innermost is paler. The pool has three frames, a
+  // narrow, a rest and a wide one; the rest frame shows while nothing moves.
   .trail-firelight {
     opacity: 0;
     pointer-events: none;
-    shape-rendering: auto;
+    shape-rendering: crispEdges;
+  }
+  .trail-firelight-step {
+    fill: var(--trail-firelight, #da702c);
+    opacity: var(--trail-firelight-step, 0.13);
+  }
+  .trail-firelight-core {
+    fill: var(--trail-firelight-core, #f2bd72);
+  }
+  .trail-firelight-frame {
+    opacity: 0;
+    &:nth-child(2) {
+      opacity: 1;
+    }
   }
   [data-night='true'] {
     --trail-fire-night-dim: 0.4;
+  }
+  // A camper who sits by a burning fire takes its light after dark: the figure is a step warmer
+  // than the lit ground under it, and the edge that faces the flame a step more.
+  .trail-camper-firelit {
+    --trail-firelight-step: 0.24;
+    display: none;
+    pointer-events: none;
+    shape-rendering: crispEdges;
+  }
+  .trail-scene[data-lighting='moonlit'] [data-firelit='true'] .trail-camper-firelit {
+    display: inline;
   }
   .trail-tree-shadow {
     transform-origin: 0 0;
@@ -138,12 +168,14 @@ body[data-home-theme-freeze] *::after {
       &[data-weather-motion='paused'] .trail-weather-star {
         animation-play-state: paused;
       }
-      .trail-firelight-pool {
-        animation: trail-firelight-breathe 4200ms ease-in-out infinite;
+      @for $frame from 1 through 3 {
+        .trail-firelight-frame:nth-child(#{$frame}) {
+          animation: trail-firelight-#{$frame} 4200ms steps(1, end) infinite;
+        }
       }
-      &[data-camp-motion='paused'] .trail-firelight-pool,
-      [data-night='true'] .trail-firelight-pool {
-        animation-play-state: paused;
+      &[data-camp-motion='paused'] .trail-firelight-frame,
+      [data-night='true'] .trail-firelight-frame {
+        animation: none;
       }
     }
   }
@@ -167,15 +199,19 @@ body[data-home-theme-freeze] *::after {
   }
 }
 
-@keyframes trail-firelight-breathe {
-  0%,
-  100% {
-    opacity: 0.65;
-  }
-  45% {
-    opacity: 0.9;
-  }
-  72% {
-    opacity: 0.72;
+// The pool's frame for each 300 ms of a 4.2 s loop: 1 narrow, 2 rest, 3 wide. The uneven order
+// keeps the flicker off a regular pulse.
+$flicker: 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 1, 2, 3, 2;
+@for $frame from 1 through 3 {
+  @keyframes trail-firelight-#{$frame} {
+    @for $slot from 1 through list.length($flicker) {
+      $shown: 0;
+      @if list.nth($flicker, $slot) == $frame {
+        $shown: 1;
+      }
+      #{math.percentage(math.div($slot - 1, list.length($flicker)))} {
+        opacity: $shown;
+      }
+    }
   }
 }

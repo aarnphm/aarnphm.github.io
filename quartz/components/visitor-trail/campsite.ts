@@ -1,3 +1,4 @@
+import { trailFirelight } from './firelight'
 import { halloweenCostume } from './holiday-sprites'
 import { pixels } from './pixels'
 import { trailSnowBank } from './winter'
@@ -31,6 +32,15 @@ const fire = {
   C: 'trail-flame-core',
 }
 
+// Firelight on a seated camper: one warm step over the figure and one more on the edge that faces
+// the flame. The seat turns the figure to the fire, so that edge is the last cell of each row.
+// campfire.ts shows it while the camp's fire burns.
+const firelit = (rows: readonly string[]) => {
+  const lit = rows.map(row => row.replace(/[^.]/g, 'L'))
+  const edge = lit.map(row => row.replace(/L(?=\.*$)/, 'E'))
+  return `<g class="trail-camper-firelit">${pixels(lit, { L: 'trail-firelight-step' }, 2)}${pixels(edge, { E: 'trail-firelight-step trail-firelight-core' }, 2)}</g>`
+}
+
 export function campFigure(pose: 'walk' | 'build' | 'sit', packed = false) {
   const rows =
     pose === 'sit'
@@ -55,7 +65,7 @@ export function campFigure(pose: 'walk' | 'build' | 'sit', packed = false) {
           ]
         : ['.H..', 'HHH.', 'FFF.', '.HS.', 'CRRR', 'CCCM', '.DD.', 'B.BB']
   return (
-    `<g class="trail-fair-weather-clothes">${pixels(rows, figure, 2)}</g><g class="trail-winter-clothes" transform="translate(0 ${pose === 'sit' ? -6 : -4})">${pixels(winterRows, winterFigure, 2)}</g>` +
+    `<g class="trail-fair-weather-clothes">${pixels(rows, figure, 2)}${pose === 'sit' ? firelit(rows) : ''}</g><g class="trail-winter-clothes" transform="translate(0 ${pose === 'sit' ? -6 : -4})">${pixels(winterRows, winterFigure, 2)}${pose === 'sit' ? firelit(winterRows) : ''}</g>` +
     halloweenCostume(pose === 'build' ? 4 : 2, 0) +
     (packed
       ? `<g class="trail-camp-pack" transform="translate(-5 1)">${pixels(['RRRR', 'PPPP', 'PLPP', 'PPPP', 'PLPP'], { R: 'trail-hiker-bedroll', P: 'trail-hiker-pack-cloth', L: 'trail-hiker-pack-strap' }, 2)}</g><path class="trail-hiker-pole" d="M11 5h1v10h-1Z"/>`
@@ -64,20 +74,11 @@ export function campFigure(pose: 'walk' | 'build' | 'sit', packed = false) {
 }
 
 export function trailCampsite(seated = true) {
-  const glow = `trail-firelight-${crypto.randomUUID()}`
   return `
-    <defs><radialGradient id="${glow}" class="trail-firelight-gradient">
-      <stop offset="0" stop-color="#f2bd72" stop-opacity="0.48"/>
-      <stop offset="0.35" stop-color="#da702c" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#da702c" stop-opacity="0"/>
-    </radialGradient></defs>
     <g class="trail-camp-drift" transform="translate(-60 -8)">${trailSnowBank(0x29c763, 76, 25)}</g>
     <g class="trail-camp-drift" transform="translate(57 12)">${trailSnowBank(0x741a62, 60, 21)}</g>
     <path class="trail-fire-thaw" d="M-28-5h56v3h10v4h7v6h-7v4H28v3h-56v-3h-10V8h-7V2h7v-4h10Z"/>
-    <g class="trail-firelight" aria-hidden="true">
-      <ellipse class="trail-firelight-halo" cx="0" cy="-9" rx="68" ry="48" fill="url(#${glow})"/>
-      <ellipse class="trail-firelight-pool" cx="0" cy="7" rx="84" ry="30" fill="url(#${glow})"/>
-    </g>
+    ${trailFirelight}
     <path class="trail-hearth" d="M-26-1h52v3h6v3h-6v3h-52v-3h-6v-3h6Z"/>
     <path class="trail-camp-shadow" d="M-42 3h19v3h-19ZM23 3h19v3H23Z"/>
     <path class="trail-log" d="M-39 2h9v4h-9ZM30 2h9v4h-9Z"/>
@@ -120,8 +121,6 @@ export function trailCampsite(seated = true) {
     </g>
     <path class="trail-ember" d="M2-27h2v2H2Z"/>
     <path class="trail-ember trail-ember-late" d="M-5-22h2v2h-2Z"/>
-    <path class="trail-smoke" d="M-2-33h3v3h-3Z"/>
-    <path class="trail-smoke trail-smoke-late" d="M4-40h3v3H4Z"/>
     </g>
     <g class="trail-smoulder" aria-hidden="true">
       ${[

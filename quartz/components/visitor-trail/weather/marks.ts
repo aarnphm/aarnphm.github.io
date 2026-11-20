@@ -4,6 +4,7 @@ import { bayerThreshold } from '../../../util/bayer'
 import { holidaySprite } from '../holiday-sprites'
 import { creekDistance, groundOffset, pondDistance, type Landscape } from '../landscape'
 import { trailRandom } from '../random'
+import { gustFor, gustWeight, markDelay, windAcross, windLoop } from '../wind-field'
 import { decoration } from './conditions'
 
 export function weatherMarks(
@@ -68,9 +69,19 @@ export function weatherMarks(
     // one is mirrored rather than turned past vertical, keeping its curl on the upper side.
     const ground = Math.atan2(dy * 0.5, Math.abs(dx))
     const mirror = dx < 0 ? -1 : 1
-    const period = 9 - gust * 3
+    const loop = windLoop(Number((9 - gust * 3).toFixed(2)))
     const front = 55 + gust * 90
-    const count = Math.round((width < 700 ? 5 : 9) * (0.6 + gust * 0.8))
+    // Each mark shows one of the gusts that cross its place and peaks as that gust passes it. A
+    // mark plays once in a loop of several gusts, so there are more marks than one gust needs.
+    const timing = (x: number, y: number) => {
+      const across = windAcross(x, y, dx, dy, width, height)
+      const passing = gustFor(across, random())
+      const weight = Math.min(1, Math.max(0.6, gustWeight(passing, across)))
+      const delay = markDelay(passing, loop, (x * dx + y * dy) / front)
+      return `--trail-weather-delay: ${delay.toFixed(2)}s; --trail-mark-weight: ${weight.toFixed(2)}`
+    }
+    const share = 2.4
+    const count = Math.round((width < 700 ? 5 : 9) * (0.6 + gust * 0.8) * share)
     for (let index = 0; index < count; index++) {
       const x = Math.round(24 + random() * Math.max(1, width - 70))
       const y = Math.round(bottom + 55 + random() * Math.max(1, height - bottom - 100))
@@ -88,23 +99,17 @@ export function weatherMarks(
         const r = (3 + gust * 4).toFixed(1)
         d += `a${r} ${r} 0 1 0 0 ${-2 * Number(r)}a${r} ${r} 0 0 0 ${-Number(r)} ${r}`
       }
-      const travel = (x * dx + y * dy) / front + random() * 0.6
-      const phase = ((travel % period) + period) % period
       marks.push(
-        `<g transform="translate(${x} ${y}) scale(${mirror} 1) rotate(${((ground * 180) / Math.PI).toFixed(1)})"><path class="trail-weather-gust" pathLength="100" style="--trail-weather-delay: ${(phase - period).toFixed(2)}s" d="${d}"/></g>`,
+        `<g transform="translate(${x} ${y}) scale(${mirror} 1) rotate(${((ground * 180) / Math.PI).toFixed(1)})"><path class="trail-weather-gust" pathLength="100" style="${timing(x, y)}" d="${d}"/></g>`,
       )
     }
     // On the ground a gust is grass laid flat in a crescent that runs downwind, and cat's paws
-    // that darken the pond as the front crosses it. Both keep to whole pixels.
-    const delay = (x: number, y: number) => {
-      const travel = (x * dx + y * dy) / front
-      return (((travel % period) + period) % period) - period
-    }
+    // that darken the pond as a gust crosses it. Both keep to whole pixels.
     const along = { x: Math.cos(ground) * mirror, y: Math.sin(ground) }
     const across = { x: -along.y, y: along.x }
     const lean = mirror > 0 ? 'h2v-2h2v-2h-2v2h-2Z' : 'h-2v-2h-2v-2h2v2h2Z'
     const { pond, meadowTop } = landscape
-    const patches = Math.round((width < 700 ? 6 : 12) * (0.5 + gust))
+    const patches = Math.round((width < 700 ? 6 : 12) * (0.5 + gust) * share)
     for (let placed = 0, tries = 0; placed < patches && tries < patches * 6; tries++) {
       const cx = 20 + random() * Math.max(1, width - 40)
       const cy = meadowTop + 16 + random() * Math.max(1, height - meadowTop - 40)
@@ -121,10 +126,10 @@ export function weatherMarks(
       }
       const run = 6 + gust * 10
       marks.push(
-        `<path class="trail-weather-sweep" style="--trail-weather-delay: ${delay(cx, cy).toFixed(2)}s; --trail-sweep-x: ${(along.x * run).toFixed(1)}px; --trail-sweep-y: ${(along.y * run).toFixed(1)}px" d="${d}"/>`,
+        `<path class="trail-weather-sweep" style="${timing(cx, cy)}; --trail-sweep-x: ${(along.x * run).toFixed(1)}px; --trail-sweep-y: ${(along.y * run).toFixed(1)}px" d="${d}"/>`,
       )
     }
-    const paws = 3 + Math.round(gust * 4)
+    const paws = Math.round((3 + gust * 4) * share)
     for (let paw = 0; paw < paws; paw++) {
       const angle = random() * Math.PI * 2
       const reach = Math.sqrt(random()) * 0.7
@@ -136,9 +141,7 @@ export function weatherMarks(
         const x = Math.round(cx + (random() - 0.5) * 8)
         d += `M${x} ${Math.round(cy) + row * 2}h${length}v1h${-length}Z`
       }
-      marks.push(
-        `<path class="trail-weather-paw" style="--trail-weather-delay: ${delay(cx, cy).toFixed(2)}s" d="${d}"/>`,
-      )
+      marks.push(`<path class="trail-weather-paw" style="${timing(cx, cy)}" d="${d}"/>`)
     }
   }
   if (season === 'autumn' && gust > 0.06 && !snow && !festiveSnow) {

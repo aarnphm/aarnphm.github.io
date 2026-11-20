@@ -2,6 +2,7 @@ import { grassGrows, type Landscape, type Pond } from './landscape'
 import { trailMeadow } from './meadow'
 import { pixels } from './pixels'
 import { pondBlackbird, trailPondLife } from './pond-life'
+import { pondRows } from './pond-water-layers'
 import { trailRandom } from './random'
 import { trailBeavers, trailFords, trailRavine } from './ravine'
 import { reliefStrengths } from './relief'
@@ -10,12 +11,7 @@ import { trailPuddles } from './wetlands'
 import { trailSnowBase } from './winter'
 
 function oval(pond: Pond, margin: number, grid: number) {
-  const rows: string[] = []
-  for (let y = -pond.ry - margin; y <= pond.ry + margin; y += grid) {
-    const span = (pond.rx + margin) * Math.sqrt(Math.max(0, 1 - (y / (pond.ry + margin)) ** 2))
-    const padding = Math.max(0, Math.floor((pond.rx + margin - span) / grid))
-    rows.push('.'.repeat(padding) + 'W'.repeat(Math.max(1, Math.round((span * 2) / grid))))
-  }
+  const rows = pondRows(pond, margin, grid).map(row => '.'.repeat(row.pad) + 'W'.repeat(row.count))
   return pixels(rows, { W: 'trail-water' }, grid)
 }
 
@@ -97,6 +93,10 @@ export function trailTerrain(landscape: Landscape, seed: number, routes: readonl
     const length = 6 + Math.round(random() * 8)
     return `<path class="trail-pond-ripple" d="M${Math.round(x)} ${Math.round(y)}h${length}v2h-${length}Z"/>`
   }).join('')
+  // A waterside plant's top rows lean with the meadow's tips as a gust passes; a bird on it rides.
+  const plantTones = { L: 'trail-meadow-reed', C: 'trail-reed-head', D: 'trail-tree-trunk' }
+  const leaning = (rows: string[], top: number, size: number, rider = '') =>
+    `<g class="trail-meadow-tips">${pixels(rows.slice(0, top), plantTones, size)}${rider}</g><g transform="translate(0 ${top * size})">${pixels(rows.slice(top), plantTones, size)}</g>`
   // A red-winged blackbird keeps the fourth reed, a tall one on the near right shore.
   const reeds = Array.from({ length: 10 }, (_, index) => {
     const angle = index * 2.399963 + random() * 0.24
@@ -104,7 +104,7 @@ export function trailTerrain(landscape: Landscape, seed: number, routes: readonl
     const y = Math.round(pond.y + Math.sin(angle) * pond.ry * 1.08)
     const size = index % 3 ? 1 : 2
     const guest = index === 3 ? pondBlackbird(size, 14 + random() * 6, -random() * 20) : ''
-    return `<g class="trail-pond-reeds" data-pond-plant="reeds" data-ground-x="${x}" data-ground-y="${y}" transform="translate(${x - size * 3} ${y - size * 6})">${pixels(['..L...', '.LL.C.', '.LL.C.', 'L.L.C.', 'L.L.D.', '..L.D.'], { L: 'trail-meadow-reed', C: 'trail-reed-head', D: 'trail-tree-trunk' }, size)}${guest}</g>`
+    return `<g class="trail-pond-reeds" data-pond-plant="reeds" data-ground-x="${x}" data-ground-y="${y}" transform="translate(${x - size * 3} ${y - size * 6})" style="--mx:${x};--my:${y};--tip-cell:${size}px">${leaning(['..L...', '.LL.C.', '.LL.C.', 'L.L.C.', 'L.L.D.', '..L.D.'], 3, size, guest)}</g>`
   }).join('')
   const bankPlants = Array.from({ length: 14 }, (_, index) => {
     const angle = index * 2.399963 + 0.8
@@ -115,7 +115,7 @@ export function trailTerrain(landscape: Landscape, seed: number, routes: readonl
       index % 3
         ? ['...L..', '.L.LL.', '..LLLL', '.LLL..']
         : ['.C..C.', '.LL.L.', 'LLLLL.', '.LLL..']
-    return `<g class="trail-pond-bank-plant" data-pond-plant="bank" data-ground-x="${x}" data-ground-y="${y}" transform="translate(${x - 6} ${y - 8})">${pixels(rows, { L: 'trail-meadow-reed', C: 'trail-reed-head' }, 2)}</g>`
+    return `<g class="trail-pond-bank-plant" data-pond-plant="bank" data-ground-x="${x}" data-ground-y="${y}" transform="translate(${x - 6} ${y - 8})" style="--mx:${x};--my:${y};--tip-cell:2px">${leaning(rows, 2, 2)}</g>`
   }).join('')
   const lilyPads = Array.from({ length: 5 }, (_, index) => {
     const angle = index * 2.399963 + 0.4
@@ -135,14 +135,15 @@ export function trailTerrain(landscape: Landscape, seed: number, routes: readonl
   // The pet's keyboard walk keeps to this ground and off the pond.
   const bounds = {
     alpine: landscape.alpine,
+    relief: landscape.relief,
     treeline: landscape.treeline,
     meadowTop: landscape.meadowTop,
     pond,
   }
   return `<g class="trail-terrain" data-trail-terrain='${JSON.stringify(bounds)}'>${trailRavine(landscape, seed, routes)}${trailPuddles(landscape, seed, routes)}${trailFords(landscape, routes)}${grass}${trailMeadow(landscape, seed, routes)}${trailWayside(landscape, routes, seed)}</g>
-    <g class="trail-pond" data-trail-pond='${JSON.stringify(pond)}'>
+    <g class="trail-pond" data-trail-pond='${JSON.stringify(pond)}' data-pond-grid="${grid}">
       <g class="trail-pond-bank" transform="translate(${pond.x - pond.rx - 8} ${pond.y - pond.ry - 8})">${oval(pond, 8, grid)}</g>
-      <g transform="translate(${pond.x - pond.rx} ${pond.y - pond.ry})">${oval(pond, 0, grid)}</g>
+      <g class="trail-pond-surface" transform="translate(${pond.x - pond.rx} ${pond.y - pond.ry})">${oval(pond, 0, grid)}</g>
       <path class="trail-pond-ice" d="${ice}"/>
       ${life.under}${ripples}${lilyPads}${reeds}${bankPlants}
       ${trailBeavers(landscape, seed)}${life.water}

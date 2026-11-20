@@ -1,0 +1,27 @@
+// Campfire smoke (visitor-trail/campfire.ts). A canvas holds one pixel for each 3 px cell and
+// takes five tones: the embers' brown and its shade for the smoke that has just left the flame,
+// then a lit edge, a body and a shaded edge. The greys are neutral, so the plume stands apart
+// from the olive crowns, the warm relief lines and the blue water.
+.homepage-trail-scene {
+  .trail-scene {
+    --trail-plume-0: #8a7560;
+    --trail-plume-1: #5f4f42;
+    --trail-plume-2: color-mix(in srgb, var(--trail-leaf-mid) 45%, var(--trail-leaf-lit));
+    --trail-plume-3: color-mix(in srgb, var(--trail-leaf-mid) 60%, #8f909c);
+    --trail-plume-4: color-mix(in srgb, var(--trail-leaf-shade) 55%, #8f909c);
+    &[data-lighting='moonlit'] {
+      --trail-plume-0: #73614d;
+      --trail-plume-1: #483b32;
+      --trail-plume-2: #8f8684;
+      --trail-plume-3: #62595a;
+      --trail-plume-4: #3a3436;
+    }
+  }
+  .trail-plumes {
+    pointer-events: none;
+  }
+  .trail-plume-canvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+}

@@ -208,21 +208,14 @@
     .trail-hearth {
       fill: var(--trail-winter-hearth);
     }
-    .trail-firelight-gradient stop:first-child {
-      stop-color: #ffcf86;
-      stop-opacity: 0.65;
-    }
-    .trail-firelight-gradient stop:nth-child(2) {
-      stop-color: #ef9d53;
-      stop-opacity: 0.3;
+    .trail-firelight {
+      --trail-firelight: #ef9d53;
+      --trail-firelight-core: #ffcf86;
+      --trail-firelight-step: 0.17;
     }
     .trail-rocks {
       fill: var(--trail-snow-lit);
       opacity: 0.8;
-    }
-    .trail-smoke {
-      fill: var(--trail-snow-lit);
-      opacity: 0.3;
     }
     :is(.trail-camp-shadow, .trail-tent-ground) {
       fill: var(--trail-snow-shade);

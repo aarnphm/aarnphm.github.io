@@ -26,6 +26,7 @@ import { createForestWeather } from './weather/forest'
 import { farGate, farGateSite, type FarGateSite } from './weather/gate'
 import { weatherMarks } from './weather/marks'
 import { skyMarks } from './weather/sky'
+import { gusts, windLoop } from './wind-field'
 import { trailWinter } from './winter'
 
 export { farGateSite, type FarGateSite } from './weather/gate'
@@ -194,7 +195,10 @@ export function mountTrailWeather(scene: HTMLElement, host: HTMLElement, signal:
     scene.style.setProperty('--trail-wind-x', `${(state.dx * state.wind * 18).toFixed(2)}px`)
     scene.style.setProperty('--trail-wind-y', `${(state.dy * state.wind * 18).toFixed(2)}px`)
     scene.style.setProperty('--trail-rain-x', `${(state.dx * state.wind * 12).toFixed(2)}px`)
-    scene.style.setProperty('--trail-wind-period', `${(9 - state.gust * 3).toFixed(2)}s`)
+    const period = Number((9 - state.gust * 3).toFixed(2))
+    const loop = windLoop(period)
+    scene.style.setProperty('--trail-wind-period', `${period.toFixed(2)}s`)
+    scene.style.setProperty('--trail-wind-loop', `${loop.toFixed(3)}s`)
     // Leaf clusters move in tree cells: a gust peak, a steady lean, and how fast the gust front
     // crosses a crown (seconds per tree unit, matching the per-tree delays in refreshForest).
     const flex = 1 - cover * 0.45
@@ -204,6 +208,18 @@ export function mountTrailWeather(scene: HTMLElement, host: HTMLElement, signal:
     scene.style.setProperty('--trail-leaf-push-x', (state.dx * push).toFixed(3))
     scene.style.setProperty('--trail-leaf-lag-x', `${(state.dx / front).toFixed(4)}s`)
     scene.style.setProperty('--trail-leaf-lag-y', `${(state.dy / front).toFixed(4)}s`)
+    // The meadow grass leans with the gust that crosses the whole scene: when it starts in the
+    // loop, and the seconds it takes to cross a pixel.
+    const crossing = gusts[0]
+    scene.style.setProperty('--trail-front-at', `${(crossing.at * loop).toFixed(2)}s`)
+    scene.style.setProperty(
+      '--trail-front-lag-x',
+      `${(state.dx / front / crossing.pace).toFixed(4)}s`,
+    )
+    scene.style.setProperty(
+      '--trail-front-lag-y',
+      `${(state.dy / front / crossing.pace).toFixed(4)}s`,
+    )
     scene.style.setProperty('--trail-leaf-travel-x', `${(state.dx * state.gust * 45).toFixed(2)}px`)
     scene.style.setProperty(
       '--trail-leaf-travel-y',

@@ -1,3 +1,4 @@
+import { randomDomId } from '../../../util/dom-id'
 import { trailSceneHeight } from '../../../util/trail-scene'
 import { trailBackpacker } from '../backpacker'
 import { trailCampsite } from '../campsite'
@@ -15,7 +16,7 @@ export function createFrameSurface(document: Document, host: HTMLElement, signal
   scene.dataset.trailRendered = 'false'
   scene.dataset.trailVisible = 'false'
   scene.dataset.campPositioned = 'false'
-  const clip = `trail-clear-${crypto.randomUUID()}`
+  const clip = randomDomId('trail-clear')
   scene.innerHTML = `
       <svg class="trail-canvas" aria-hidden="true">
         <defs>
@@ -33,8 +34,10 @@ export function createFrameSurface(document: Document, host: HTMLElement, signal
         <g clip-path="url(#${clip})">
         <g data-trail-backdrop-container></g>
         <g class="trail-far-gate-layer" data-trail-layer="far-gate" aria-hidden="true"></g>
+        <g class="trail-mist" data-trail-layer="mist-foot" aria-hidden="true"></g>
         <g class="trail-ground-base" data-trail-layer="ground-base"></g>
         <g class="trail-woodland" data-trail-depth="0.8"></g>
+        <g class="trail-mist" data-trail-layer="mist-meadow" aria-hidden="true"></g>
         <g class="trail-ground" data-trail-layer></g>
         <g class="trail-ground-cover" data-trail-layer="ground-cover"></g>
         <g class="trail-hinterland" data-trail-layer="hinterland"></g>
@@ -47,6 +50,8 @@ export function createFrameSurface(document: Document, host: HTMLElement, signal
         <g class="trail-visitor-tracks"></g>
         <g class="trail-ranger-tracks"></g>
         <g class="trail-athlete-tracks"></g>
+        <g class="trail-cloud-shadow" data-trail-layer="cloud-shadow" aria-hidden="true"></g>
+        <g class="trail-ground-fog" data-trail-layer="ground-fog" aria-hidden="true"></g>
         <g class="trail-park-patrol"></g>
         <g class="trail-landmarks"></g>
         <g class="trail-extension-forest"></g>
@@ -60,6 +65,7 @@ export function createFrameSurface(document: Document, host: HTMLElement, signal
         <g class="trail-athletes" aria-hidden="true"></g>
         ${trailBackpacker()}
         <g class="trail-depth-objects"></g>
+        <g class="trail-plumes" data-trail-layer="plumes" aria-hidden="true"></g>
         <g class="trail-birds" aria-hidden="true"></g>
         </g>
       </svg>

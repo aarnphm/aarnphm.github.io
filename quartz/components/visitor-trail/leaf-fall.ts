@@ -1,6 +1,6 @@
 import type { MotionTuning } from './motion-tuning'
 import { trailRandom } from './random'
-import { sampleWind, windTables } from './wind-field'
+import { windAcross, windAt, windTables } from './wind-field'
 
 type Leaf = {
   x: number
@@ -144,11 +144,11 @@ export function mountLeafFall(scene: HTMLElement, signal: AbortSignal, tuning: M
     const number = (name: string) => Number.parseFloat(scene.style.getPropertyValue(name)) || 0
     return {
       pushX: number('--trail-leaf-push-x'),
-      restX: number('--trail-leaf-rest-x'),
       gust: number('--trail-gust-strength'),
       period: number('--trail-wind-period') || 8,
       lagX: number('--trail-leaf-lag-x'),
       lagY: number('--trail-leaf-lag-y'),
+      box: scene.querySelector('svg')?.viewBox.baseVal,
     }
   }
   // The same wind the crowns move to: it reaches a point after a lag set by its position. Gusts
@@ -161,9 +161,26 @@ export function mountLeafFall(scene: HTMLElement, signal: AbortSignal, tuning: M
     carry = false,
   ) => {
     const tables = windTables(air.period)
-    return sampleWind(
-      carry ? tables.breeze : tables.gust,
-      (time / 1000 - x * air.lagX - y * air.lagY) / air.period,
+    const pace = Math.hypot(air.lagX, air.lagY)
+    const across = pace
+      ? windAcross(
+          x,
+          y,
+          air.lagX / pace,
+          air.lagY / pace,
+          air.box?.width || 1024,
+          air.box?.height || 768,
+        )
+      : 0.5
+    return Math.min(
+      1,
+      windAt(
+        carry ? tables.breeze : tables.gust,
+        tables.loop,
+        time / 1000,
+        across,
+        x * air.lagX + y * air.lagY,
+      ),
     )
   }
 
@@ -248,7 +265,7 @@ export function mountLeafFall(scene: HTMLElement, signal: AbortSignal, tuning: M
         continue
       }
       const gust = gustAt(time, leaf.x, leaf.y, air, true)
-      const drift = (air.restX * 6 + air.pushX * gust * 40) * (0.6 + leaf.sway / 24)
+      const drift = air.pushX * gust * 40 * (0.6 + leaf.sway / 24)
       leaf.vx += (drift - leaf.vx) * Math.min(1, dt * 1.5)
       leaf.vy += (10 + leaf.sway - gust * air.gust * 14 - leaf.vy) * Math.min(1, dt * 1.2)
       leaf.phase += dt * (1.6 + gust * 3)

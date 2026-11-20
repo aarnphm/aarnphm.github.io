@@ -43,7 +43,7 @@ export function* repoussoirMarkupSteps(
     foliage.top = Math.min(foliage.top, y)
     foliage.bottom = Math.max(foliage.bottom, y + pixel)
   }
-  type Cluster = { marks: Record<Tone, string[]>; snow: string[]; flip: string[]; sprout: string[] }
+  type Cluster = { marks: Record<Tone, string[]>; snow: string[]; sprout: string[] }
   const clusters = new Map<number, Cluster>()
   const hollow: string[] = []
   const leafy = [...cells.values()].filter(
@@ -58,12 +58,7 @@ export function* repoussoirMarkupSteps(
     const key = plan.owner[index]
     let cluster = clusters.get(key)
     if (!cluster) {
-      cluster = {
-        marks: { light: [], crown: [], dark: [], gold: [] },
-        snow: [],
-        flip: [],
-        sprout: [],
-      }
+      cluster = { marks: { light: [], crown: [], dark: [], gold: [] }, snow: [], sprout: [] }
       clusters.set(key, cluster)
     }
     const cell = rect(x, y)
@@ -73,7 +68,6 @@ export function* repoussoirMarkupSteps(
     let hash = Math.imul(x / pixel, 374761393) + Math.imul(y / pixel, 668265263)
     hash = Math.imul(hash ^ (hash >>> 13), 1274126177)
     hash = (hash ^ (hash >>> 16)) >>> 0
-    if (tone !== 'light' && hash % 7 === 0) cluster.flip.push(cell)
     if ((hash >>> 3) % 3 === 0) cluster.sprout.push(cell)
   }
   const canopy = [...clusters.entries()]
@@ -87,9 +81,6 @@ export function* repoussoirMarkupSteps(
           .filter(tone => cluster.marks[tone].length)
           .map(tone => `<path class="trail-tree-${tone}" d="${cluster.marks[tone].join('')}"/>`)
           .join('') +
-        (cluster.flip.length
-          ? `<path class="trail-tree-flip" d="${cluster.flip.join('')}"/>`
-          : '') +
         (cluster.sprout.length
           ? `<path class="trail-tree-sprout" d="${cluster.sprout.join('')}"/>`
           : '') +

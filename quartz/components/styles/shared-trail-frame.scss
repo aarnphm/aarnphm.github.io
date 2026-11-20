@@ -8,6 +8,9 @@
 @use './trail-ravine.scss';
 @use './trail-wetlands.scss';
 @use './trail-pond-life.scss';
+@use './trail-pond-water.scss';
+@use './trail-mist.scss';
+@use './trail-plume.scss';
 @use './trail-meadow.scss';
 @use './trail-sunlight.scss';
 @use './trail-moss.scss';
@@ -428,8 +431,7 @@
   .trail-flame-tip {
     fill: #af3029;
   }
-  .trail-rocks,
-  .trail-smoke {
+  .trail-rocks {
     fill: var(--gray);
     opacity: 0.45;
   }
@@ -467,12 +469,6 @@
     }
     .trail-flame-frame {
       animation: trail-fire 1050ms steps(1, end) var(--phase) infinite;
-    }
-    .trail-smoke {
-      animation: trail-smoke 4s steps(8, end) infinite;
-    }
-    .trail-smoke-late {
-      animation-delay: -2s;
     }
     .trail-ember {
       animation: trail-ember 1800ms steps(8, end) infinite;
@@ -554,16 +550,6 @@
     100% {
       opacity: 0;
       transform: translate(7px, -24px);
-    }
-  }
-  // Smoke rises straight in calm air; wind carries it downwind and flattens the plume.
-  @keyframes trail-smoke {
-    to {
-      transform: translate(
-        calc(var(--trail-wind-x, 0px) * 1.4),
-        calc(-16px + var(--trail-wind-strength, 0) * 10px + var(--trail-wind-y, 0px) * 0.3)
-      );
-      opacity: 0;
     }
   }
 }

@@ -31,9 +31,11 @@ export function* trailTreeSprites(
     bounded(settings.density, 'density') * Math.min(2.4, Math.max(1, landscape.width / 1280)),
   )
   const shape = forestShape(settings)
-  // Edge conifers and an added stand are drawn whole; the density setting thins the home groves.
+  // Edge conifers, shore trees and an added stand are drawn whole; the density setting thins the
+  // home groves.
   const wanted = (placement: TreePlacement) =>
     placement.id.startsWith('tree-edge-') ||
+    placement.id.startsWith('tree-shore-') ||
     placement.id.startsWith('tree-stand-') ||
     Number(placement.id.slice(5)) <= count
   const sprites: ForestSprite[] = placements

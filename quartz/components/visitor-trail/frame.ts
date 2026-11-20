@@ -4,6 +4,8 @@ import { mountAlpineJourneys } from './alpine-journey'
 import { mountCampCommunity } from './camp-community'
 import { campSites } from './camp-layout'
 import { connectCampPresence } from './camp-presence'
+import { mountCampfires } from './campfire'
+import { mountCloudShadows } from './cloud-shadow'
 import { mountCrownWind } from './crown-wind'
 import { mountGroundDepth } from './depth-order'
 import { createForestSprites } from './forest-sprites'
@@ -11,11 +13,13 @@ import { createFrameGeneration, type FrameModel } from './frame/generation'
 import { createFrameSurface } from './frame/markup'
 import { createFrameNavigation } from './frame/navigation'
 import { mountFrog } from './frog'
+import { mountGroundFog } from './ground-fog'
 import { mountHikerJourney } from './hiker-journey'
 import { mountTrailHolidays } from './holidays'
 import { mountJay } from './jay'
 import { creekDistance, pondDistance, type Landscape, type Point } from './landscape'
 import { mountLeafFall } from './leaf-fall'
+import { mountMistBanks } from './mist-banks'
 import { mountMossCover } from './moss-cover'
 import { createMotionTuning } from './motion-tuning'
 import { createTrailNavigation } from './navigation-workers'
@@ -23,6 +27,7 @@ import { mountParkPatrol } from './park-patrol'
 import { trailPasture } from './pasture'
 import { mountPastureWanderers } from './pasture-wander'
 import { mountTrailPerspective } from './perspective'
+import { mountPondWater } from './pond-water'
 import { mountRiverBear } from './river-bear'
 import { mountSceneCompositor } from './scene-compositor'
 import { mountSceneLighting } from './scene-lighting'
@@ -44,6 +49,7 @@ import { prepareTreeSprites } from './tree-workers'
 import { mountVisitorJourneys } from './visitor-journey'
 import { mountMapReaderJourneys } from './wayfarer-journey'
 import { mountTrailWeather } from './weather'
+import { mountWindClock } from './wind-clock'
 import { mountWorldPatches } from './world-patches'
 
 const document = parent.document
@@ -168,6 +174,7 @@ const forestRefreshers = [
   () => crowns.refresh(),
   () => holidays.refreshTrees(),
   () => pastureJourneys.refreshForest(),
+  () => pond.refresh(),
 ]
 const refreshForest = () => {
   for (const refresh of forestRefreshers) refresh()
@@ -189,6 +196,7 @@ const perspective = mountTrailPerspective(scene, host, signal)
 const weather = mountTrailWeather(scene, host, signal)
 const motionTuning = createMotionTuning(scene)
 const crowns = mountCrownWind(scene, signal, motionTuning.settings)
+mountWindClock(scene, signal)
 if (host.hidden) {
   host.addEventListener('trail:open', () => mountSceneCompositor(scene, host, signal, opening), {
     once: true,
@@ -204,6 +212,11 @@ const frog = mountFrog(scene, host, signal)
 const riverBear = mountRiverBear(scene, host, signal)
 const groundDepth = mountGroundDepth(scene, host, signal)
 const moss = mountMossCover(scene, host, signal)
+const pond = mountPondWater(scene, host, signal)
+mountMistBanks(scene, host, signal)
+mountCampfires(scene, host, signal)
+mountCloudShadows(scene, host, signal)
+mountGroundFog(scene, host, () => model.forestLayout, signal)
 const grove = mountSharedGrove(
   scene,
   host,

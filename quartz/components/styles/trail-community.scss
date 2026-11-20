@@ -90,6 +90,12 @@
   .trail-tent-lamp-frame {
     fill: var(--darkgray);
   }
+  // The lamp's pool on the ground, in two flat steps (firelight.ts).
+  .trail-tent-lantern {
+    --trail-firelight: #d6ae6c;
+    --trail-firelight-core: #f1d6a0;
+    --trail-firelight-step: 0.14;
+  }
   .trail-tent-lamp-pool {
     fill: #d6ae6c;
     opacity: 0.2;
@@ -157,8 +163,7 @@
   .trail-camp[data-fire-state='out'] :is(.trail-fire, .trail-firelight) {
     visibility: hidden;
   }
-  .trail-camp[data-fire-state='out']
-    :is(.trail-flame-frame, .trail-smoke, .trail-ember, .trail-firelight-pool) {
+  .trail-camp[data-fire-state='out'] :is(.trail-flame-frame, .trail-ember, .trail-firelight-frame) {
     animation-play-state: paused;
   }
   .trail-camp[data-fire-state='out'] .trail-log-lit {
@@ -280,7 +285,7 @@
       transform: translateX(-2px);
     }
   }
-  [data-camp-motion='paused'] :is(.trail-flame-frame, .trail-smoke, .trail-ember) {
+  [data-camp-motion='paused'] :is(.trail-flame-frame, .trail-ember) {
     animation-play-state: paused;
   }
 }
