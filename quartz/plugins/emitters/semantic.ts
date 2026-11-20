@@ -164,6 +164,8 @@ export const SemanticIndex: QuartzEmitterPlugin<
         return
       }
 
+      // Notebooks never reach `content` (NotebookViewer renders them); embed_build.py merges their
+      // text from the .ipynb sources, so this JSONL holds Markdown notes only.
       const lines: string[] = []
       for (const [_, file] of content) {
         // `semantic: false`: video transcripts stay out of the embeddings (+35% words otherwise)

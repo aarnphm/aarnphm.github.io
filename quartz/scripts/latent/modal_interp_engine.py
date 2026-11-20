@@ -1,13 +1,16 @@
-"""The in-container engine drivers of modal_interp.py: vLLM with the garden plugin, the torch
-engine for the harvest, and the volume's rows."""
+"""The engine drivers of interp_jobs.py: vLLM with the garden plugin (serving and the harvest),
+the torch engine (the harvest's reference) and the volume's rows."""
 
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 
-VOL = Path('/vol')
+VOL = Path(
+  os.environ.get('GARDEN_VOL', '/vol')
+)  # Modal mounts /vol; other hosts set their own
 BF16 = VOL / 'gemma-bf16'
 
 READOUT = (7, 21, 35)
@@ -27,8 +30,11 @@ def engine(
   eager: bool = False,
   n_max: int = 8192,
   prefix_cache: bool = True,
+  seqs: int = 16,
+  mem: float = 0.80,
 ):
-  """A vLLM engine over the bf16 dequant with the garden model class, in this process."""
+  """A vLLM engine over the bf16 dequant with the garden model class, in this process. `mem`
+  is vLLM's share of the GPU (a trainer in the same process takes the rest)."""
   from vllm import EngineArgs
   from vllm.v1.engine.llm_engine import LLMEngine
 
@@ -36,9 +42,9 @@ def engine(
     model=str(BF16),
     dtype='bfloat16',
     max_model_len=4096,
-    max_num_seqs=16,
+    max_num_seqs=seqs,
     max_num_batched_tokens=n_max,
-    gpu_memory_utilization=0.80,
+    gpu_memory_utilization=mem,
     enforce_eager=eager,
     async_scheduling=False,  # runner.py reads a step's buffers before the next step writes them
     kv_sharing_fast_prefill=False,  # YOCO skips layers 24..41 on prompt rows
@@ -103,6 +109,23 @@ def run(
     out[tag]['ids'] += new
     out[tag]['readout'] = feat
   return out
+
+
+def harvest_engine(n_max: int = 16384, mem: float = 0.40, eager: bool = False):
+  """vLLM for garden_vllm.harvest.stream: taps at mlp.in and mlp.out of every layer, no
+  dictionary, no prefix cache (a cached block is never tapped). The taps take 84 x n_max rows
+  of bf16 (7 GB at 16384); `mem` leaves the rest of the GPU to clt.train."""
+  cfg = garden_cfg(
+    dict_path=None, readout=[], steer_slots=0, taps=['mlp.in', 'mlp.out']
+  )
+  eng = engine(
+    cfg, eager=eager, n_max=n_max, prefix_cache=False, seqs=256, mem=mem
+  )
+  import torch
+
+  # vLLM drops torch to one host thread for serving; clt.shuffled's host copies want them all
+  torch.set_num_threads(len(os.sched_getaffinity(0)))
+  return eng
 
 
 def _torch_engine(taps=('mlp.in', 'mlp.out'), n_max=16384):

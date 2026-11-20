@@ -15,7 +15,9 @@ A request asks for interp through `SamplingParams(extra_args={'garden': spec})`:
      'readout': 'decode' | 'all' | False,  # positions to report: from the last prompt token, or all but bos
      'steer': [{'layer': 21, 'id': 837, 's': 2.0}],
      'steer_from': 'all' | 'decode' | <position>,   # 'all' = gemma_torch.py semantics
-     'tap': [positions] | 'all'}           # harvest: rows of every configured tap site
+     'tap': [positions] | 'all',           # harvest: rows of every configured tap site
+     'attn': True,                         # top sources at GardenConfig.attn (whole prompt, one step)
+     'arrays': True}                       # readout and attn as arrays, not per-position lists
 
 Readout at position p is the forward that predicts token p+1, so generated token i (0-based)
 pairs with position prompt_len - 1 + i, as gemma_torch.read pairs a token with the forward that
@@ -34,6 +36,7 @@ import numpy as np
 import torch
 
 from . import ops
+from .attend import Attend
 from .dicts import Dictionary
 
 SITES = ('mlp.in', 'mlp.out', 'resid.mid', 'resid.post')
@@ -53,11 +56,15 @@ class GardenConfig:
   sink: str = (
     'memory'  # or a directory: one ndjson file a tag (multi-process engines)
   )
+  # layers whose attention top sources are read (attend.py)
+  attn: tuple[int, ...] = ()
+  attn_top: int = 4
+  attn_window: int = 1024  # longest armed prompt
 
   @classmethod
   def from_dict(cls, d: dict | None) -> 'GardenConfig':
     d = dict(d or {})
-    for k in ('readout', 'taps', 'tap_layers'):
+    for k in ('readout', 'taps', 'tap_layers', 'attn'):
       if d.get(k) is not None:
         d[k] = tuple(d[k])
     return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
@@ -110,6 +117,11 @@ class Garden(torch.nn.Module):
       buf('tap_rows', torch.zeros(n_max, dtype=torch.long))
       for l, s in sorted(self.tap_sites):
         buf(self._tap_name(l, s), torch.zeros(n_max, d, dtype=torch.bfloat16))
+    self.attend = (
+      Attend(cfg.attn, cfg.attn_top, cfg.attn_window, n_max, device)
+      if cfg.attn
+      else None
+    )
 
   @staticmethod
   def _tap_name(l: int, site: str) -> str:
@@ -176,6 +188,8 @@ class Entry:
   readout_from: int | None  # first reported position, None = no readout
   tap: np.ndarray | None = None  # positions captured this step
   tap_at: int = 0  # their first row in the tap buffers
+  attn: bool = False
+  arrays: bool = False
 
 
 @dataclass
@@ -299,6 +313,7 @@ class Planner:
       raise RuntimeError(f'garden: {p.n} tokens > n_max {g.n_max}')
     self._slot[: p.n] = 0
     off = 0
+    spans = []
     for r in reqs:
       spec = r.spec or {}
       pos = np.arange(r.start, r.start + r.n)
@@ -315,6 +330,9 @@ class Planner:
         if g.readout_layers
         else None,
       )
+      e.attn = bool(spec.get('attn')) and g.attend is not None
+      e.arrays = bool(spec.get('arrays'))
+      spans.append((off, r, e.attn))
       want = spec.get('tap')
       if g.tap_sites and want is not None:
         sel = (
@@ -329,6 +347,8 @@ class Planner:
       if spec:
         p.entries.append(e)
       off += r.n
+    if g.attend is not None:
+      g.attend.plan(spans)
     with torch.no_grad():
       if g.steering:
         g.slot[: p.n].copy_(
@@ -352,12 +372,20 @@ class Planner:
     if g.readout_layers and any(e.readout_from is not None for e in p.entries):
       ids = g.ro_ids[:, : p.n].cpu().numpy()
       vals = g.ro_vals[:, : p.n].float().cpu().numpy()
+    att = None
+    if g.attend is not None and any(e.attn for e in p.entries):
+      att = g.attend.take(p.n)
     tapped = {}
     if p.taps:
       tapped = {k: g.tap_out(*k)[: p.taps] for k in sorted(g.tap_sites)}
     for e in p.entries:
       item: dict = {'step': self.step}
-      if ids is not None and e.readout_from is not None:
+      if e.arrays and ids is not None and e.readout_from is not None:
+        a = max(e.readout_from - e.start, 0)
+        item['ro_from'] = e.start + a  # position of row 0
+        item['ro_ids'] = ids[:, e.offset + a : e.offset + e.n].copy()
+        item['ro_vals'] = vals[:, e.offset + a : e.offset + e.n].copy()
+      elif ids is not None and e.readout_from is not None:
         a = max(e.readout_from - e.start, 0)
         rows = []
         for j in range(a, e.n):
@@ -374,6 +402,11 @@ class Planner:
           rows.append([e.start + j, feat])
         if rows:
           item['readout'] = rows
+      if (
+        att is not None and e.attn
+      ):  # positions 1 .. n-1: every token after bos
+        item['at_src'] = att[0][:, e.offset + 1 : e.offset + e.n].copy()
+        item['at_w'] = att[1][:, e.offset + 1 : e.offset + e.n].copy()
       if e.tap is not None:
         item['pos'] = e.tap
         for (l, s), t in tapped.items():

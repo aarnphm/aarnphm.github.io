@@ -7,9 +7,11 @@ total for Modal, scale to zero, never warm). Design, costs and the go/no-go: doc
     uvx modal run quartz/scripts/latent/modal_interp.py::convert    # once: bf16 HF checkpoint for vLLM and torch (~$0.05, CPU)
     uvx modal run quartz/scripts/latent/modal_interp.py::check      # the spike: vLLM vs torch codes, compile vs eager, tok/s
     uvx modal run quartz/scripts/latent/modal_interp.py::rows       # on the Mac: the sidecar's public rows into the volume
-    uvx modal run quartz/scripts/latent/modal_interp.py::score      # contract §6.1: plt/v1 fvu on torch activations
-    uvx modal run quartz/scripts/latent/modal_interp.py::train_clt  # the CLT pilot (H100, ~$3)
+    uvx modal run quartz/scripts/latent/modal_interp.py::score      # contract §6.1: plt/v1 fvu on vLLM-harvested activations
+    uvx modal run quartz/scripts/latent/modal_interp.py::train_clt  # the CLT pilot, harvest on vLLM (H100, ~$3)
     uvx modal deploy quartz/scripts/latent/modal_interp.py          # /generate and /readout behind proxy auth
+
+The job bodies live in interp_jobs.py, so any GPU host can run them without Modal.
 
 The reader (/read with cites and masks, and /graph) stays on modal_gemma.py: cites need attention
 weights and masks need an additive bias, which vLLM's attention kernels do not expose, and graphs
@@ -20,26 +22,22 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 
 import modal
 
+import interp_jobs
+from interp_jobs import MODEL, REVISION
 from modal_interp_engine import (
   BF16,
   READOUT,
   VOL,
-  _rows,
-  _torch_engine,
   engine,
   garden_cfg,
   run,
   steps,
 )
-from modal_interp_images import HERE, torch_image, vllm_image
+from modal_interp_images import torch_image, vllm_image
 
-
-MODEL = 'mlx-community/gemma-4-e4b-it-4bit'
-REVISION = '475b9088d29754a3379866cf5aeb6b41acd313c2'  # label.REVISION: what the transcoders read
 
 app = modal.App('garden-interp')
 volume = modal.Volume.from_name(
@@ -55,52 +53,8 @@ volume = modal.Volume.from_name(
   timeout=1800,
 )
 def convert():
-  """The mlx 4-bit snapshot dequantised (gemma_torch.mlx_state) and saved as a plain HF bf16
-  checkpoint, so vLLM and torch both load safetensors straight to the GPU instead of unpacking
-  for 52 s. Same weights as the transcoders' model; sha256 per shard in convert.json."""
-  import hashlib
-  import shutil
-
-  import gemma_torch as g
-  import torch
-
-  src = VOL / 'gemma'
-  t0 = time.perf_counter()
-  model, tok = g.load_model(src, dtype=torch.bfloat16, device='cpu')
-  BF16.mkdir(exist_ok=True)
-  model.save_pretrained(str(BF16), max_shard_size='4GB')
-  tok.save_pretrained(str(BF16))
-  for name in ('generation_config.json', 'chat_template.jinja'):
-    if (src / name).exists():
-      shutil.copy(src / name, BF16 / name)
-  sha = {}
-  for f in sorted(BF16.glob('*.safetensors')):
-    h = hashlib.sha256()
-    with f.open('rb') as fh:
-      for block in iter(lambda: fh.read(1 << 24), b''):
-        h.update(block)
-    sha[f.name] = h.hexdigest()
-  (BF16 / 'convert.json').write_text(
-    json.dumps(
-      dict(
-        source=MODEL,
-        revision=REVISION,
-        recipe='gemma_torch.mlx_state: fp32 dequant, cast bf16',
-        files=sha,
-      ),
-      indent=1,
-    )
-  )
-  volume.commit()
-  print(f'[convert] {time.perf_counter() - t0:.0f} s, {len(sha)} shards')
-
-
-SAMPLE = [
-  'attention is a soft dictionary lookup over keys and values, so a head is a learned retrieval.',
-  'the high park loop is 5.6 km with one climb, and the descent on the west side is the fast part.',
-  "Qu'est-ce que tu écris à la fin, quand le carnet est plein et que la lumière baisse ?",
-  'a transcoder replaces an mlp with a sparse dictionary that reads its input and writes its output.',
-]
+  """interp_jobs.convert: the bf16 HF checkpoint vLLM and torch load (~$0.05, CPU)."""
+  interp_jobs.convert(commit=volume.commit)
 
 
 @app.function(
@@ -111,201 +65,38 @@ SAMPLE = [
   timeout=1800,
 )
 def check(eager_too: bool = True):
-  """The spike that decides the serving path (docs/latent-interp-vllm.md, go/no-go):
-
-  1. the plugin's CPU tests, on this image's torch;
-  2. teacher-forced readout codes, vLLM vs the torch engine on the same bf16 weights: top-4
-     Jaccard per readout layer over every position (bar: >= 0.9, the torch-vs-mlx level);
-  3. a steer changes greedy output, and an unsteered request in the same batch does not move;
-  4. decode tok/s with CUDA graphs and with enforce_eager, and the cold-start parts."""
-  import subprocess
-  import sys
-
-  import torch
-
-  subprocess.run(
-    [
-      sys.executable,
-      '-m',
-      'pytest',
-      '-q',
-      '/root/garden_vllm/test_garden_vllm.py',
-    ],
-    check=True,
-    cwd='/root',
-  )
-  from transformers import AutoTokenizer
-
-  tok = AutoTokenizer.from_pretrained(str(BF16))
-  rows = SAMPLE
-  rf = VOL / 'rows'
-  if rf.exists():
-    files = sorted(rf.glob('*.jsonl'))
-    if files:
-      rows = [
-        json.loads(x)['text'] for x in files[-1].read_text().splitlines()[:64]
-      ]
-  ids = [
-    [tok.bos_token_id, *tok.encode(t, add_special_tokens=False)[:511]]
-    for t in rows
-  ]
-
-  # torch engine reference: codes at every position, then free the GPU
-  from garden_vllm import hf
-  from garden_vllm.state import GardenConfig
-  from transformers import Gemma4ForCausalLM
-
-  t0 = time.perf_counter()
-  ref_model = (
-    Gemma4ForCausalLM
-    .from_pretrained(
-      str(BF16), dtype=torch.bfloat16, attn_implementation='eager'
-    )
-    .cuda()
-    .eval()
-  )
-  print(f'[load] torch from bf16 safetensors {time.perf_counter() - t0:.1f} s')
-  g = hf.install(
-    ref_model, GardenConfig(**{**garden_cfg(steer_slots=0)}), n_max=4096
-  )
-  ref = []
-  with torch.inference_mode():
-    for p in ids:
-      ref_model(input_ids=torch.tensor([p], device='cuda'), use_cache=False)
-      ids_, vals_ = (
-        g.ro_ids[:, : len(p)].cpu(),
-        g.ro_vals[:, : len(p)].float().cpu(),
-      )
-      ref.append([
-        [set(ids_[j, q][vals_[j, q] > 0].tolist()) for q in range(len(p))]
-        for j in range(len(READOUT))
-      ])
-  del ref_model, g
-  torch.cuda.empty_cache()
-
-  report = {}
-  for eager in [False, True] if eager_too else [False]:
-    t0 = time.perf_counter()
-    eng = engine(garden_cfg(), eager=eager, prefix_cache=False)
-    boot = time.perf_counter() - t0
-    got = run(
-      eng,
-      ids,
-      [dict(readout='all')] * len(ids),
-      1,
-      [f'r{i}' for i in range(len(ids))],
-    )
-    jac = {l: [] for l in READOUT}
-    for i, p in enumerate(ids):
-      feats = got[f'r{i}']['readout']
-      for pos in range(1, len(p)):
-        for j, l in enumerate(READOUT):
-          a = {f for ll, f, _ in feats.get(pos, []) if ll == l}
-          b = ref[i][j][pos]
-          jac[l].append(len(a & b) / max(1, len(a | b)))
-    chat = tok.apply_chat_template(
-      [{'role': 'user', 'content': 'say one sentence about gardens.'}],
-      tokenize=True,
-      add_generation_prompt=True,
-      enable_thinking=False,
-      return_dict=False,
-    )
-    t1 = time.perf_counter()
-    plain = run(eng, [chat], [dict(readout='decode')], 96, ['plain'])['plain']
-    dt = time.perf_counter() - t1
-    both = run(
-      eng,
-      [chat, chat],
-      [
-        dict(readout='decode'),
-        dict(readout='decode', steer=[dict(layer=21, id=0, s=4.0)]),
-      ],
-      96,
-      ['same', 'steered'],
-    )
-    report['eager' if eager else 'graphs'] = dict(
-      boot_s=round(boot, 1),
-      code_jaccard={
-        f'L{l}': round(sum(v) / len(v), 4) for l, v in jac.items()
-      },
-      decode_tps=round(len(plain['ids']) / dt, 1),
-      unsteered_unchanged=both['same']['ids'] == plain['ids'],
-      steer_changes_output=both['steered']['ids'] != plain['ids'],
-      readout_every_token=all(
-        pos in plain['readout']
-        for pos in range(
-          plain['prompt'] - 1, plain['prompt'] - 1 + len(plain['ids'])
-        )
-      ),
-      text=tok.decode(plain['ids']),
-    )
-    print(json.dumps(report, ensure_ascii=False, indent=1), flush=True)
-    del eng
-    torch.cuda.empty_cache()
-  return report
+  """interp_jobs.check: the serving spike (vLLM vs torch codes, steer isolation, tok/s)."""
+  return interp_jobs.check(eager_too)
 
 
 @app.local_entrypoint()
 def rows(
   content: str = 'content', directory: str = 'embeddings', seed: int = 0
 ):
-  """On the Mac, from ~/workspace/garden: the live sidecar's canonical note and pdf rows
-  (protected, private and draft notes are already out of the store) as jsonl into the volume,
-  for the harvest. Uses acts.corpus, so the rows and their shuffle are the mlx cache's."""
-  import sys
+  """On the Mac, from ~/workspace/garden: interp_jobs.rows into the volume, for the harvest."""
   import tempfile
 
-  sys.path.insert(0, str(HERE))
-  import acts
-
-  digest, rs = acts.corpus(Path(content), directory, seed)
-  with tempfile.NamedTemporaryFile('w', suffix='.jsonl', delete=False) as f:
-    for r, t in rs:
-      f.write(json.dumps(dict(row=r, text=t), ensure_ascii=False) + '\n')
-  with volume.batch_upload(force=True) as up:
-    up.put_file(f.name, f'/rows/{digest[:8]}.jsonl')
-  print(
-    f'[rows] {len(rs)} rows of sidecar {digest[:8]} -> volume rows/{digest[:8]}.jsonl'
-  )
+  with tempfile.TemporaryDirectory() as tmp:
+    f = interp_jobs.rows(content, directory, seed, out=tmp)
+    with volume.batch_upload(force=True) as up:
+      up.put_file(str(f), f'/rows/{f.name}')
+  print(f'[rows] -> volume rows/{f.name}')
 
 
 @app.function(
-  image=torch_image, volumes={VOL: volume}, gpu='L40S', timeout=3600
+  image=vllm_image, volumes={VOL: volume}, gpu='L40S', timeout=3600
 )
 def score(tokens: int = 200_000, sidecar: str | None = None):
-  """Contract §6.1: each plt/v1 layer's fvu on torch bf16-dequant activations against the fvu in
-  its manifest (mlx). Any layer worse by more than 0.03 means plt/v2 on torch before Modal serves
-  v1 readouts."""
-  import clt
-  from garden_vllm import hf
-
-  model, tok, g = _torch_engine()
-  name, rs = _rows(sidecar)
-  batches = hf.stream(
-    model, tok, g, rs, ctx=1024, batch_tokens=16384, keep=0.25, seed=1
-  )
-  m = clt.from_plt(VOL / 'plt').cuda()
-  got = clt.score(m, batches, tokens)
-  man = json.loads((VOL / 'plt' / 'manifest.json').read_text())
-  want = [float(x['fvu']) for x in man.get('layers', [])] or [None] * len(got)
-  worse = [
-    l
-    for l, (a, b) in enumerate(zip(got, want))
-    if b is not None and a - b > 0.03
-  ]
-  print(
-    json.dumps(
-      dict(rows=name, fvu_torch=got, fvu_mlx=want, worse_than_003=worse)
-    )
-  )
-  return worse
+  """interp_jobs.score: contract §6.1, plt/v1 fvu on vLLM-harvested activations."""
+  return interp_jobs.score(tokens, sidecar or '')
 
 
 @app.function(
-  image=torch_image,
+  image=vllm_image,
   volumes={VOL: volume},
   gpu='H100',
-  memory=64 * 1024,
+  # clt.shuffled holds 100k tokens x 84 sites (43 GB) on the host
+  memory=128 * 1024,
   timeout=6 * 3600,
 )
 def train_clt(
@@ -317,55 +108,10 @@ def train_clt(
   sidecar: str | None = None,
   init_plt: bool = False,
 ):
-  """The CLT pilot of the contract §6.3: harvest on the torch engine in this process (no shard
-  on disk), shuffle, train, write clt/v1 into the volume. 18M tokens at batch 4096 is ~4,400
-  steps. Waits on aarnphm's go, like every Modal run."""
-  import clt
-  from garden_vllm import hf
-
-  model, tok, g = _torch_engine()
-  name, rs = _rows(sidecar)
-  L, d = model.config.num_hidden_layers, model.config.hidden_size
-
-  def passes():
-    for epoch in range(3):
-      yield from hf.stream(
-        model,
-        tok,
-        g,
-        rs,
-        ctx=1024,
-        batch_tokens=16384,
-        keep=keep,
-        seed=7919 * epoch,
-      )
-
-  import torch
-
-  out = VOL / 'clt' / f'{name}-w{M}-k{k}-s{span}'
-  m = clt.CLT(L, d, M, k, span)
-  data = clt.shuffled(passes(), capacity=100_000, size=4096)
-  if (out / 'state.pt').exists():
-    m.load_state_dict(
-      torch.load(out / 'state.pt', map_location='cpu')
-    )  # a restart resumes
-    m.cuda()
-  elif init_plt:  # contract §2: reuse plt/v1's sx, sy, b_pre, W_skip (fitted on mlx activations)
-    clt.load_plt(m, VOL / 'plt')
-    m.cuda()
-    clt.seed_dictionary(m, [next(data) for _ in range(max(1, M // 4096))])
-  else:  # default: fit the moments on this engine's own activations (train() does it, then seeds)
-    m.cuda()
-  clt.train(
-    m,
-    data,
-    out,
-    steps=steps,
-    info=dict(
-      engine='torch/bf16-dequant', model=MODEL, revision=REVISION, sidecar=name
-    ),
+  """interp_jobs.train_clt: the CLT pilot (H100, ~$3). Waits on aarnphm's go, like every Modal run."""
+  interp_jobs.train_clt(
+    M, k, span, steps, keep, sidecar or '', init_plt, commit=volume.commit
   )
-  volume.commit()
 
 
 @app.cls(

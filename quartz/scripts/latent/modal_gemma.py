@@ -20,7 +20,6 @@ import modal
 
 MODEL = 'mlx-community/gemma-4-e4b-it-4bit'
 REVISION = '475b9088d29754a3379866cf5aeb6b41acd313c2'  # label.REVISION: the transcoders' model
-PLT = 'https://aarnphm.xyz/models/latent-plt/v1'  # published 2026-11-08, bf16, 42 x ~97 MB
 READOUT = (7, 21, 35)
 VOL = Path('/vol')
 
@@ -45,71 +44,22 @@ image = base.env({'HF_HUB_OFFLINE': '1'}).add_local_file(
 )
 
 
-@app.function(image=base, volumes={VOL: volume}, timeout=3600)
+# interp_jobs.fetch and the VOL it reads; local files go last
+fetch_image = base.add_local_file(
+  Path(__file__).with_name('interp_jobs.py'), '/root/interp_jobs.py'
+).add_local_file(
+  Path(__file__).with_name('modal_interp_engine.py'),
+  '/root/modal_interp_engine.py',
+)
+
+
+@app.function(image=fetch_image, volumes={VOL: volume}, timeout=3600)
 def fetch():
-  """The pinned mlx snapshot from the Hub, and the published transcoders and labels from R2."""
-  import json
-  import urllib.error
-  import urllib.request
+  """interp_jobs.fetch: the pinned mlx snapshot from the Hub, the published transcoders and
+  labels from R2."""
+  import interp_jobs
 
-  from huggingface_hub import snapshot_download
-
-  snapshot_download(
-    MODEL,
-    revision=REVISION,
-    local_dir=VOL / 'gemma',
-    allow_patterns=['*.json', '*.safetensors', '*.jinja'],
-  )
-  plt = VOL / 'plt'
-  plt.mkdir(exist_ok=True)
-
-  def get(name: str) -> bytes:
-    req = urllib.request.Request(
-      f'{PLT}/{name}', headers={'User-Agent': 'garden-gemma-fetch/1'}
-    )
-    try:
-      return urllib.request.urlopen(req, timeout=300).read()
-    except (
-      urllib.error.HTTPError
-    ) as e:  # HTTPError does not pickle back to the client
-      raise RuntimeError(f'{name}: HTTP {e.code}') from None
-
-  def pull(name: str) -> None:
-    """Stream to a dot file, resuming with Range after a cut connection."""
-    part, done = plt / f'.{name}', plt / name
-    for attempt in range(8):
-      have = part.stat().st_size if part.exists() else 0
-      headers = {'User-Agent': 'garden-gemma-fetch/1'}
-      if have:
-        headers['Range'] = f'bytes={have}-'
-      try:
-        with urllib.request.urlopen(
-          urllib.request.Request(f'{PLT}/{name}', headers=headers), timeout=300
-        ) as r:
-          if have and r.status != 206:
-            have = 0  # the server ignored Range: start over
-          with part.open('ab' if have else 'wb') as f:
-            while chunk := r.read(1 << 22):
-              f.write(chunk)
-        part.rename(done)
-        return
-      except urllib.error.HTTPError as e:
-        raise RuntimeError(f'{name}: HTTP {e.code}') from None
-      except Exception as e:  # noqa: BLE001 - IncompleteRead, resets
-        print(
-          f'[fetch] {name}: {type(e).__name__}, retry {attempt + 1}',
-          flush=True,
-        )
-    raise RuntimeError(f'{name}: gave up after 8 tries')
-
-  manifest = json.loads(get('manifest.json'))
-  (plt / 'manifest.json').write_text(json.dumps(manifest))
-  for name in [f'L{l:02d}.safetensors' for l in range(42)] + ['labels.json']:
-    if not (plt / name).exists():
-      pull(name)
-      volume.commit()  # a later run resumes from here
-      print(f'[fetch] {name}', flush=True)
-  volume.commit()
+  interp_jobs.fetch(commit=volume.commit)
 
 
 @app.cls(

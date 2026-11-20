@@ -55,6 +55,18 @@ JACCARD = 0.5
 BATCH = (
   4  # prompts per mlx-lm batch_generate call: ~1.5x one at a time; 16 thrashes
 )
+# An OpenAI-compatible server (`vllm serve` on the bf16 dequant) takes the text prompts instead of
+# mlx-lm; it batches the concurrent requests itself. Images stay on mlx-vlm.
+GEN_URL = os.environ.get('GARDEN_GEN_URL', '').rstrip('/')
+GEN_MODEL = os.environ.get('GARDEN_GEN_MODEL', 'gemma')
+CHUNK = 256 if GEN_URL else 16  # features per labelling round in plt_label.py
+
+
+def writer(model: str) -> str:
+  """The `model` a label records: the server's bf16 weights generate it when GEN_URL is set, and
+  the 4-bit snapshot's numerics differ from those."""
+  return f'{model} (bf16, vllm)' if GEN_URL else model
+
 
 ASK = """You are naming one feature of a sparse autoencoder trained on text embeddings of a personal \
 research garden: notes on machine learning, philosophy, mathematics and literature, plus the \
@@ -135,6 +147,32 @@ def resolve(model: str, revision: str | None) -> str:
     return snapshot_download(model, revision=rev)
 
 
+def remote_text(prompts: list[str], max_tokens: int) -> list[str]:
+  """Greedy chat completions from GEN_URL, all prompts in flight at once (mlx-lm's batch_generate
+  is greedy too)."""
+  import urllib.request
+  from concurrent.futures import ThreadPoolExecutor
+
+  def one(p: str) -> str:
+    body = dict(
+      model=GEN_MODEL,
+      messages=[{'role': 'user', 'content': p}],
+      max_tokens=max_tokens,
+      temperature=0,
+      chat_template_kwargs={'enable_thinking': False},
+    )
+    req = urllib.request.Request(
+      f'{GEN_URL}/v1/chat/completions',
+      json.dumps(body).encode(),
+      {'Content-Type': 'application/json'},
+    )
+    with urllib.request.urlopen(req, timeout=900) as r:
+      return json.loads(r.read())['choices'][0]['message']['content'] or ''
+
+  with ThreadPoolExecutor(min(len(prompts), 256) or 1) as ex:
+    return list(ex.map(one, prompts))
+
+
 class Gemma:
   """Text through mlx-lm, images through mlx-vlm; each loads on first use."""
 
@@ -146,6 +184,8 @@ class Gemma:
   def text(self, prompts: list[str], max_tokens: int = 90) -> list[str]:
     """Batched: one batch_generate per BATCH prompts, several times the throughput of one
     prompt at a time on the same GPU."""
+    if GEN_URL:
+      return remote_text(prompts, max_tokens)
     from mlx_lm import batch_generate, load
 
     if self.lm is None:
@@ -313,7 +353,7 @@ def main() -> None:
       if not args.force and isinstance(prev, dict):
         a, b = set(prev.get('rows') or []), set(keys)
         if (
-          prev.get('model') == args.model
+          prev.get('model') == writer(args.model)
           and len(a & b) / max(1, len(a | b)) >= JACCARD
         ):
           continue
@@ -373,7 +413,7 @@ def main() -> None:
             label=squash(str(got['label']))[:60],
             description=squash(str(got.get('description') or ''))[:240],
             rows=keys,
-            model=args.model,
+            model=writer(args.model),
             at=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
           )
           have[str(row['f'])] = rec

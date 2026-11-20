@@ -31,6 +31,7 @@ torch_image = (
   .add_local_file(
     HERE / 'modal_interp_engine.py', '/root/modal_interp_engine.py'
   )
+  .add_local_file(HERE / 'interp_jobs.py', '/root/interp_jobs.py')
 )
 vllm_image = (
   modal.Image
@@ -53,10 +54,17 @@ vllm_image = (
     'pip install --no-deps /root/garden_vllm'
   )  # the vllm.general_plugins entry point
   .add_local_file(HERE / 'gemma_torch.py', '/root/gemma_torch.py')
+  # score, train_clt and harvest_check: the harvest is vLLM's tap op
+  .add_local_file(HERE / 'clt.py', '/root/clt.py')
+  .add_local_file(HERE / 'clt_model.py', '/root/clt_model.py')
+  .add_local_file(HERE / 'clt_fit.py', '/root/clt_fit.py')
+  .add_local_file(HERE / 'clt_io.py', '/root/clt_io.py')
+  .add_local_file(HERE / 'clt_harvest.py', '/root/clt_harvest.py')
   .add_local_file(
     HERE / 'modal_interp_images.py', '/root/modal_interp_images.py'
   )
   .add_local_file(
     HERE / 'modal_interp_engine.py', '/root/modal_interp_engine.py'
   )
+  .add_local_file(HERE / 'interp_jobs.py', '/root/interp_jobs.py')
 )

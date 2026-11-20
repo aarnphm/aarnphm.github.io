@@ -118,7 +118,16 @@ def main() -> None:
   from mlx_lm import load
 
   import acts
-  from label import MODEL, REVISION, Gemma, first_json, resolve, squash
+  from label import (
+    CHUNK,
+    MODEL,
+    REVISION,
+    Gemma,
+    first_json,
+    resolve,
+    squash,
+    writer,
+  )
   from transcoders import Transcoder
 
   mx.set_cache_limit(4 << 30)
@@ -246,8 +255,8 @@ def main() -> None:
     jobs = jobs[: args.limit]
   log(f'{len(jobs)} features to label')
   t1 = time.time()
-  for a in range(0, len(jobs), 16):
-    chunk = jobs[a : a + 16]
+  for a in range(0, len(jobs), CHUNK):
+    chunk = jobs[a : a + CHUNK]
     prompts, extra = [], []
     for l, f, picked, nf in chunk:
       tc = tcs[l]
@@ -285,7 +294,7 @@ def main() -> None:
         n=nf,
         top=[[r, p, round(v, 3)] for r, p, v in picked[:SHOWN]],
         promotes=prom,
-        model=MODEL,
+        model=writer(MODEL),
         at=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
       )
       store.setdefault(f'L{l:02d}', {})[str(f)] = rec

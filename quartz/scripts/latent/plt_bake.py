@@ -36,7 +36,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import struct
 import sys
 import time
 from pathlib import Path
@@ -46,14 +45,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-MAGIC = b'PLTB'
-VERSION = 1
-POOL = 32
-GLOSS = 3
-
-
-def log(*args: object) -> None:
-  print('[bake]', *args, flush=True)
+from plt_bake_index import MAGIC, VERSION, build_index, log, write_row  # ruff: ignore[unused-import]  plt_rebind imports MAGIC, VERSION
 
 
 def utf16_spans(text: str, offsets) -> np.ndarray:
@@ -74,37 +66,6 @@ def tokenize(tok, text: str, ctx: int):
   ids = ids[: ctx - 1]
   spans = utf16_spans(text, enc['offset_mapping'][: len(ids)])
   return [t.bos_token_id, *ids], spans, cut
-
-
-def write_row(path: Path, spans, ids, acts_, src, w) -> None:
-  T, L, K = ids.shape
-  A, KA = src.shape[1], src.shape[2]
-  with path.open('wb') as f:
-    f.write(MAGIC + struct.pack('<6I', VERSION, T, L, K, A, KA))
-    f.write(spans.astype('<u4').tobytes())
-    f.write(ids.astype('<u2').tobytes())
-    f.write(acts_.astype('<f2').tobytes())
-    f.write(src.astype('<u2').tobytes())
-    f.write(w.astype('<f2').tobytes())
-
-
-def read_row(path: Path):
-  raw = path.read_bytes()
-  assert raw[:4] == MAGIC, path
-  _, T, L, K, A, KA = struct.unpack('<6I', raw[4:28])
-  o = 28
-  out = {}
-  for name, dt, shape in (
-    ('spans', '<u4', (T, 2)),
-    ('ids', '<u2', (T, L, K)),
-    ('acts', '<f2', (T, L, K)),
-    ('src', '<u2', (T, A, KA)),
-    ('w', '<f2', (T, A, KA)),
-  ):
-    n = int(np.prod(shape)) * np.dtype(dt).itemsize
-    out[name] = np.frombuffer(raw[o : o + n], dt).reshape(shape)
-    o += n
-  return out
 
 
 def bake_batch(lm, tcs, grid, lens, glob, top, attn_top):
@@ -198,100 +159,6 @@ def bake_batch(lm, tcs, grid, lens, glob, top, attn_top):
   return out
 
 
-def gloss_of(text16: bytes, spans: np.ndarray, rows, poss, acts_) -> str:
-  """The distinct tokens a feature fires on hardest, as text: a label for features no one named."""
-  seen: list[str] = []
-  for r, p in zip(rows, poss):
-    s, e = spans[r][p]
-    raw = text16[r][2 * s : 2 * e].decode('utf-16-le', 'replace')
-    t = raw.strip() or ('↵' if '\n' in raw else '␣')
-    if t and t.lower() not in (x.lower() for x in seen):
-      seen.append(t if len(t) <= 24 else f'{t[:23]}…')
-    if len(seen) == GLOSS:
-      break
-  return ' · '.join(seen)
-
-
-def build_index(
-  out: Path,
-  n_layers: int,
-  M: int,
-  keep: int,
-  texts: dict[int, str] | None = None,
-  group: int = 7,
-) -> None:
-  """index/L<ll>.bin, gloss/L<ll>.json and pooled.bin from rows/, in passes of `group` layers
-  to bound memory. A gloss is a feature's strongest distinct tokens, from the row texts."""
-  rows = sorted(out.glob('rows/*.bin'), key=lambda p: int(p.stem))
-  log(f'index over {len(rows)} rows')
-  if (
-    len(rows) > 10000
-  ):  # with the pdfs (~60k rows) seven layers at once is ~7 GB of entries
-    group = 2
-  (out / 'index').mkdir(exist_ok=True)
-  (out / 'gloss').mkdir(exist_ok=True)
-  text16 = {r: t.encode('utf-16-le') for r, t in (texts or {}).items()}
-  spans: dict[int, np.ndarray] = {}
-  pooled = {}
-  for g0 in range(0, n_layers, group):
-    layers = range(g0, min(g0 + group, n_layers))
-    per = {l: [] for l in layers}
-    for p in rows:
-      r = int(p.stem)
-      d = read_row(p)
-      if g0 == 0:
-        spans[r] = d['spans'].copy()
-      T, _, K = d['ids'].shape
-      pos = np.repeat(np.arange(T, dtype=np.uint16), K)
-      for l in layers:
-        f = d['ids'][:, l].ravel()
-        a = d['acts'][:, l].ravel().astype(np.float32)
-        live = a > 0
-        f, a, ps = f[live], a[live], pos[live]
-        per[l].append((f, np.full(len(f), r, np.uint32), ps, a))
-        o = np.argsort(-a, kind='stable')
-        uf, first = np.unique(f[o], return_index=True)
-        best = np.argsort(-a[o][first], kind='stable')[:POOL]
-        pooled.setdefault(r, {})[l] = (uf[best], a[o][first][best])
-    for l in layers:
-      f, r, pos, a = (np.concatenate(c) for c in zip(*per.pop(l)))
-      o = np.lexsort((-a, f))
-      f, r, pos, a = f[o], r[o], pos[o], a[o]
-      starts = np.searchsorted(f, np.arange(M))
-      k = (np.arange(len(f)) - starts[f]) < keep
-      counts = np.bincount(f[k], minlength=M).astype('<u4')
-      with (out / 'index' / f'L{l:02d}.bin').open('wb') as fh:
-        fh.write(counts.tobytes())
-        fh.write(r[k].astype('<u4').tobytes())
-        fh.write(pos[k].astype('<u2').tobytes())
-        fh.write(a[k].astype('<f2').tobytes())
-      if text16:
-        fk, rk, pk, ak = f[k], r[k], pos[k], a[k]
-        bounds = np.searchsorted(fk, np.arange(M + 1))
-        gloss = {}
-        for fi in np.flatnonzero(counts):
-          lo, hi = bounds[fi], bounds[fi + 1]
-          rows_ = [int(x) for x in rk[lo:hi] if int(x) in text16]
-          if rows_:
-            sel = [i for i in range(lo, hi) if int(rk[i]) in text16]
-            gloss[int(fi)] = gloss_of(text16, spans, rk[sel], pk[sel], ak[sel])
-        (out / 'gloss' / f'L{l:02d}.json').write_text(
-          json.dumps(gloss, ensure_ascii=False)
-        )
-    log(f'index layers {layers.start}-{layers.stop - 1}')
-  with (out / 'pooled.bin').open('wb') as fh:
-    order = sorted(pooled)
-    fh.write(struct.pack('<3I', len(order), n_layers, POOL))
-    for r in order:
-      fh.write(struct.pack('<I', r))
-      for l in range(n_layers):
-        ids, acts_ = pooled[r][l]
-        pad = POOL - len(ids)
-        fh.write(np.pad(ids, (0, pad)).astype('<u2').tobytes())
-        fh.write(np.pad(acts_, (0, pad)).astype('<f2').tobytes())
-  log('index written')
-
-
 def load_encoders(path: Path, n_layers: int):
   """The encoder half of each transcoder, evaluated now so the decoder side (W_dec, W_skip:
   4.6 of the 8 GB in fp32) is dropped with the file and never sits on the GPU. With it the bake
@@ -348,7 +215,14 @@ def main() -> None:
   ap.add_argument('--index-top', type=int, default=32)
   ap.add_argument('--limit', type=int, default=0)
   ap.add_argument(
-    '--index', action='store_true', help='only rebuild index/ and pooled.bin'
+    '--index',
+    action='store_true',
+    help='only rebuild index/ and pooled.bin, after merging shard metas',
+  )
+  ap.add_argument(
+    '--shard',
+    default='',
+    help='i/n: bake every n-th row from i into meta.<i>-<n>.json, no index',
   )
   a = ap.parse_args()
 
@@ -362,10 +236,22 @@ def main() -> None:
   (out / 'rows').mkdir(parents=True, exist_ok=True)
   meta_path = out / 'meta.json'
   meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+  parts = sorted(out.glob('meta.*-*.json'))
+  for f in parts:  # --shard runs: same header, disjoint rows
+    part = json.loads(f.read_text())
+    meta = {**part, **meta, 'rows': {**meta.get('rows', {}), **part['rows']}}
 
   if a.index:
+    if parts:
+      meta_path.write_text(json.dumps(meta) + '\n')
+      for f in parts:
+        f.unlink()
     build_index(out, meta['layers'], meta['width'], a.index_top, all_texts(a))
     return
+  if (
+    a.shard
+  ):  # every shard rewrites its own meta; the shared one would lose rows
+    meta_path = out / f'meta.{a.shard.replace("/", "-")}.json'
 
   import mlx.core as mx
   from mlx_lm import load
@@ -396,6 +282,10 @@ def main() -> None:
   )
   meta.setdefault('rows', {})
   todo = [(r, t) for r, t in rows if not (out / 'rows' / f'{r}.bin').exists()]
+  if a.shard:
+    i, k = map(int, a.shard.split('/'))
+    todo = todo[i::k]
+    meta['rows'] = {}
   if a.limit:
     todo = todo[: a.limit]
   log(
@@ -439,7 +329,7 @@ def main() -> None:
       )
       mx.reset_peak_memory()
   meta_path.write_text(json.dumps(meta) + '\n')
-  if not a.limit:
+  if not a.limit and not a.shard:
     build_index(out, n, M, a.index_top, all_texts(a))
   log('done', out)
 

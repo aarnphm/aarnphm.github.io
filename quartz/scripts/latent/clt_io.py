@@ -17,19 +17,36 @@ def shuffled(
 ) -> Iterator[Batch]:
   """Mix tokens across forward batches: hold up to `capacity` tokens, hand out `size` at a time
   drawn at random. Neighbouring tokens of one passage are correlated; a trainer fed one passage
-  at a time sees a topic per step."""
+  at a time sees a topic per step. The buffer is allocated once: a draw copies `size` rows out
+  and moves as many unpicked rows from the tail into the holes, so a batch costs O(size) host
+  copies, not O(capacity) (43 GB a batch at 100k tokens x 84 sites)."""
   g = torch.Generator().manual_seed(seed)
   buf: Batch | None = None
+  n = 0
   for b in batches:
     b = {k: v.detach().to('cpu', torch.bfloat16) for k, v in b.items()}
-    buf = b if buf is None else {k: torch.cat([buf[k], b[k]]) for k in buf}
-    n = buf[0, 'in'].shape[0]
-    while n >= capacity or (n >= size and n > capacity // 2):
-      idx = torch.randperm(n, generator=g)
-      take, rest = idx[:size], idx[size:]
-      yield {k: v[take] for k, v in buf.items()}
-      buf = {k: v[rest] for k, v in buf.items()}
-      n -= size
+    if buf is None:
+      buf = {
+        k: torch.empty((capacity, *v.shape[1:]), dtype=v.dtype)
+        for k, v in b.items()
+      }
+    m, off = b[0, 'in'].shape[0], 0
+    while off < m:
+      take = min(capacity - n, m - off)
+      for k, v in b.items():
+        buf[k][n : n + take] = v[off : off + take]
+      n, off = n + take, off + take
+      while n >= capacity or (n >= size and n > capacity // 2):
+        idx = torch.randperm(n, generator=g)[:size]
+        yield {k: v.index_select(0, idx) for k, v in buf.items()}
+        keep = n - size
+        picked = torch.zeros(n, dtype=torch.bool)
+        picked[idx] = True
+        holes = idx[idx < keep]
+        tail = torch.arange(keep, n)[~picked[keep:]]
+        for v in buf.values():
+          v[holes] = v[tail]
+        n = keep
 
 
 def read_cache(path: Path, batch: int, passes: int = 1) -> Iterator[Batch]:

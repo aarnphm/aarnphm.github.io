@@ -66,3 +66,36 @@ class GardenGemma4ForCausalLM(Gemma4ForCausalLM):
         continue
       layer.garden_l = l
       layer.forward = types.MethodType(forward, layer)
+    if g.attend is not None:
+      self._wrap_attention(g)
+
+  def _wrap_attention(self, g: Garden) -> None:
+    """Hand each GardenConfig.attn layer's post-rope q and k to garden_vllm.attend before its
+    kernel runs. A KV-shared layer reads its target layer's k, so that layer is wrapped too."""
+    layers = self.model.layers
+
+    def target(l: int) -> int | None:
+      name = layers[l].self_attn.attn.kv_sharing_target_layer_name
+      return int(name.split('.layers.')[1].split('.')[0]) if name else None
+
+    wrap = set()
+    for l in g.attend.layers:
+      att, src = layers[l].self_attn, target(l)
+      if getattr(att, 'is_sliding', False):
+        raise ValueError(
+          f'garden: attn readout wants global layers; L{l} slides'
+        )
+      geo = layers[src].self_attn if src is not None else att
+      g.attend.bind(
+        l, att.num_heads, geo.num_kv_heads, geo.head_dim, att.scaling, src
+      )
+      wrap |= {l} | ({src} if src is not None else set())
+    for l in sorted(wrap):
+      am = layers[l].self_attn.attn
+      orig = am.forward
+
+      def fwd(q, k, v, *a, _l=l, _orig=orig, **kw):
+        g.attend.run(_l, q, k)
+        return _orig(q, k, v, *a, **kw)
+
+      am.forward = fwd

@@ -73,6 +73,16 @@ def train(
   since = torch.zeros(m.L, m.M, dtype=torch.long, device=dev)
   fvu_ema, tokens, step, t0 = None, 0, 0, time.time()
   amp = dev.type == 'cuda'
+
+  def checkpoint() -> None:
+    info.update(
+      tokens=tokens,
+      steps=step,
+      fvu=[round(float(v), 4) for v in fvu_ema],
+      dead=round((since > dead_after).float().mean().item(), 4),
+    )
+    save(m, out, info)
+
   for batch in batches:
     batch = {k: v.to(dev, non_blocking=True) for k, v in batch.items()}
     n = batch[0, 'in'].shape[0]
@@ -110,15 +120,14 @@ def train(
         f' {tokens / (time.time() - t0):.0f} tok/s'
       )
     if step % save_every == 0 or step == steps:
-      info.update(
-        tokens=tokens,
-        steps=step,
-        fvu=[round(float(v), 4) for v in fvu_ema],
-        dead=round((since > dead_after).float().mean().item(), 4),
-      )
-      save(m, out, info)
+      checkpoint()
     if step >= steps:
       break
+  if (
+    step and step % save_every and step != steps
+  ):  # the batches ran out before `steps`
+    log(f'batches ended at step {step}/{steps}')
+    checkpoint()
   return m
 
 

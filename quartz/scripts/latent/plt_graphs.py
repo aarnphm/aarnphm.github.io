@@ -19,7 +19,8 @@ attribute.py's graph plus passage = {row, start, end, target, spans, token, p}: 
 units of the chunk text (the context, the traced token, and each graph position's token from 1,
 for the reader's highlight), and
 graphs/summary.jsonl, one line per passage (target, p, influence by kind, seconds).
-Resumable: rows with a graph are skipped.
+Resumable: rows with a graph are skipped. --backend torch traces on CUDA over the bf16 dequant
+(attribute_torch.py); the default mlx is the Mac's path.
 
 Between passages it answers the reader's live requests (plt_serve.py POST /graph), so the model
 and transcoders sit in memory once: live/req-<id>.json in, live/<id>.json out (live_graph).
@@ -31,6 +32,7 @@ import argparse
 import json
 import sys
 import time
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -38,69 +40,26 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from plt_pick import mlx_probs, pick, pick_many
+
 
 def log(*args: object) -> None:
   print('[graphs]', *args, flush=True)
 
 
-# function words (en, fr): Gemma predicts them confidently everywhere, and their circuits are
-# grammar, not the passage. They rank after every content word.
-STOP = set(
-  'the and for that with this from are was were has have had not but you your our their they'
-  ' them its his her she him who whom which what when where why how all any can could would'
-  ' should will may might must one two than then there here into onto over under about also'
-  ' been being does did done just more most much many some such only very each other these'
-  ' those les des une est que qui pour dans par sur pas avec sont nous vous elle elles ils'
-  ' mais ses son sa leur aux cette ces être avoir fait'.split()
-)
-
-
-def wordlike(s: str, initial: bool) -> bool:
-  w = s.strip()
-  return (not initial or s[:1] == ' ') and len(w) >= 3 and w.isalpha()
-
-
-def pick(model, t, ids: list[int], ctx: int, min_p: float):
-  """(position of the traced token in ids, its probability in the window) or None. Candidates
-  come from the whole passage; the first that the --ctx window alone still predicts top-1 wins,
-  since the graph only sees the window."""
-  import mlx.core as mx
-
-  def probs(seq):
-    logits = model(mx.array([seq], dtype=mx.int32))[0].astype(mx.float32)
-    nxt = mx.array(seq[1:], dtype=mx.int32)
-    lp = logits[:-1]
-    p = mx.exp(
-      mx.take_along_axis(lp, nxt[:, None], axis=-1)[:, 0]
-      - mx.logsumexp(lp, axis=-1)
-    )
-    top = mx.argmax(lp, axis=-1)
-    mx.eval(p, top)
-    return np.array(p), np.array(top)
-
-  p, top = probs(ids)
-  cands = []
-  for pos in range(
-    17, len(ids)
-  ):  # ids[pos] is predicted at pos-1; >= 16 tokens of context
-    q = float(p[pos - 1])
-    if top[pos - 1] != ids[pos] or q < min_p:
-      continue
-    if ids[pos] in ids[max(1, pos - ctx) : pos]:
-      continue
-    s = t.decode([ids[pos]])
-    if wordlike(s, False):
-      cands.append((s.strip().lower() in STOP, not wordlike(s, True), -q, pos))
-  for *_, pos in sorted(cands)[:6]:
-    win = [ids[0], *ids[max(1, pos - ctx) : pos + 1]]
-    pw, tw = probs(win)
-    if tw[-1] == ids[pos] and pw[-1] >= min_p:
-      return pos, float(pw[-1])
-  return None
-
-
 def live_graph(
-  model, lm, t, tok, tcs, mean, req: dict, *, plt, ctx: int, nodes: int
+  model,
+  lm,
+  t,
+  tok,
+  tcs,
+  mean,
+  req: dict,
+  *,
+  plt,
+  ctx: int,
+  nodes: int,
+  backend: str = 'mlx',
 ) -> dict:
   """The graph of the token after a reader selection: req = {row, text, end}, `text` the chunk's
   raw markdown and `end` the selection's end in UTF-16 units of it. The window is the --ctx tokens
@@ -123,21 +82,21 @@ def live_graph(
     [ids[0], *ids[start : i + 1]],
     prompt=t.decode(ids[start : i + 1]),
     plt=plt,
+    logits=1,
     nodes_=nodes,
     mean=mean,
+    backend=backend,
   )
-  after = (
-    spans[i] if i < len(spans) else None
-  )  # the token the text really has next
+  observed = ids[i + 1] if i + 1 < len(ids) else None
+  # A prediction only has a source-text span when its token ID matches the note.
+  target = spans[i] if observed == g['logits'][0]['id'] else None
   g['passage'] = dict(
     row=int(req['row']),
     start=int(spans[start - 1][0]),
     end=int(spans[i - 1][1]),
-    target=[int(after[0]), int(after[1])]
-    if after is not None
-    else [int(spans[i - 1][1])] * 2,
+    target=[int(target[0]), int(target[1])] if target is not None else None,
     spans=[[int(a), int(b)] for a, b in spans[start - 1 : i]],
-    token=t.decode([ids[i + 1]]) if i + 1 < len(ids) else '',
+    token=t.decode([observed]) if observed is not None else '',
     live=True,
   )
   return g
@@ -150,7 +109,7 @@ def drain(live: Path, **kw) -> int:
     rid = req_path.stem[4:]
     try:
       body = live_graph(**kw, req=json.loads(req_path.read_text()))
-    except Exception as e:  # noqa: BLE001 - the reader shows it
+    except Exception as e:
       body = dict(error=f'{type(e).__name__}: {e}')
     tmp = live / f'.{rid}.json'
     tmp.write_text(json.dumps(body, ensure_ascii=False))
@@ -211,14 +170,33 @@ def main() -> None:
     action='store_true',
     help='cover every document before going deeper: passage 0 of each, then the middles, ...',
   )
+  ap.add_argument(
+    '--shard',
+    default='',
+    help='i/n: trace every n-th remaining row from i, so n workers split one queue',
+  )
+  ap.add_argument(
+    '--backend',
+    choices=('mlx', 'torch'),
+    default='mlx',
+    help='torch: attribute_torch.py on CUDA (the bf16 dequant)',
+  )
+  ap.add_argument(
+    '--batch',
+    type=int,
+    default=1,
+    help='torch: passages per forward and per backward round (build_many)',
+  )
+  ap.add_argument(
+    '--max-rows', type=int, default=512, help='target rows per backward'
+  )
   a = ap.parse_args()
+  if a.batch > 1 and a.backend != 'torch':
+    ap.error('--batch needs --backend torch')
 
-  import mlx.core as mx
-  from mlx_lm import load
-
+  t_start = time.time()
   import acts
-  from attribute import build, load_plt, unembed_mean
-  from label import MODEL, REVISION, resolve
+  from attribute import build
   from plt_bake import tokenize
 
   digest, rows = acts.corpus(
@@ -234,18 +212,45 @@ def main() -> None:
   todo = [(r, x) for r, x in rows if not (out / f'{r}.json').exists()]
   if a.spread:
     todo.sort(key=spread_key(a.content.resolve(), a.directory))
+  if a.shard:  # after the sort, so every worker walks breadth-first too
+    i, n = map(int, a.shard.split('/'))
+    todo = todo[i::n]
   if a.limit:
     todo = todo[: a.limit]
   log(
     f'{len(rows)} {a.kinds} rows in sidecar {digest[:8]}, {len(todo)} to trace'
   )
 
-  mx.set_cache_limit(2 << 30)
-  model, tok = load(resolve(MODEL, REVISION))
-  lm = acts.text_model(model)
+  if a.backend == 'torch':
+    import torch
+
+    from attribute_torch import load as load_torch
+    from attribute_torch import next_probs, next_probs_many, unembed_mean
+    from attribute_torch_graph import build_many
+
+    model, tok, tcs = load_torch(a.plt)
+    lm = model
+    probs = partial(next_probs, model)
+    probs_many = partial(next_probs_many, model)
+    clear = torch.cuda.empty_cache
+  else:
+    import mlx.core as mx
+    from mlx_lm import load
+
+    from attribute import load_plt, unembed_mean
+    from label import MODEL, REVISION, resolve
+
+    mx.set_cache_limit(2 << 30)
+    model, tok = load(resolve(MODEL, REVISION))
+    lm = acts.text_model(model)
+    tcs = load_plt(a.plt, len(lm.model.layers))
+    probs = mlx_probs(model)
+    clear = mx.clear_cache
   t = getattr(tok, '_tokenizer', tok)
-  tcs = load_plt(a.plt, len(lm.model.layers))
   mean = unembed_mean(lm)
+  log(
+    f'model and transcoders loaded, {time.time() - t_start:.0f}s after start'
+  )
   summary = (out / 'summary.jsonl').open('a')
   t0, done = time.time(), 0
   live = out.parent / 'live'
@@ -260,31 +265,12 @@ def main() -> None:
     plt=a.plt,
     ctx=a.ctx,
     nodes=a.nodes,
+    backend=a.backend,
   )
-  for r, text in todo:
-    if drain(live, **served):
-      mx.clear_cache()
-    ids, spans, _ = tokenize(tok, text, a.passage)
-    hit = pick(model, t, ids, a.ctx, a.min_p)
-    if hit is None:
-      summary.write(
-        json.dumps(dict(row=r, skipped='no confident target')) + '\n'
-      )
-      summary.flush()
-      continue
-    pos, q = hit
+
+  def emit(r, ids, spans, pos, q, g):
+    nonlocal done
     start = max(1, pos - a.ctx)
-    g = build(
-      model,
-      lm,
-      t,
-      tcs,
-      [ids[0], *ids[start:pos]],
-      prompt=t.decode(ids[start:pos]),
-      plt=a.plt,
-      nodes_=a.nodes,
-      mean=mean,
-    )
     # spans index tokens after bos: ids[i] is spans[i - 1]
     g['passage'] = dict(
       row=r,
@@ -319,12 +305,63 @@ def main() -> None:
     )
     summary.flush()
     done += 1
-    del g
-    mx.clear_cache()
     log(
       f'{done}/{len(todo)} row {r} → {t.decode([ids[pos]])!r} p {q:.2f},'
-      f' {(time.time() - t0) / done:.0f}s a graph'
+      f' {(time.time() - t0) / done:.1f}s a graph, {time.time() - t_start:.0f}s in'
     )
+
+  def skip(r):
+    summary.write(
+      json.dumps(dict(row=r, skipped='no confident target')) + '\n'
+    )
+    summary.flush()
+
+  def window(ids, pos):
+    start = max(1, pos - a.ctx)
+    return [ids[0], *ids[start:pos]], t.decode(ids[start:pos])
+
+  for c in range(0, len(todo), a.batch):
+    if drain(live, **served):
+      clear()
+    chunk = [
+      (r, *tokenize(tok, text, a.passage)[:2])
+      for r, text in todo[c : c + a.batch]
+    ]
+    if a.batch == 1:
+      hits = [pick(probs, t, chunk[0][1], a.ctx, a.min_p)]
+    else:
+      hits = pick_many(
+        probs_many, t, [ids for _, ids, _ in chunk], a.ctx, a.min_p
+      )
+    for (r, *_), h in zip(chunk, hits):
+      if h is None:
+        skip(r)
+    traced = [(x, h) for x, h in zip(chunk, hits) if h is not None]
+    if not traced:
+      continue
+    wins = [window(ids, h[0]) for (_, ids, _), h in traced]
+    common = dict(plt=a.plt, logits=1, nodes_=a.nodes, mean=mean)
+    if a.batch == 1:
+      ((seq, prompt),) = wins
+      gs = [
+        build(
+          model, lm, t, tcs, seq, prompt=prompt, backend=a.backend, **common
+        )
+      ]
+    else:
+      gs = build_many(
+        model,
+        tcs,
+        t,
+        [w for w, _ in wins],
+        prompts=[p for _, p in wins],
+        max_rows=a.max_rows,
+        **common,
+      )
+    for ((r, ids, spans), (pos, q)), g in zip(traced, gs):
+      emit(r, ids, spans, pos, q, g)
+    del gs
+    clear()
   log('done', out)
 
 
