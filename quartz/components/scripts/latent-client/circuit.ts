@@ -34,7 +34,7 @@ interface GraphNode {
 interface Graph {
   prompt: string
   tokens: string[]
-  logits: { token: string; prob: number }[]
+  logits: { id?: number; token: string; prob: number }[]
   nodes: GraphNode[]
   links: { source: string; target: string; weight: number }[]
   /** transcoder fraction of variance unexplained per layer, from training */
@@ -44,7 +44,7 @@ interface Graph {
     row: number
     start: number
     end: number
-    target: [number, number]
+    target: [number, number] | null
     spans: [number, number][]
     token: string
     p?: number
@@ -175,7 +175,7 @@ function svg(
       if (n.kind === 'error')
         return `<rect class="lat-cx-n" data-kind="error" data-id="${esc(n.id)}" data-tip="${esc(`error ${ll(n.layer)} · ${tok(g.tokens[n.pos])}\ntranscoder residual · infl ${(n.influence ?? 0).toFixed(3)}`)}" x="${(cx - r).toFixed(1)}" y="${(cy - r).toFixed(1)}" width="${(2 * r).toFixed(1)}" height="${(2 * r).toFixed(1)}"/>`
       if (n.kind === 'logit')
-        return `<circle class="lat-cx-n" data-kind="logit" data-id="${esc(n.id)}" data-tip="${esc(`logit ${tok(n.token)} · p ${(n.prob ?? 0).toFixed(3)}`)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/>`
+        return `<circle class="lat-cx-n" data-kind="logit" data-id="${esc(n.id)}" data-tip="${esc(`logit ${tok(n.token)} · ${g.logits[0]?.id === undefined ? 'target weight' : 'p'} ${(n.prob ?? 0).toFixed(3)}`)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/>`
       const lab = n.kind === 'feature' ? labelOf(labels, n.layer, n.feature ?? -1) : null
       const infl = `infl ${(n.influence ?? 0).toFixed(3)}`
       const to = n.kind === 'feature' ? bridges.get(`${n.layer}:${n.feature}`) : undefined
@@ -252,31 +252,46 @@ function topFeatures(g: Graph, labels: Record<string, Record<string, Label | str
     .join('')
 }
 
-async function render(rt: Runtime, row: number, seq: CircuitState, live?: Graph): Promise<void> {
+async function render(rt: Runtime, row: number, seq: CircuitState, live?: Graph): Promise<boolean> {
   const n = ++seq.n
   seq.graph = null
+  clearHighlights()
+  const panel = probeTab(rt, 'circuit', 'lat-features lat-gemma lat-circuit')
+  const status = (message: string) => {
+    const note = document.createElement('p')
+    note.className = 'lat-gm-note lat-cx-status'
+    note.textContent = message
+    panel.replaceChildren(note)
+  }
+  status('checking for a trace…')
   const bake = await bakeOf(rt)
-  if (!bake || n !== seq.n) return
+  if (n !== seq.n) return false
+  if (!bake) {
+    status('no Gemma bake for this index generation')
+    return false
+  }
   const g =
     live ?? (await fetchJson<Graph>(rt, `${bake.base}/graphs/${row}.json`).catch(() => null))
-  if (n !== seq.n) return
-  const have = rt.probe.querySelector<HTMLElement>('.lat-panel[data-panel="circuit"]')
-  if (!g) {
-    if (have)
-      have.innerHTML = `<section class="lat-feat-group"><p class="lat-gm-note">no circuit for this passage</p></section>`
-    return
+  if (n !== seq.n) return false
+  if (g?.passage?.row !== row) {
+    status('no saved trace for this passage')
+    return false
   }
   const [labels, bridges] = await Promise.all([bake.labels, bridged(rt, row)])
-  if (n !== seq.n) return
+  if (n !== seq.n) return false
   seq.graph = g
-  const panel = have ?? probeTab(rt, 'circuit', 'lat-features lat-gemma lat-circuit')
   const target = g.logits[0]
+  const observed = g.passage?.live && g.passage.token
+  const trace = g.logits.length > 1 ? ` · pools ${g.logits.length} candidate logits` : ''
   panel.innerHTML = [
-    `<section class="lat-feat-group lat-gm-head"><header><span class="lat-feat-head">→ “${esc(target?.token ?? '')}”</span><span class="lat-count">p ${(target?.prob ?? 0).toFixed(2)}${g.passage?.live ? ' · live' : ''}</span></header>`,
-    `<p class="lat-gm-note"><span data-tip="${esc(MODEL_TIP)}" data-tip-wide>Gemma 4 E4B</span> · influence ${shares(g)}</p></section>`,
+    `<section class="lat-feat-group lat-gm-head"><header><span class="lat-feat-head">predicts ${esc(tok(target?.token))}</span><span class="lat-count">p ${target?.prob.toFixed(3) ?? '–'} · ${g.passage?.live ? 'live' : 'saved'}</span></header>`,
+    observed ? `<p class="lat-gm-note">note continues ${esc(tok(observed))}</p>` : '',
+    `<p class="lat-gm-note"><span data-tip="${esc(MODEL_TIP)}" data-tip-wide>Gemma 4 E4B</span> · frozen attention and norms${trace}</p>`,
+    `<p class="lat-gm-note">overlapping path influence · ${shares(g)}</p></section>`,
     `<section class="lat-feat-group">${svg(g, labels, bridges)}</section>`,
     `<section class="lat-feat-group"><header><span class="lat-feat-head">most influence</span><span class="lat-count">detection</span></header><ul class="lat-feat-list">${topFeatures(g, labels)}</ul></section>`,
   ].join('')
+  return true
 }
 
 /** the graph's window in the reader: context faint, the traced token, the hovered node's token strong */
@@ -284,10 +299,10 @@ function markWindow(rt: Runtime, g: Graph, id: string | null): void {
   const at = g.passage
   if (!at) return
   const node = id ? g.nodes.find(n => n.id === id) : undefined
-  const spans: [number, number, number][] = [
-    [at.start, at.end, 0],
-    [at.target[0], at.target[1], 1],
-  ]
+  const spans: [number, number, number][] = [[at.start, at.end, 0]]
+  if (at.target && (!at.live || at.token === g.logits[0]?.token)) {
+    spans.push([at.target[0], at.target[1], 1])
+  }
   const own = node && node.kind !== 'logit' && node.pos >= 1 ? at.spans[node.pos - 1] : undefined
   if (own) spans.push([own[0], own[1], 2])
   void markPassage(rt, at.row, spans)
@@ -322,9 +337,10 @@ export function bindCircuit(rt: Runtime): void {
     event => {
       const g = (event as CustomEvent<Graph>).detail
       if (!g.passage) return
-      void render(rt, g.passage.row, seq, g).then(() =>
-        rt.probe.querySelector<HTMLButtonElement>('.lat-tab[data-tab="circuit"]')?.click(),
-      )
+      void render(rt, g.passage.row, seq, g).then(shown => {
+        if (shown)
+          rt.probe.querySelector<HTMLButtonElement>('.lat-tab[data-tab="circuit"]')?.click()
+      })
     },
     { signal: rt.signal },
   )

@@ -32,6 +32,8 @@ function whereBox(rt: Runtime, st: GemmaState): HTMLElement {
 async function traceNext(rt: Runtime, st: GemmaState, button: HTMLButtonElement): Promise<void> {
   const { aligned: al, data, picked } = st
   if (!al || !data || !picked.length || button.disabled) return
+  const focus = rt.focus
+  const request = st.seq
   button.disabled = true
   button.textContent = 'tracing…'
   let note = 'trace the next token'
@@ -49,7 +51,9 @@ async function traceNext(rt: Runtime, st: GemmaState, button: HTMLButtonElement)
     })
     const body = await response.json()
     if (!response.ok || body.error) note = `not traced: ${body.error ?? response.status}`
-    else rt.root.dispatchEvent(new CustomEvent('latent:graph', { detail: body }))
+    else if (button.isConnected && st.seq === request && rt.focus === focus) {
+      rt.root.dispatchEvent(new CustomEvent('latent:graph', { detail: body }))
+    }
   } catch {
     note = 'not traced: plt_serve.py is not running'
   }
@@ -132,9 +136,12 @@ function showTab(rt: Runtime): void {
 async function onSelection(rt: Runtime, st: GemmaState): Promise<void> {
   const sel = document.getSelection()
   if (!sel || sel.isCollapsed || sel.rangeCount === 0) return
-  const range = sel.getRangeAt(0)
-  const start = range.startContainer.parentElement?.closest<HTMLElement>('.lat-chunk[data-row]')
-  if (!start || !rt.reader.contains(start)) return
+  const range = sel.getRangeAt(0).cloneRange()
+  const startNode = range.startContainer
+  const start = (
+    startNode instanceof Element ? startNode : startNode.parentElement
+  )?.closest<HTMLElement>('.lat-chunk[data-row]')
+  if (!start || !rt.reader.contains(start) || !start.contains(range.endContainer)) return
   const row = Number(start.dataset.row)
   const seq = ++st.seq
   const bake = await st.bake
@@ -151,7 +158,7 @@ async function onSelection(rt: Runtime, st: GemmaState): Promise<void> {
     bake.labels,
     Promise.all(Array.from({ length: bake.meta.layers }, (_, l) => glossOf(rt, bake, l))),
   ])
-  if (raw === null || seq !== st.seq) return
+  if (raw === null || seq !== st.seq || !start.isConnected) return
   const al =
     st.aligned?.row === row && st.aligned.nodes[0]?.node.isConnected
       ? st.aligned

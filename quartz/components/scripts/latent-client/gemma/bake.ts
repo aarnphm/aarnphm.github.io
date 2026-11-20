@@ -1,6 +1,7 @@
 import { fetchBytes, fetchJson, type Runtime } from '../runtime'
 
 interface BakeMeta {
+  sidecar: string
   layers: number
   width: number
   top: number
@@ -106,8 +107,9 @@ async function openBake(rt: Runtime): Promise<Bake | null> {
   // the bake belongs to the /embeddings page; an embed carries no hash, and its build-time
   // render has no root at all
   if (rt.mode === 'embed') return null
-  const h8 = (rt.root.dataset.latentHash ?? '').slice(0, 8)
-  if (!h8) return null
+  const hash = rt.root.dataset.latentHash
+  if (!hash) return null
+  const h8 = hash.slice(0, 8)
   const local = ['localhost', '127.0.0.1'].includes(window.location.hostname)
   const bases = [
     ...(local ? [`http://localhost:${PORT}/bake/${h8}`] : []),
@@ -116,6 +118,7 @@ async function openBake(rt: Runtime): Promise<Bake | null> {
   for (const base of bases) {
     try {
       const meta = await fetchJson<BakeMeta>(rt, `${base}/meta.json`)
+      if (meta.sidecar !== hash) continue
       const labels = fetchJson<Record<string, Record<string, Label | string>>>(
         rt,
         `${base}/labels.json`,

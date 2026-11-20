@@ -62,18 +62,8 @@
     border-bottom-color: var(--secondary);
   }
 
-  // an axis card the search text matches gets an ink rule on all four sides, like a picked link
-  // row: an inset outline takes no space, so nothing shifts. Its name in the carousel pager goes
-  // ink and boxed the same way, so a match off-screen still shows
-  .lat-axis[data-match] {
-    outline: 1px solid var(--dark);
-    outline-offset: -1px;
-  }
-
   .lat-axes-pager button[data-match] {
     color: var(--dark);
-    outline: 1px solid var(--dark);
-    outline-offset: 1px;
   }
 
   .lat-rail {

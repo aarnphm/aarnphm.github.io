@@ -5,8 +5,10 @@ import { align, chunkText, domRange, type Aligned } from './text'
 // ---- highlights -------------------------------------------------------------------------------
 
 const HIGHLIGHTS = ['lat-gemma-1', 'lat-gemma-2', 'lat-gemma-3']
+let epoch = 0
 
 export function clearHighlights(): void {
+  epoch++
   if (!('highlights' in CSS)) return
   for (const name of HIGHLIGHTS) CSS.highlights.delete(name)
 }
@@ -40,16 +42,17 @@ export async function markPassage(
   row: number,
   spans: [number, number, number][],
 ): Promise<boolean> {
+  clearHighlights()
+  const request = epoch
   const chunk = rt.reader.querySelector<HTMLElement>(`.lat-chunk[data-row="${row}"]`)
   if (!chunk || !('highlights' in CSS)) return false
   let al = MARKS.get(chunk)
   if (!al || !al.nodes[0]?.node.isConnected) {
     const raw = await chunkText(rt, row)
-    if (raw === null) return false
+    if (raw === null || request !== epoch || !chunk.isConnected || rt.signal.aborted) return false
     al = align(chunk, row, raw)
     MARKS.set(chunk, al)
   }
-  clearHighlights()
   const buckets: Range[][] = [[], [], []]
   for (const [s, e, level] of spans) {
     const range = domRange(al, s, e)

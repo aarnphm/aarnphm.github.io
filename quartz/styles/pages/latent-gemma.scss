@@ -141,6 +141,14 @@
 
 // the circuit tab's graph: ink features (darker when the label is trusted), gray error squares
 :is([data-layout='latent'] :where(#quartz-root)) .lat-probe .lat-circuit {
+  &:not([hidden]):has(> .lat-cx-status) {
+    display: grid;
+    place-items: center;
+    min-block-size: 4rem;
+    padding: 0.5rem 0.75rem;
+    text-align: center;
+  }
+
   svg.lat-cx {
     display: block;
     width: 100%;

@@ -73,7 +73,7 @@ export function align(chunk: HTMLElement, row: number, raw: string): Aligned {
 export function domRange(al: Aligned, s: number, e: number): Range | null {
   let a = -1
   let b = -1
-  for (let i = s; i < e; i++) {
+  for (let i = Math.max(0, s); i < Math.min(e, al.rawToDom.length); i++) {
     const d = al.rawToDom[i]
     if (d < 0) continue
     if (a < 0) a = d
@@ -86,28 +86,26 @@ export function domRange(al: Aligned, s: number, e: number): Range | null {
   return range
 }
 
-/** dom (node, offset) -> index into al.nodes */
-function domIndex(al: Aligned, node: Node, off: number, end: boolean): number {
-  if (node.nodeType !== Node.TEXT_NODE) {
-    const child = node.childNodes[Math.min(off, node.childNodes.length - 1)]
-    if (!child) return end ? al.nodes.length : 0
-    const walker = document.createTreeWalker(child, NodeFilter.SHOW_TEXT)
-    const first = (child.nodeType === Node.TEXT_NODE ? child : walker.nextNode()) as Text | null
-    if (!first) return end ? al.nodes.length : 0
-    node = first
-    off = 0
+/** Find the first passage character at or after this DOM boundary. */
+function domIndex(al: Aligned, node: Node, off: number): number {
+  const boundary = document.createRange()
+  boundary.setStart(node, off)
+  boundary.collapse(true)
+  let left = 0
+  let right = al.nodes.length
+  while (left < right) {
+    const mid = Math.floor((left + right) / 2)
+    const char = al.nodes[mid]
+    if (boundary.comparePoint(char.node, char.off) < 0) left = mid + 1
+    else right = mid
   }
-  for (let i = 0; i < al.nodes.length; i++) {
-    const n = al.nodes[i]
-    if (n.node === node && n.off >= off) return i
-  }
-  return end ? al.nodes.length : 0
+  return left
 }
 
 /** the raw range a dom selection covers, through the nearest aligned characters */
 export function rawRange(al: Aligned, range: Range): [number, number] | null {
-  const a = domIndex(al, range.startContainer, range.startOffset, false)
-  const b = domIndex(al, range.endContainer, range.endOffset, true)
+  const a = domIndex(al, range.startContainer, range.startOffset)
+  const b = domIndex(al, range.endContainer, range.endOffset)
   let s = -1
   let e = -1
   for (let i = a; i < Math.min(b, al.domToRaw.length); i++) {
@@ -125,5 +123,5 @@ export async function chunkText(rt: Runtime, row: number): Promise<string | null
   const head = await textOf(rt, doc.d)
   const c = row - doc.r0
   const chunks = await partOf(rt, doc.d, head.part ? Math.floor(c / head.part) : 0)
-  return chunks.find(ch => ch.r === row)?.text ?? null
+  return chunks.find(ch => ch.r === row)?.text?.trim() ?? null
 }
