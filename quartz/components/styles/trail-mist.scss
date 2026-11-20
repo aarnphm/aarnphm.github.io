@@ -1,10 +1,16 @@
 // Mist banks (visitor-trail/mist-banks.ts) and the ground fog (ground-fog.ts). A canvas holds one
-// pixel for each cell and takes one tone: the trees' lit neutral, which is paper by day and a cool
-// grey under the moon. Cloud shadows (cloud-shadow.ts) use the same canvas with the ink of the
-// leaf shade, so a shaded field reads as the next ground tone.
+// pixel for each cell and takes one tone. By day it is the trees' lit neutral, which is paper.
+// Cloud shadows (cloud-shadow.ts) use the same canvas with the ink of the leaf shade, so a shaded
+// field reads as the next ground tone.
 .homepage-trail-scene {
   .trail-mist-tone {
     color: var(--trail-mist, var(--trail-leaf-lit));
+  }
+  // The moonlit lit neutral is ten times as bright as the night ground, and a bank in that tone
+  // reads as a grey slab across the meadow. The night mist sits between the mid and the shaded
+  // neutral, so a bank is one ground step lighter, as it is one step off the paper by day.
+  .trail-scene[data-lighting='moonlit'] {
+    --trail-mist: color-mix(in srgb, var(--trail-leaf-mid) 60%, var(--trail-leaf-shade));
   }
   .trail-cloud-shadow-tone {
     color: var(--darkgray);

@@ -259,12 +259,16 @@ export function* replanOccupiedWaypointsSteps(
   const blockers = others.filter(
     other => circleClearance(goal, radius, other) < 0 || !canMove(from, goal, radius, [other]),
   )
+  // An animal on the move keeps its right of way: the walker waits and no detour is planned. An
+  // animal at rest holds its place for its whole nap, so a walker that is not waiting for it goes
+  // around it as a fixed body. A waypoint under a resting animal would otherwise have no repair,
+  // and the walker would circle it.
+  const crossing = (other: CollisionActor) => other.kind === 'animal' && !other.resting
   if (
     !restingAnimal &&
     (!blockers.length ||
       blockers.some(
-        other =>
-          other.kind === 'animal' || (other.kind === 'traveler' && queuedAnimal(id, other, others)),
+        other => crossing(other) || (other.kind === 'traveler' && queuedAnimal(id, other, others)),
       ))
   )
     return null
@@ -272,7 +276,7 @@ export function* replanOccupiedWaypointsSteps(
     ? others.map(other =>
         other === restingAnimal ? { ...other, radius: other.radius + radius * 1.5 + 14 } : other,
       )
-    : others.filter(other => other.kind !== 'animal')
+    : others.filter(other => !crossing(other))
   let rejoin = 0
   // Rejoin beyond the occupied run of waypoints. Preserve the rest of the patrol, including
   // distant legs that may become clear before the walker reaches them.
