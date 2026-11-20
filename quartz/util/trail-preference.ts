@@ -1,9 +1,10 @@
-// The scene relies on Chromium-only rendering and scheduling. User-Agent Client Hints exist only in
-// Chromium browsers, and their brand list names Chromium even where the UA string is spoofed.
 export function trailSupported(): boolean {
-  const hints = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } })
-    .userAgentData
-  return hints?.brands?.some(({ brand }) => brand === 'Chromium') ?? false
+  const browser: Navigator & { userAgentData?: { brands?: { brand: string }[] } } = navigator
+  // Chromium omits client hints on plain HTTP, including local development over Tailscale.
+  return (
+    browser.userAgentData?.brands?.some(({ brand }) => brand === 'Chromium') ??
+    (!isSecureContext && /\b(?:Headless)?Chrome\/\d/.test(browser.userAgent))
+  )
 }
 
 // Keep the forest identity separate from visibility so a closed trail can reuse its trees.

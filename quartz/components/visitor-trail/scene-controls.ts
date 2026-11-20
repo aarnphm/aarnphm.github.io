@@ -1,5 +1,6 @@
 import type { MotionTuning } from './motion-tuning'
 import { debounce } from '../../util/debounce'
+import { randomDomId } from '../../util/dom-id'
 import {
   forestLimits,
   sceneSettings,
@@ -137,7 +138,7 @@ export function mountSceneControls(
     const input = document.createElement('input')
     const output = document.createElement('output')
     input.type = 'range'
-    input.id = `trail-tuning-${field.key}-${crypto.randomUUID()}`
+    input.id = randomDomId(`trail-tuning-${field.key}`)
     input.min = String(limit.min)
     input.max = String(limit.max)
     input.step = String(field.step ?? 1)
@@ -248,7 +249,7 @@ export function mountSceneControls(
     const group = document.createElement('div')
     group.className = 'trail-tuning-options'
     const lifetime = new AbortController()
-    const id = `trail-tuning-${crypto.randomUUID()}`
+    const id = randomDomId('trail-tuning')
     const inputs = options.map(option => {
       const label = document.createElement('label')
       const input = document.createElement('input')

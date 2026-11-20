@@ -18,22 +18,21 @@ import { campFigure } from './campsite'
 import { bootImpression, footprintTransform } from './footprints'
 import { onDryLand, trailGroundScale, type Landscape, type Point } from './landscape'
 import { createNavigationSlot, type TrailNavigation } from './navigation-workers'
-import { anonymousVisitor, visitorHash } from './visitor-name'
+import { mountVisitorLabel, type VisitorPhase } from './visitor-journey/label'
+import { visitorHash } from './visitor-name'
 
 export type TrailVisitor = { id: string; camp: number; own: boolean }
-type Phase = 'waiting' | 'arriving' | 'attending' | 'departing'
 type Visitor = TrailVisitor & {
   actorId: string
   element: SVGGElement
   art: SVGGElement
   tracks: SVGGElement
-  button: HTMLButtonElement
-  popover: HTMLDivElement
+  label: ReturnType<typeof mountVisitorLabel>
   planning: ReturnType<typeof createNavigationSlot>
   retryAt: number
   present: boolean
   site: number
-  phase: Phase
+  phase: VisitorPhase
   position: Point
   goal: Point
   road: Point[]
@@ -253,13 +252,6 @@ export function mountVisitorJourneys(
       },
     )
   }
-  const positionPopover = (visitor: Visitor) => {
-    if (!visitor.popover.matches(':popover-open')) return
-    const rect = visitor.button.getBoundingClientRect()
-    const popup = visitor.popover.getBoundingClientRect()
-    visitor.popover.style.left = `${Math.max(8, Math.min(view.innerWidth - popup.width - 8, rect.left + rect.width / 2 - popup.width / 2))}px`
-    visitor.popover.style.top = `${Math.max(8, rect.top - popup.height - 8)}px`
-  }
   const render = (visitor: Visitor, time: number) => {
     const moving = visitor.phase === 'arriving' || visitor.phase === 'departing'
     const scale = scaleAt(visitor.position)
@@ -304,21 +296,17 @@ export function mountVisitorJourneys(
       'transform',
       `translate(${facing ? 4 : -4} -12) scale(${facing ? -1 : 1} 1)`,
     )
-    visitor.button.hidden = visitor.element.dataset.collisionActive !== 'true'
-    visitor.button.style.left = `${visitor.position.x}px`
-    visitor.button.style.top = `${visitor.position.y - 12 * scale}px`
-    visitor.button.dataset.phase = visitor.phase
-    visitor.button.setAttribute(
-      'aria-label',
-      `${anonymousVisitor(visitor.id)}${visitor.own ? ' (you)' : ''}, ${pose === 'sit' ? 'at' : visitor.phase === 'departing' ? 'leaving' : 'walking to'} camp ${visitor.site + 1}`,
+    visitor.label.render(
+      visitor.position.x,
+      visitor.position.y - 12 * scale,
+      visitor.phase,
+      visitor.site,
+      visitor.element.dataset.collisionActive === 'true',
     )
-    positionPopover(visitor)
   }
   const remove = (visitor: Visitor) => {
     visitor.planning.dispose()
-    visitor.popover.hidePopover()
-    visitor.popover.remove()
-    visitor.button.remove()
+    visitor.label.dispose()
     visitor.element.remove()
     visitor.tracks.remove()
     visitors.delete(visitor.id)
@@ -340,21 +328,6 @@ export function mountVisitorJourneys(
     const ownTracks = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     ownTracks.dataset.visitorTracks = peer.id
     tracks.append(ownTracks)
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'trail-visitor-label'
-    button.dataset.visitorLabel = peer.id
-    const popover = document.createElement('div')
-    popover.className = 'trail-visitor-popover'
-    popover.popover = 'auto'
-    popover.id = `trail-visitor-${crypto.randomUUID()}`
-    const name = document.createElement('span')
-    name.textContent = anonymousVisitor(peer.id)
-    popover.append(name)
-    popover.setAttribute('role', 'tooltip')
-    button.setAttribute('aria-describedby', popover.id)
-    button.setAttribute('aria-expanded', 'false')
-    labels.append(button, popover)
     const position = mountain.at(-1) ?? route.point(0)
     const visitor: Visitor = {
       ...peer,
@@ -362,8 +335,7 @@ export function mountVisitorJourneys(
       element,
       art,
       tracks: ownTracks,
-      button,
-      popover,
+      label: mountVisitorLabel(labels, host, peer, signal),
       planning: createNavigationSlot(signal, element),
       retryAt: 0,
       present: true,
@@ -377,44 +349,6 @@ export function mountVisitorJourneys(
       step: 0,
       route,
     }
-    const reveal = () => {
-      if (host.hidden || visitor.button.hidden) return
-      popover.showPopover()
-      button.setAttribute('aria-expanded', 'true')
-      positionPopover(visitor)
-    }
-    const conceal = () => {
-      if (button.matches(':focus-visible')) return
-      popover.hidePopover()
-      button.setAttribute('aria-expanded', 'false')
-    }
-    button.addEventListener('pointerenter', reveal, { signal })
-    button.addEventListener(
-      'pointerleave',
-      event => {
-        if (event.pointerType !== 'touch') conceal()
-      },
-      { signal },
-    )
-    button.addEventListener('focus', reveal, { signal })
-    button.addEventListener('blur', conceal, { signal })
-    button.addEventListener('click', reveal, { signal })
-    button.addEventListener(
-      'keydown',
-      event => {
-        if (event.key !== 'Escape' || !popover.matches(':popover-open')) return
-        event.preventDefault()
-        event.stopPropagation()
-        popover.hidePopover()
-        button.setAttribute('aria-expanded', 'false')
-      },
-      { signal },
-    )
-    popover.addEventListener(
-      'toggle',
-      () => button.setAttribute('aria-expanded', String(popover.matches(':popover-open'))),
-      { signal },
-    )
     visitors.set(peer.id, visitor)
     placeOnReflow(
       element,
@@ -462,7 +396,7 @@ export function mountVisitorJourneys(
     for (const visitor of visitors.values()) {
       visitor.planning.cancel()
       visitor.element.dataset.motion = reduced.matches ? 'still' : 'paused'
-      visitor.popover.hidePopover()
+      visitor.label.hide()
     }
     scene.dataset.visitorMotion = 'paused'
   }
@@ -649,7 +583,7 @@ export function mountVisitorJourneys(
   view.addEventListener(
     'scroll',
     () => {
-      for (const visitor of visitors.values()) positionPopover(visitor)
+      for (const visitor of visitors.values()) visitor.label.reposition()
     },
     { signal, passive: true },
   )

@@ -1,4 +1,5 @@
 import type { TrailSeason } from '../../util/visitor-trail-weather'
+import { randomDomId } from '../../util/dom-id'
 import {
   isTrailHoliday,
   readTrailHolidayChoice,
@@ -36,7 +37,7 @@ export function mountSeasonToggle(
   panel.setAttribute('role', 'group')
   panel.setAttribute('aria-label', 'Trail settings')
   panel.tabIndex = -1
-  panel.id = `trail-scene-controls-${crypto.randomUUID()}`
+  panel.id = randomDomId('trail-scene-controls')
   boulder.setAttribute('aria-controls', panel.id)
   boulder.setAttribute('aria-expanded', 'false')
   boulder.popoverTargetElement = panel

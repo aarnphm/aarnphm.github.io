@@ -1,3 +1,4 @@
+import { randomDomId } from '../../util/dom-id'
 import { sceneNow, subscribeSceneClock } from '../../util/scene-clock'
 import {
   cloneGrade,
@@ -90,7 +91,7 @@ export function mountSceneLighting(scene: HTMLElement, signal: AbortSignal) {
   if (!view || !svg || !defs) return
   const namespace = 'http://www.w3.org/2000/svg'
   const filter = document.createElementNS(namespace, 'filter')
-  filter.id = `trail-daylight-${crypto.randomUUID()}`
+  filter.id = randomDomId('trail-daylight')
   filter.setAttribute('color-interpolation-filters', 'sRGB')
   const matrix = document.createElementNS(namespace, 'feColorMatrix')
   matrix.setAttribute('type', 'matrix')
