@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="../icon.webp" />
+    <title>low water · garden</title>
+    <link rel="stylesheet" href="plates.css" />
+    <script src="motion.js" defer></script>
+    <script src="orbit.js" defer></script>
+    <script src="plates.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>low water</h1>
+        <p>
+          Three water rights on one river. The gatekeepers fly a single salmon point. The reed
+          growers cut a fork in theirs.
+        </p>
+      </header>
+      <nav aria-label="river stations">
+        <a href="#half-gate" aria-current="location"><b>½</b> half gate</a>
+        <a href="#third-house"><b>⅓</b> third house</a>
+        <a href="#sixth-light"><b>⅙</b> sixth light</a>
+      </nav>
+      <div class="plate" id="plate">
+        <img
+          id="still"
+          src="half-gate.webp"
+          width="1080"
+          height="810"
+          alt="A salmon-roofed mill, a timber wheel and a twin-arched stone sluice."
+        />
+        <video
+          hidden
+          controls
+          muted
+          playsinline
+          preload="none"
+          aria-label="Recorded animation of the half gate"
+        ></video>
+        <canvas
+          hidden
+          tabindex="0"
+          aria-label="Orbit the half gate. Drag or use the arrow keys. Home restores the first view."
+        ></canvas>
+      </div>
+      <div class="ledger">
+        <figure aria-live="polite">
+          <figcaption>
+            <h2 id="name">the half gate</h2>
+            <p id="caption">
+              Half the flow turns the millwheel. The keeper walks the stone span at dawn to lift the
+              two gates.
+            </p>
+          </figcaption>
+        </figure>
+        <div class="tools">
+          <div class="instrument" hidden>
+            <button type="button" id="playback">play</button>
+            <button type="button" id="left" aria-label="rotate left">←</button>
+            <button type="button" id="reset">reset view</button>
+            <button type="button" id="right" aria-label="rotate right">→</button>
+          </div>
+          <small id="hint" role="status"></small>
+          <a id="download" href="half-gate.splat" download>download static .splat</a>
+        </div>
+      </div>
+      <noscript
+        ><p>
+          <a href="third-house.webp">third house plate</a> ·
+          <a href="sixth-light.webp">sixth light plate</a>
+        </p></noscript
+      >
+    </main>
+  </body>
+</html>
