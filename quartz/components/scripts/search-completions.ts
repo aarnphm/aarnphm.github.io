@@ -1,3 +1,4 @@
+import { randomDomId } from '../../util/dom-id'
 import {
   searchCompletions,
   type SearchCompletion,
@@ -28,7 +29,7 @@ export function createSearchCompletions(
   label.textContent = 'suggestions'
   const list = document.createElement('div')
   list.className = 'search-completions-list'
-  list.id = `search-completions-${crypto.randomUUID()}`
+  list.id = randomDomId('search-completions')
   list.setAttribute('role', 'listbox')
   list.setAttribute('aria-label', 'search suggestions')
   panel.append(label, list)

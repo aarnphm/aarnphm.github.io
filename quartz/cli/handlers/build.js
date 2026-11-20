@@ -49,6 +49,7 @@ export const isSourceWatchPath = watchedFp => {
   }
   if (!normalized.startsWith('quartz/')) return false
   if (normalized.startsWith('quartz/.quartz-cache/')) return false
+  if (normalized.startsWith('quartz/scripts/') && normalized.endsWith('.py')) return false
   return true
 }
 
@@ -272,7 +273,7 @@ export async function handleBuild(argv) {
       onReceipt: receipt => console.log(`__QUARTZ_SOURCE_QUEUE__${JSON.stringify(receipt)}`),
     })
     const sourceChanged = (type, watchedFp) => {
-      if (isTestSourcePath(watchedFp)) return
+      if (!isSourceWatchPath(watchedFp)) return
       const normalized = normalizeWatchedPath(watchedFp)
       console.log(styleText('yellow', `Detected source ${type}: ${normalized}`))
       void sourceRebuildQueue.add(normalized)
