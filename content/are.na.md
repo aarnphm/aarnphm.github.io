@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-11-18 10:06:02 GMT-05:00
+modified: 2026-11-19 09:56:55 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -82,6 +82,11 @@ title: are.na
 
 ## discourse
 
+- https://x.com/imjmcinnis/status/2113337229288620403 -- Does Flapping Airplanes mean short timelines and hard treaty enforcement?
+  - [meta]:
+    - date: 11/19/2026
+    - tags: [ai timelines, venture capital]
+    - later: true
 - https://x.com/WillManidis/status/2113744389839392968 -- Will Manidis on conduct and political credibility in social movements
   - [meta]:
     - date: 11/18/2026
@@ -863,6 +868,11 @@ title: are.na
 - [meta]:
   - view: list
 
+- https://x.com/LydNot/status/2113761517589975149 -- Lydia Nottingham pairs a quasi-Riemann paper screenshot with an AI prediction
+  - [meta]:
+    - date: 11/19/2026
+    - tags: [ai mathematics, riemann hypothesis]
+    - later: true
 - https://x.com/kemimarie/status/2113741992517841064 -- Kemi on self-forgiveness and wanting to be loved
   - [meta]:
     - date: 11/18/2026
@@ -14879,6 +14889,16 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/Kimi_Moonshot/status/2113680701770068067 -- Kimi announces K3.1 Pro
+  - [meta]:
+    - date: 11/19/2026
+    - tags: [model releases, mixture of experts]
+    - later: true
+- https://x.com/BlancheMinerva/status/2113704739401511163 -- Stella Biderman on predicting verbatim memorization
+  - [meta]:
+    - date: 11/19/2026
+    - tags: [memorization, deep learning science]
+    - later: true
 - https://x.com/livgorton/status/2112756891122360498 -- Liv Gorton’s response to Neural Networks Are Already Clean
   - [meta]:
     - date: 11/17/2026
@@ -18739,6 +18759,11 @@ title: are.na
 
 ## opinions
 
+- https://x.com/tenobrus/status/2113437659314241904 -- Tenobrus’s skepticism about ambitious AI neolabs
+  - [meta]:
+    - date: 11/19/2026
+    - tags: [ai startups, venture capital]
+    - later: true
 - https://x.com/patinthehat0/status/2113398438926672189 -- P on AI diffusion, financing, and San Francisco
   - [meta]:
     - date: 11/18/2026
@@ -26050,6 +26075,11 @@ title: are.na
 
 ## resources
 
+- https://x.com/Teknium/status/2113505088572694769 -- Teknium’s web development demo collection
+  - [meta]:
+    - date: 11/19/2026
+    - tags: [web development, component libraries]
+    - later: true
 - https://x.com/Scenario_gg/status/2113635335267643591 -- Scenario releases a collection of 3D models
   - [meta]:
     - date: 11/18/2026
@@ -29707,6 +29737,16 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/dexhorthy/status/2113750268043210767 -- Open Sourcing HumanLayer
+  - [meta]:
+    - date: 11/19/2026
+    - tags: [coding agents, open source]
+    - later: true
+- https://x.com/stephen_wolfram/status/2113700875013435892 -- Stephen Wolfram introduces ruliobiology
+  - [meta]:
+    - date: 11/19/2026
+    - tags: [biological form, computational biology]
+    - later: true
 - https://x.com/WarnerTeddy/status/2113697705461739616 -- Teddy Warner’s lightweight stratospheric balloon platform
   - [meta]:
     - date: 11/18/2026
