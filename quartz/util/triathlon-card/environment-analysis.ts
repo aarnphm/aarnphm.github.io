@@ -265,7 +265,13 @@ export const buildEnvironmentAnalysis = <N>(
         'Pelotan UV Load™',
       ),
     )
-  if (surfaceCurrent)
+  if (surfaceCurrent?.source === 'copernicus-smoc')
+    f.add(
+      attribution,
+      environmentLink(f, 'E.U. Copernicus Marine Service', 'https://doi.org/10.48670/moi-00017'),
+      environmentLink(f, 'Open-Meteo', 'https://open-meteo.com/en/docs/marine-weather-api'),
+    )
+  else if (surfaceCurrent)
     f.add(
       attribution,
       environmentLink(

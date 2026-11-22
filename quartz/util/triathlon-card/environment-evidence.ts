@@ -1,7 +1,26 @@
 import type { TriNodeFactory } from './construction-contracts'
 import { triText } from '../triathlon-i18n'
 
-type EnvironmentEvidenceSource = 'pelotan' | 'mywindsock' | 'garden-estimate' | 'noaa-loofs'
+type SurfaceCurrentProvider = 'noaa-loofs' | 'copernicus-smoc'
+type EnvironmentEvidenceSource =
+  | 'pelotan'
+  | 'mywindsock'
+  | 'garden-estimate'
+  | SurfaceCurrentProvider
+
+const SURFACE_CURRENT_LABEL: Record<SurfaceCurrentProvider, string> = {
+  'noaa-loofs': 'NOAA LOOFS',
+  'copernicus-smoc': 'Copernicus SMOC',
+}
+
+const SURFACE_CURRENT_DETAIL: Record<SurfaceCurrentProvider, string> = {
+  'noaa-loofs': 'Surface current speed detail',
+  'copernicus-smoc': 'Copernicus SMOC detail',
+}
+
+const isSurfaceCurrentProvider = (
+  source: EnvironmentEvidenceSource,
+): source is SurfaceCurrentProvider => source === 'noaa-loofs' || source === 'copernicus-smoc'
 
 interface EnvironmentEvidenceValue {
   text: string
@@ -24,7 +43,7 @@ export interface EnvironmentEvidenceGroup {
 
 export const providerEnvironmentValue = (
   text: string,
-  source: Exclude<EnvironmentEvidenceSource, 'garden-estimate' | 'noaa-loofs'>,
+  source: Exclude<EnvironmentEvidenceSource, 'garden-estimate' | SurfaceCurrentProvider>,
 ): EnvironmentEvidenceValue => ({ text, source })
 
 export const gardenEnvironmentValue = (
@@ -39,10 +58,10 @@ export const gardenEnvironmentValue = (
 
 export const surfaceCurrentEnvironmentValue = (
   text: string,
-  model: { formulaId: string; formulaVersion: number },
+  model: { formulaId: string; formulaVersion: number; source?: SurfaceCurrentProvider },
 ): EnvironmentEvidenceValue => ({
   text,
-  source: 'noaa-loofs',
+  source: model.source ?? 'noaa-loofs',
   formulaId: model.formulaId,
   formulaVersion: model.formulaVersion,
 })
@@ -103,7 +122,7 @@ export const environmentTable = <N>(
             ? 'Pelotan'
             : row.value.source === 'mywindsock'
               ? 'MyWindsock'
-              : 'NOAA LOOFS'
+              : SURFACE_CURRENT_LABEL[row.value.source]
       const sourceAttrs: Record<string, string> =
         row.value.source === 'garden-estimate'
           ? {
@@ -115,16 +134,19 @@ export const environmentTable = <N>(
               tabindex: '0',
               'aria-label': `${row.value.text}, ${triText(f.presentation.locale, 'estimate')}`,
             }
-          : row.value.source === 'noaa-loofs'
+          : isSurfaceCurrentProvider(row.value.source)
             ? {
                 'data-analysis-source': 'provider-modeled',
-                'data-analysis-provider': 'noaa-loofs',
+                'data-analysis-provider': row.value.source,
                 'data-analysis-formula': row.value.formulaId ?? 'garden-surface-current-v1',
                 'data-analysis-formula-version': String(row.value.formulaVersion ?? 1),
                 'data-gloss': '',
-                'data-gloss-def': triText(f.presentation.locale, 'Surface current speed detail'),
+                'data-gloss-def': triText(
+                  f.presentation.locale,
+                  SURFACE_CURRENT_DETAIL[row.value.source],
+                ),
                 tabindex: '0',
-                'aria-label': `${row.value.text}, ${triText(f.presentation.locale, 'provider-modeled')} ${sourceLabel}. ${triText(f.presentation.locale, 'Surface current speed detail')}`,
+                'aria-label': `${row.value.text}, ${triText(f.presentation.locale, 'provider-modeled')} ${sourceLabel}. ${triText(f.presentation.locale, SURFACE_CURRENT_DETAIL[row.value.source])}`,
               }
             : {
                 'data-analysis-source': 'provider-native',

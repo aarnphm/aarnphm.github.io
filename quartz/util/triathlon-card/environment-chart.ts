@@ -102,7 +102,7 @@ export const buildEnvironmentChart = <N>(
   elapsedTimeS: number,
   view: EnvironmentChartView,
   scoreModel: EnvironmentScoreModel | null,
-  currentModel: { formulaId: string; formulaVersion: number } | null = null,
+  currentModel: { formulaId: string; formulaVersion: number; source?: string } | null = null,
   provider: 'mywindsock' | 'garden' | null = null,
   pauses: readonly ElapsedPause[] = [],
 ): N => {
@@ -125,7 +125,7 @@ export const buildEnvironmentChart = <N>(
     ...(hasSamples && currentModel
       ? {
           'data-analysis-source': 'provider-modeled',
-          'data-analysis-provider': 'noaa-loofs',
+          'data-analysis-provider': currentModel.source ?? 'noaa-loofs',
           'data-analysis-formula': currentModel.formulaId,
           'data-analysis-formula-version': currentModel.formulaVersion,
         }

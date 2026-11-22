@@ -9,7 +9,14 @@ import {
   type EnvironmentEvidenceRow,
 } from './environment-evidence'
 import { formatSigned } from './environment-readout'
-import { dlabel, formatAltitude, formatTemperature, speedKph } from './metric-text'
+import {
+  dlabel,
+  formatAltitude,
+  formatTemperature,
+  speedKph,
+  temperatureUnit,
+  temperatureValue,
+} from './metric-text'
 
 /** The sources the environment section reads; derived once by buildEnvironmentAnalysis. */
 export interface EnvironmentSources {
@@ -23,6 +30,45 @@ export interface EnvironmentSources {
     | undefined
   uvScore: StravaActivityDetail['analyses']['derived']['uvScore']
   wind: StravaActivityDetail['analyses']['derived']['apparentWind']
+}
+
+type SurfaceCurrent = NonNullable<EnvironmentSources['surfaceCurrent']>
+
+/** Sea temperature, wave height and grid offset ride along with the ocean current model. */
+const smocRows = <N>(f: TriNodeFactory<N>, current: SurfaceCurrent): EnvironmentEvidenceRow[] => {
+  const { waterTemperatureC, waveHeightM } = current.summary
+  const offsetM = current.cells?.length
+    ? Math.max(...current.cells.map(cell => cell.distanceM))
+    : null
+  return [
+    {
+      label: 'sea surface temperature',
+      detail: 'Sea surface temperature detail',
+      value:
+        waterTemperatureC != null
+          ? surfaceCurrentEnvironmentValue(
+              `${temperatureValue(f.presentation, waterTemperatureC).toFixed(1)}${temperatureUnit(f.presentation)}`,
+              current,
+            )
+          : null,
+    },
+    {
+      label: 'wave height',
+      detail: 'Wave height detail',
+      value:
+        waveHeightM != null
+          ? surfaceCurrentEnvironmentValue(`${waveHeightM.toFixed(2)} m`, current)
+          : null,
+    },
+    {
+      label: 'model cell offset',
+      detail: 'Model cell offset detail',
+      value:
+        offsetM != null
+          ? surfaceCurrentEnvironmentValue(`${(offsetM / 1_000).toFixed(1)} km`, current)
+          : null,
+    },
+  ]
 }
 
 export const environmentEvidenceGroups = <N>(
@@ -126,7 +172,10 @@ export const environmentEvidenceGroups = <N>(
     openWaterSwim
       ? {
           label: 'surface current speed',
-          detail: 'Surface current speed detail',
+          detail:
+            surfaceCurrent?.source === 'copernicus-smoc'
+              ? 'Copernicus SMOC detail'
+              : 'Surface current speed detail',
           value:
             surfaceCurrent?.summary.averageSpeedMps != null &&
             surfaceCurrent.summary.coveragePct > 0
@@ -188,6 +237,9 @@ export const environmentEvidenceGroups = <N>(
                 ? gardenEnvironmentValue(`${wind.summary.headwindSharePct.toFixed(1)}%`, wind)
                 : null,
         },
+    ...(openWaterSwim && surfaceCurrent?.source === 'copernicus-smoc'
+      ? smocRows(f, surfaceCurrent)
+      : []),
     {
       label: 'longest headwind',
       detail: 'Longest headwind detail',

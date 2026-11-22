@@ -31,6 +31,17 @@ export const en: Record<string, string> = {
   'current spd.': 'current spd.',
   'Surface current speed detail':
     'Modeled water speed in the uppermost NOAA LOOFS layer, sampled along the recorded route and time. Wind and GPS swim speed cannot supply water velocity.',
+  'Copernicus SMOC detail':
+    'Modeled total surface current from Copernicus Marine SMOC (ocean circulation, tides and wave Stokes drift) on a 1/12° grid, served hourly by Open-Meteo and sampled along the recorded route and time. A coastal swim takes the nearest sea cell, which can sit offshore of a sheltered bay.',
+  'sea surface temperature': 'sea surface temperature',
+  'Sea surface temperature detail':
+    'Mean modeled sea surface temperature from Copernicus Marine over the swim hours, in the same sea cell as the current. It is not a thermometer reading at the swimmer.',
+  'wave height': 'wave height',
+  'Wave height detail':
+    'Mean modeled significant wave height over the swim hours: the average height of the highest third of waves, wind sea and swell combined.',
+  'model cell offset': 'model cell offset',
+  'Model cell offset detail':
+    'Farthest distance from a recorded GPS point to the centre of the model sea cell that supplied its current. Points more than 12 km away get no current.',
   'surface current direction': 'surface current direction',
   'current direction': 'current direction',
   'current dir.': 'current dir.',
@@ -134,6 +145,17 @@ export const fr: Record<string, string> = {
   'current spd.': 'vit. courant',
   'Surface current speed detail':
     'Vitesse de l’eau modélisée dans la couche supérieure de NOAA LOOFS, échantillonnée le long du parcours et pendant la séance. Le vent et la vitesse GPS de nage ne fournissent pas la vitesse de l’eau.',
+  'Copernicus SMOC detail':
+    'Courant de surface total modélisé par Copernicus Marine SMOC (circulation océanique, marées et dérive de Stokes des vagues) sur une grille de 1/12°, fourni heure par heure par Open-Meteo et échantillonné le long du parcours et pendant la séance. Une nage côtière prend la maille marine la plus proche, qui peut se trouver au large d’une baie abritée.',
+  'sea surface temperature': 'température de surface de la mer',
+  'Sea surface temperature detail':
+    'Température de surface de la mer modélisée par Copernicus Marine, moyennée sur les heures de nage, dans la même maille que le courant. Ce n’est pas une mesure prise au nageur.',
+  'wave height': 'hauteur des vagues',
+  'Wave height detail':
+    'Hauteur significative des vagues modélisée, moyennée sur les heures de nage : hauteur moyenne du tiers des vagues les plus hautes, mer du vent et houle comprises.',
+  'model cell offset': 'écart à la maille du modèle',
+  'Model cell offset detail':
+    'Plus grande distance entre un point GPS enregistré et le centre de la maille marine qui a fourni son courant. Au-delà de 12 km, un point ne reçoit aucun courant.',
   'surface current direction': 'direction du courant de surface',
   'current direction': 'direction du courant',
   'current dir.': 'dir. courant',
