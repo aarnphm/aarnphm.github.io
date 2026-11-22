@@ -138,7 +138,9 @@ export function mountLatentEmbed(figure: HTMLElement): void {
   // one vectors worker per sidecar on the page, started by the first steer (runtime.ts vecWorker)
   Object.defineProperty(rt, 'vec', {
     get: () => store.vec,
-    set: (value: Runtime['vec']) => (store.vec = value),
+    set: (value: Runtime['vec']) => {
+      store.vec = value
+    },
   })
 
   // ---- documents: titles for the hover line and the band, loaded on first need ----------
