@@ -10,10 +10,15 @@ import {
   loofsRequestsForHour,
   parseLoofsFieldAscii,
   parseLoofsMeshAscii,
+  parseSmocResponse,
   parseSurfaceCurrentEstimate,
+  smocQueryPoints,
+  smocRequestUrl,
+  surfaceCurrentSourceForRoute,
   type SurfaceCurrentEstimate,
   type SurfaceCurrentField,
   type SurfaceCurrentMesh,
+  type SurfaceCurrentSource,
 } from '../util/surface-current'
 import { weatherSyncRefreshDays } from '../util/sync-refresh-window'
 import { refreshTriathlonRouteSource } from '../util/triathlon-cache'
@@ -98,7 +103,7 @@ async function requestText(url: string, evidence: RequestEvidence[]): Promise<st
     }
     const text = await response.text()
     record.bytes = Buffer.byteLength(text)
-    if (record.bytes > 20_000_000) throw new Error('NOAA ASCII response exceeds 20 MB')
+    if (record.bytes > 20_000_000) throw new Error('Model response exceeds 20 MB')
     record.sha256 = hash(text)
     return text
   } catch (error) {
@@ -169,6 +174,130 @@ async function loadField(
     return field
   }
   return null
+}
+
+type Route = NonNullable<ReturnType<typeof sourceRoute>>
+
+interface ModelRun {
+  source: SurfaceCurrentSource
+  fields: SurfaceCurrentField[]
+  build: Pick<
+    Parameters<typeof buildSurfaceCurrentEstimate>[0],
+    'mesh' | 'locate' | 'source' | 'cells' | 'waterTemperatureC' | 'waveHeightM'
+  >
+  inputs: Record<string, unknown>
+}
+
+type ModelOutcome = ModelRun | 'outside' | 'unavailable'
+
+async function loofsRun(
+  activityId: string,
+  route: Route,
+  firstHourMs: number,
+  lastHourMs: number,
+  evidence: RequestEvidence[],
+  extracts: { url: string; ascii: string }[],
+): Promise<ModelOutcome> {
+  const mesh = await loadMesh(new Date(firstHourMs).toISOString(), evidence)
+  if (!mesh) {
+    console.warn(`[water-current] ${activityId}: NOAA LOOFS grid unavailable`)
+    return 'unavailable'
+  }
+  const elements = route.latlng.flatMap(coordinate => {
+    const element = findSurfaceCurrentElement(mesh.mesh, coordinate[0], coordinate[1])
+    return element === null ? [] : [element]
+  })
+  if (elements.length === 0) return 'outside'
+  const firstElement = Math.min(...elements),
+    lastElement = Math.max(...elements)
+  const fields: SurfaceCurrentField[] = [],
+    meshes = new Map([[mesh.date, mesh]])
+  for (let hourMs = firstHourMs; hourMs <= lastHourMs; hourMs += HOUR_MS) {
+    const validTime = new Date(hourMs).toISOString()
+    const request = loofsRequestsForHour(validTime)
+    if (!request) continue
+    const date = request.cycleTime.slice(0, 10)
+    let hourlyMesh = meshes.get(date)
+    if (!hourlyMesh) {
+      const loaded = await loadMesh(validTime, evidence)
+      if (loaded) {
+        meshes.set(date, loaded)
+        hourlyMesh = loaded
+      }
+    }
+    if (!hourlyMesh || hourlyMesh.fingerprint !== mesh.fingerprint) {
+      console.warn(
+        `[water-current] ${activityId}: NOAA grid changed at ${validTime}, retaining a gap`,
+      )
+      continue
+    }
+    const field = await loadField(validTime, firstElement, lastElement, evidence, extracts)
+    if (field) fields.push(field)
+    else console.warn(`[water-current] ${activityId}: no valid NOAA field at ${validTime}`)
+  }
+  return {
+    source: 'noaa-loofs',
+    fields,
+    build: { mesh: mesh.mesh },
+    inputs: {
+      meshSources: [...meshes.values()].map(value => ({
+        date: value.date,
+        sourceUrl: value.sourceUrl,
+        fingerprint: value.fingerprint,
+      })),
+    },
+  }
+}
+
+async function smocRun(
+  activityId: string,
+  route: Route,
+  firstHourMs: number,
+  lastHourMs: number,
+  evidence: RequestEvidence[],
+  extracts: { url: string; ascii: string }[],
+): Promise<ModelOutcome> {
+  const points = smocQueryPoints(route.latlng)
+  if (!points) {
+    console.warn(`[water-current] ${activityId}: route spans too many SMOC cells`)
+    return 'outside'
+  }
+  const sourceUrl = smocRequestUrl(points, firstHourMs, lastHourMs)
+  const text = await requestText(sourceUrl, evidence)
+  if (!text) {
+    console.warn(`[water-current] ${activityId}: Open-Meteo marine request failed`)
+    return 'unavailable'
+  }
+  const parsed = parseSmocResponse({
+    text,
+    sourceUrl,
+    points,
+    latlng: route.latlng,
+    firstHourMs,
+    lastHourMs,
+  })
+  if (!parsed) {
+    console.warn(`[water-current] ${activityId}: Open-Meteo marine response failed validation`)
+    return 'unavailable'
+  }
+  extracts.push({ url: sourceUrl, ascii: text })
+  const located = route.latlng.some(([latitude, longitude]) => {
+    const element = parsed.locate(latitude, longitude)
+    return element !== null && parsed.fields.some(field => field.elements.get(element)?.wet)
+  })
+  if (!located) return 'outside'
+  return {
+    source: 'copernicus-smoc',
+    fields: parsed.fields,
+    build: {
+      source: 'copernicus-smoc',
+      locate: parsed.locate,
+      cells: parsed.cells,
+      waterTemperatureC: parsed.waterTemperatureC,
+      waveHeightM: parsed.waveHeightM,
+    },
+    inputs: { points, cells: parsed.cells },
+  }
 }
 
 async function mergeEstimate(estimate: SurfaceCurrentEstimate): Promise<boolean> {
@@ -279,46 +408,21 @@ async function main(): Promise<void> {
       extracts: { url: string; ascii: string }[] = []
     const firstHourMs = Math.floor(Date.parse(start) / HOUR_MS) * HOUR_MS
     const lastHourMs = Math.ceil(Date.parse(end) / HOUR_MS) * HOUR_MS
-    const mesh = await loadMesh(new Date(firstHourMs).toISOString(), evidence)
-    if (!mesh) {
-      console.warn(`[water-current] ${activity.id}: NOAA grid unavailable, preserving cached data`)
+    let outcome: ModelOutcome = 'outside'
+    for (const source of surfaceCurrentSourceForRoute(route.latlng)) {
+      const runner = source === 'noaa-loofs' ? loofsRun : smocRun
+      outcome = await runner(activity.id, route, firstHourMs, lastHourMs, evidence, extracts)
+      if (outcome !== 'outside') break
+    }
+    if (outcome === 'unavailable') {
+      console.warn(`[water-current] ${activity.id}: model unavailable, preserving cached data`)
       continue
     }
-    const elements = route.latlng.flatMap(coordinate => {
-      const element = findSurfaceCurrentElement(mesh.mesh, coordinate[0], coordinate[1])
-      return element === null ? [] : [element]
-    })
-    if (elements.length === 0) {
-      console.log(`[water-current] ${activity.id}: swim lies outside the Lake Ontario model`)
+    if (outcome === 'outside') {
+      console.log(`[water-current] ${activity.id}: swim lies outside every surface current model`)
       continue
     }
-    const firstElement = Math.min(...elements),
-      lastElement = Math.max(...elements)
-    const fields: SurfaceCurrentField[] = [],
-      meshes = new Map([[mesh.date, mesh]])
-    for (let hourMs = firstHourMs; hourMs <= lastHourMs; hourMs += HOUR_MS) {
-      const validTime = new Date(hourMs).toISOString()
-      const request = loofsRequestsForHour(validTime)
-      if (!request) continue
-      const date = request.cycleTime.slice(0, 10)
-      let hourlyMesh = meshes.get(date)
-      if (!hourlyMesh) {
-        const loaded = await loadMesh(validTime, evidence)
-        if (loaded) {
-          meshes.set(date, loaded)
-          hourlyMesh = loaded
-        }
-      }
-      if (!hourlyMesh || hourlyMesh.fingerprint !== mesh.fingerprint) {
-        console.warn(
-          `[water-current] ${activity.id}: NOAA grid changed at ${validTime}, retaining a gap`,
-        )
-        continue
-      }
-      const field = await loadField(validTime, firstElement, lastElement, evidence, extracts)
-      if (field) fields.push(field)
-      else console.warn(`[water-current] ${activity.id}: no valid NOAA field at ${validTime}`)
-    }
+    const { fields } = outcome
     const estimate = buildSurfaceCurrentEstimate({
       activityId: activity.id,
       routeFingerprint: fingerprint,
@@ -326,9 +430,9 @@ async function main(): Promise<void> {
       end,
       timeS: route.timeS,
       latlng: route.latlng,
-      mesh: mesh.mesh,
       fields,
       computedAt: Date.now(),
+      ...outcome.build,
     })
     if (!parseSurfaceCurrentEstimate(estimate))
       throw new Error(`Generated surface current estimate failed validation for ${activity.id}`)
@@ -347,11 +451,8 @@ async function main(): Promise<void> {
             start,
             end,
             routeFingerprint: fingerprint,
-            meshSources: [...meshes.values()].map(value => ({
-              date: value.date,
-              sourceUrl: value.sourceUrl,
-              fingerprint: value.fingerprint,
-            })),
+            source: outcome.source,
+            ...outcome.inputs,
           },
           requests: evidence,
           fieldExtracts: extracts,
@@ -363,8 +464,17 @@ async function main(): Promise<void> {
         2,
       ),
     )
+    const extras = [
+      estimate.summary.waterTemperatureC == null
+        ? null
+        : `water ${estimate.summary.waterTemperatureC} °C`,
+      estimate.summary.waveHeightM == null ? null : `waves ${estimate.summary.waveHeightM} m`,
+      estimate.cells?.length
+        ? `cell offset ${Math.max(...estimate.cells.map(cell => cell.distanceM))} m`
+        : null,
+    ].filter(Boolean)
     console.log(
-      `[water-current] ${activity.id}: ${estimate.summary.averageSpeedMps ?? 'unavailable'} m/s, toward ${estimate.summary.averageDirectionDeg ?? 'unavailable'} degrees, ${estimate.summary.coveragePct}% elapsed coverage (${estimate.summary.coveredDurationS}/${activity.elapsedTime}s); ${persisted ? 'saved' : 'preserved previous cache'}`,
+      `[water-current] ${activity.id} (${estimate.source}${extras.length ? `; ${extras.join(', ')}` : ''}): ${estimate.summary.averageSpeedMps ?? 'unavailable'} m/s, toward ${estimate.summary.averageDirectionDeg ?? 'unavailable'} degrees, ${estimate.summary.coveragePct}% elapsed coverage (${estimate.summary.coveredDurationS}/${activity.elapsedTime}s); ${persisted ? 'saved' : 'preserved previous cache'}`,
     )
     updated ||= persisted
   }

@@ -1,7 +1,9 @@
 import type {
   PublicSurfaceCurrentEstimate,
+  SurfaceCurrentCell,
   SurfaceCurrentEstimate,
   SurfaceCurrentSample,
+  SurfaceCurrentSource,
 } from './types'
 import { stravaId } from '../strava-id'
 import { isRecord } from '../type-guards'
@@ -11,6 +13,16 @@ export const HOUR_MS = 3_600_000
 export const MAX_SPEED_MPS = 10
 
 export const MAX_SAMPLES = 512
+
+export const MAX_CELLS = 32
+
+/** A route point farther than this from its nearest SMOC sea cell gets no current. */
+export const MAX_CELL_DISTANCE_M = 12_000
+
+const SPATIAL_MODEL = {
+  'noaa-loofs': 'containing-element',
+  'copernicus-smoc': 'nearest-sea-cell',
+} as const
 
 export const numberIn = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
@@ -38,10 +50,46 @@ export function sourceUrlIsValid(value: unknown): value is string {
   )
 }
 
+export function smocSourceUrlIsValid(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= 4096 &&
+    /^https:\/\/marine-api\.open-meteo\.com\/v1\/marine\?[A-Za-z0-9_.,=&:%-]+$/.test(value)
+  )
+}
+
+const sourceUrlFor = (source: SurfaceCurrentSource, value: unknown): value is string =>
+  source === 'noaa-loofs' ? sourceUrlIsValid(value) : smocSourceUrlIsValid(value)
+
+function parseCells(value: unknown): SurfaceCurrentCell[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_CELLS) return null
+  const cells: SurfaceCurrentCell[] = []
+  for (const [index, cell] of value.entries()) {
+    if (
+      !isRecord(cell) ||
+      !hasOnlyKeys(cell, ['element', 'latitude', 'longitude', 'distanceM']) ||
+      cell.element !== index ||
+      !numberIn(cell.latitude, -90, 90) ||
+      !numberIn(cell.longitude, -180, 180) ||
+      !numberIn(cell.distanceM, 0, 20_037_509)
+    )
+      return null
+    cells.push({
+      element: index,
+      latitude: cell.latitude,
+      longitude: cell.longitude,
+      distanceM: cell.distanceM,
+    })
+  }
+  return cells
+}
+
 function parseSample(
   value: unknown,
   startMs: number,
   durationS: number,
+  source: SurfaceCurrentSource,
+  cellCount: number,
 ): SurfaceCurrentSample | null {
   if (
     !isRecord(value) ||
@@ -89,19 +137,21 @@ function parseSample(
       sourceUrl: null,
     }
   }
+  const loofs = source === 'noaa-loofs'
   if (
     uMps === null ||
     vMps === null ||
-    !numberIn(value.element, 0, 100_000) ||
+    !numberIn(value.element, 0, loofs ? 100_000 : cellCount - 1) ||
     !Number.isInteger(value.element) ||
     !timestamp(value.validTime) ||
-    !timestamp(value.cycleTime) ||
-    !sourceUrlIsValid(value.sourceUrl)
+    (loofs ? !timestamp(value.cycleTime) : value.cycleTime !== null) ||
+    !sourceUrlFor(source, value.sourceUrl)
   )
     return null
   const expectedDirection = direction(uMps, vMps)
   const validMs = Date.parse(value.validTime),
-    cycleMs = Date.parse(value.cycleTime)
+    cycleTime = typeof value.cycleTime === 'string' ? value.cycleTime : null,
+    cycleMs = cycleTime === null ? null : Date.parse(cycleTime)
   const sampleMs = startMs + elapsedS * 1_000
   if (
     Math.abs(speedMps - Math.hypot(uMps, vMps)) > 1e-6 ||
@@ -109,9 +159,8 @@ function parseSample(
       ? directionDeg !== null
       : directionDeg === null || Math.abs(expectedDirection - directionDeg) > 1e-6) ||
     validMs % HOUR_MS !== 0 ||
-    cycleMs % (6 * HOUR_MS) !== 0 ||
-    cycleMs < validMs ||
-    cycleMs - validMs > 6 * HOUR_MS ||
+    (cycleMs !== null &&
+      (cycleMs % (6 * HOUR_MS) !== 0 || cycleMs < validMs || cycleMs - validMs > 6 * HOUR_MS)) ||
     sampleMs < validMs ||
     sampleMs > validMs + HOUR_MS
   )
@@ -124,7 +173,7 @@ function parseSample(
     vMps,
     element: value.element,
     validTime: value.validTime,
-    cycleTime: value.cycleTime,
+    cycleTime,
     sourceUrl: value.sourceUrl,
   }
 }
@@ -148,12 +197,13 @@ export function parsePublicSurfaceCurrentEstimate(
       'spatialSamplingModel',
       'temporalSamplingModel',
       'layer',
+      'cells',
     ]) ||
-    value.source !== 'noaa-loofs' ||
+    (value.source !== 'noaa-loofs' && value.source !== 'copernicus-smoc') ||
     value.sourceKind !== 'modeled' ||
     value.formulaId !== 'garden-surface-current-v1' ||
     value.formulaVersion !== 1 ||
-    value.spatialSamplingModel !== 'containing-element' ||
+    value.spatialSamplingModel !== SPATIAL_MODEL[value.source] ||
     value.temporalSamplingModel !== 'hourly-linear-vector' ||
     value.layer !== 0 ||
     stravaId(value.activityId) === null ||
@@ -166,6 +216,9 @@ export function parsePublicSurfaceCurrentEstimate(
     value.samples.length > MAX_SAMPLES
   )
     return null
+  const source: SurfaceCurrentSource = value.source
+  const cells = source === 'copernicus-smoc' ? parseCells(value.cells) : null
+  if (source === 'copernicus-smoc' ? !cells : value.cells !== undefined) return null
   const startMs = Date.parse(value.start),
     durationS = (Date.parse(value.end) - startMs) / 1_000
   const summary = value.summary
@@ -179,7 +232,12 @@ export function parsePublicSurfaceCurrentEstimate(
       'coveragePct',
       'coveredDurationS',
       'elapsedDurationS',
+      'waterTemperatureC',
+      'waveHeightM',
     ]) ||
+    (summary.waterTemperatureC !== undefined &&
+      !nullableNumber(summary.waterTemperatureC, -5, 45)) ||
+    (summary.waveHeightM !== undefined && !nullableNumber(summary.waveHeightM, 0, 30)) ||
     !nullableNumber(summary.averageSpeedMps, 0, MAX_SPEED_MPS) ||
     !nullableNumber(summary.averageDirectionDeg, 0, 360 - Number.EPSILON) ||
     !numberIn(summary.coveragePct, 0, 100) ||
@@ -193,7 +251,7 @@ export function parsePublicSurfaceCurrentEstimate(
     return null
   const samples: SurfaceCurrentSample[] = []
   for (const raw of value.samples) {
-    const sample = parseSample(raw, startMs, durationS)
+    const sample = parseSample(raw, startMs, durationS, source, cells?.length ?? 0)
     if (!sample || (samples.length > 0 && sample.elapsedS <= samples[samples.length - 1].elapsedS))
       return null
     samples.push(sample)
@@ -204,8 +262,10 @@ export function parsePublicSurfaceCurrentEstimate(
     (summary.coveredDurationS > 0 && samples.filter(sample => sample.speedMps !== null).length < 2)
   )
     return null
+  const waterTemperatureC = summary.waterTemperatureC as number | null | undefined,
+    waveHeightM = summary.waveHeightM as number | null | undefined
   return {
-    source: 'noaa-loofs',
+    source,
     sourceKind: 'modeled',
     formulaId: 'garden-surface-current-v1',
     formulaVersion: 1,
@@ -219,11 +279,14 @@ export function parsePublicSurfaceCurrentEstimate(
       coveragePct: summary.coveragePct,
       coveredDurationS: summary.coveredDurationS,
       elapsedDurationS: summary.elapsedDurationS,
+      ...(waterTemperatureC === undefined ? {} : { waterTemperatureC }),
+      ...(waveHeightM === undefined ? {} : { waveHeightM }),
     },
     samples,
-    spatialSamplingModel: 'containing-element',
+    spatialSamplingModel: SPATIAL_MODEL[source],
     temporalSamplingModel: 'hourly-linear-vector',
     layer: 0,
+    ...(cells ? { cells } : {}),
   }
 }
 

@@ -1,8 +1,10 @@
 import type {
+  SurfaceCurrentCell,
   SurfaceCurrentEstimate,
   SurfaceCurrentField,
   SurfaceCurrentMesh,
   SurfaceCurrentSample,
+  SurfaceCurrentSource,
 } from './surface-current/types'
 import {
   direction,
@@ -194,9 +196,22 @@ export function buildSurfaceCurrentEstimate(input: {
   computedAt: number
   timeS: readonly number[]
   latlng: readonly [number, number][]
-  mesh: SurfaceCurrentMesh
   fields: readonly SurfaceCurrentField[]
+  /** LOOFS: the unstructured mesh whose containing triangle supplies the element. */
+  mesh?: SurfaceCurrentMesh
+  /** Other models: maps a coordinate to the element key used by `fields`. */
+  locate?: (latitude: number, longitude: number) => number | null
+  source?: SurfaceCurrentSource
+  cells?: SurfaceCurrentCell[]
+  waterTemperatureC?: number | null
+  waveHeightM?: number | null
 }): SurfaceCurrentEstimate {
+  const source = input.source ?? 'noaa-loofs'
+  const mesh = input.mesh
+  const locate =
+    input.locate ??
+    ((latitude: number, longitude: number) =>
+      mesh ? findSurfaceCurrentElement(mesh, latitude, longitude) : null)
   const startMs = Date.parse(input.start),
     durationS = (Date.parse(input.end) - startMs) / 1_000
   if (!Number.isFinite(durationS) || durationS <= 0 || durationS > 43_200)
@@ -224,7 +239,7 @@ export function buildSurfaceCurrentEstimate(input: {
   if (points.at(-1)?.elapsedS !== durationS) points.push({ elapsedS: durationS, coordinate: null })
   const samples = points.map(point => {
     if (!point.coordinate) return blankSample(point.elapsedS)
-    const element = findSurfaceCurrentElement(input.mesh, point.coordinate[0], point.coordinate[1])
+    const element = locate(point.coordinate[0], point.coordinate[1])
     if (element === null) return blankSample(point.elapsedS)
     const sampleMs = startMs + point.elapsedS * 1_000,
       hourMs = Math.floor(sampleMs / HOUR_MS) * HOUR_MS
@@ -273,7 +288,7 @@ export function buildSurfaceCurrentEstimate(input: {
     northIntegral += ((previous.vMps + current.vMps) / 2) * seconds
   }
   return {
-    source: 'noaa-loofs',
+    source,
     sourceKind: 'modeled',
     formulaId: 'garden-surface-current-v1',
     formulaVersion: 1,
@@ -291,20 +306,33 @@ export function buildSurfaceCurrentEstimate(input: {
       coveragePct: round((coveredDurationS / durationS) * 100),
       coveredDurationS,
       elapsedDurationS: durationS,
+      ...(input.waterTemperatureC === undefined
+        ? {}
+        : { waterTemperatureC: input.waterTemperatureC }),
+      ...(input.waveHeightM === undefined ? {} : { waveHeightM: input.waveHeightM }),
     },
     samples: limitSamples(samples),
-    spatialSamplingModel: 'containing-element',
+    spatialSamplingModel: source === 'noaa-loofs' ? 'containing-element' : 'nearest-sea-cell',
     temporalSamplingModel: 'hourly-linear-vector',
     layer: 0,
+    ...(source === 'noaa-loofs' ? {} : { cells: input.cells ?? [] }),
   }
 }
 export type {
   PublicSurfaceCurrentEstimate,
+  SurfaceCurrentCell,
   SurfaceCurrentEstimate,
   SurfaceCurrentField,
   SurfaceCurrentMesh,
   SurfaceCurrentSample,
+  SurfaceCurrentSource,
 } from './surface-current/types'
+export {
+  parseSmocResponse,
+  smocQueryPoints,
+  smocRequestUrl,
+  surfaceCurrentSourceForRoute,
+} from './surface-current/smoc'
 export {
   parsePublicSurfaceCurrentEstimate,
   parseSurfaceCurrentEstimate,

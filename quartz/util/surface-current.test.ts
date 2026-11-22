@@ -7,7 +7,11 @@ import {
   parseLoofsFieldAscii,
   parseLoofsMeshAscii,
   parsePublicSurfaceCurrentEstimate,
+  parseSmocResponse,
   parseSurfaceCurrentEstimate,
+  smocQueryPoints,
+  smocRequestUrl,
+  surfaceCurrentSourceForRoute,
   type SurfaceCurrentField,
   type SurfaceCurrentMesh,
 } from './surface-current'
@@ -177,4 +181,89 @@ test('strict cache parsing rejects impossible coverage, timelines, vectors and p
   const { routeFingerprint: _fingerprint, ...publicValue } = value
   assert.equal(parsePublicSurfaceCurrentEstimate(publicValue)?.activityId, '101')
   assert.equal(parsePublicSurfaceCurrentEstimate({ ...publicValue, latitude: 43.2 }), null)
+})
+
+test('routes Lake Ontario swims to LOOFS and everything else to the ocean model', () => {
+  assert.deepEqual(surfaceCurrentSourceForRoute([[43.663, -79.3037]]), ['noaa-loofs'])
+  assert.deepEqual(surfaceCurrentSourceForRoute([[13.0777, -59.6127]]), ['copernicus-smoc'])
+})
+
+// Carlisle Bay: Open-Meteo moves both coastal points to the sea cell 4 km south-southwest.
+const smocStart = '2026-11-09T20:51:59.000Z'
+const smocLatLng: [number, number][] = [
+  [13.0777, -59.6127],
+  [13.0779, -59.612],
+  [13.0781, -59.6118],
+]
+const smocLocation = (location: number) => ({
+  latitude: 13.041664,
+  longitude: -59.624992,
+  ...(location ? { location_id: location } : {}),
+  hourly_units: { ocean_current_velocity: 'm/s' },
+  hourly: {
+    time: ['2026-11-09T20:00', '2026-11-09T21:00', '2026-11-09T22:00'],
+    ocean_current_velocity: [0.25, 0.25, 0.21],
+    ocean_current_direction: [270, 270, 0],
+    sea_surface_temperature: [29.7, 29.6, 29.6],
+    wave_height: [0.72, 0.72, 0.7],
+  },
+})
+
+test('SMOC response becomes hourly vectors, sea temperature and a recorded cell offset', () => {
+  const points = smocQueryPoints(smocLatLng)
+  assert.ok(points)
+  const firstHourMs = Date.parse('2026-11-09T20:00:00Z'),
+    lastHourMs = Date.parse('2026-11-09T22:00:00Z')
+  const sourceUrl = smocRequestUrl(points, firstHourMs, lastHourMs)
+  assert.match(sourceUrl, /cell_selection=sea/)
+  const parsed = parseSmocResponse({
+    text: JSON.stringify(
+      points.length === 1 ? smocLocation(0) : points.map((_, i) => smocLocation(i)),
+    ),
+    sourceUrl,
+    points,
+    latlng: smocLatLng,
+    firstHourMs,
+    lastHourMs,
+  })
+  assert.ok(parsed)
+  assert.equal(parsed.cells.length, 1)
+  assert.ok(parsed.cells[0].distanceM > 3_500 && parsed.cells[0].distanceM < 5_000)
+  assert.equal(parsed.waterTemperatureC, 29.63)
+  assert.equal(parsed.waveHeightM, 0.71)
+  assert.equal(parsed.locate(13.0777, -59.6127), 0)
+  assert.equal(parsed.locate(14.5, -59.6127), null)
+  const field = parsed.fields[0].elements.get(0)
+  assert.ok(field && Math.abs(field.uMps + 0.25) < 1e-9 && Math.abs(field.vMps) < 1e-9)
+  const current = buildSurfaceCurrentEstimate({
+    activityId: '20925936131',
+    routeFingerprint: 'route',
+    start: smocStart,
+    end: '2026-11-09T21:24:05.000Z',
+    computedAt: Date.parse('2026-11-21T21:00:00.000Z'),
+    timeS: [0, 30, 60],
+    latlng: smocLatLng,
+    fields: parsed.fields,
+    source: 'copernicus-smoc',
+    locate: parsed.locate,
+    cells: parsed.cells,
+    waterTemperatureC: parsed.waterTemperatureC,
+    waveHeightM: parsed.waveHeightM,
+  })
+  assert.equal(current.spatialSamplingModel, 'nearest-sea-cell')
+  assert.equal(current.summary.averageDirectionDeg, 270)
+  assert.equal(current.samples[0].cycleTime, null)
+  const roundTrip = parseSurfaceCurrentEstimate(JSON.parse(JSON.stringify(current)))
+  assert.ok(roundTrip)
+  assert.equal(roundTrip.summary.waterTemperatureC, 29.63)
+  assert.equal(roundTrip.cells?.[0].element, 0)
+  assert.equal(parseSurfaceCurrentEstimate({ ...current, cells: undefined }), null)
+  assert.equal(parseSurfaceCurrentEstimate({ ...current, source: 'noaa-loofs' }), null)
+})
+
+test('LOOFS estimates keep their original shape and reject SMOC-only fields', () => {
+  const value = estimate()
+  assert.equal(Object.hasOwn(value, 'cells'), false)
+  assert.equal(Object.hasOwn(value.summary, 'waterTemperatureC'), false)
+  assert.equal(parseSurfaceCurrentEstimate({ ...value, cells: [] }), null)
 })
