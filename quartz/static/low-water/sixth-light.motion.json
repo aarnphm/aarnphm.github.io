@@ -1,1 +1,24 @@
-{"count":12192,"groups":[{"kind":"water","start":0,"stop":2298,"pivot":[0.43,-0.42,0.3]},{"kind":"whitecap","start":2298,"stop":2374,"pivot":[0.43,-0.42,0.3]},{"kind":"lamp","start":9399,"stop":9400,"pivot":[-1.09,3.88,-0.6]},{"kind":"boat","start":10603,"stop":10896,"pivot":[1.68,-0.34,1.66]},{"kind":"line","start":10896,"stop":10911,"pivot":[2.54,0.35,0.97]},{"kind":"flag","start":10929,"stop":11108,"pivot":[1.48,1.45,0.44]},{"kind":"tern","start":11108,"stop":11123,"pivot":[1.35,3.14,-0.35]},{"kind":"tern","start":11123,"stop":11137,"pivot":[2.32,2.91,-0.48]},{"kind":"tern","start":11137,"stop":11150,"pivot":[1.92,3.44,-0.68]},{"kind":"reed","start":11150,"stop":11255,"pivot":[0.4683,0.28,-0.7689]},{"kind":"reed","start":11255,"stop":11364,"pivot":[0.3096,0.28,-1.0034]},{"kind":"reed","start":11364,"stop":11463,"pivot":[0.0304,0.28,-1.2031]},{"kind":"reed","start":11463,"stop":11570,"pivot":[-0.3453,0.28,-1.351]},{"kind":"reed","start":11570,"stop":11673,"pivot":[-0.785,0.28,-1.4342]},{"kind":"reed","start":11673,"stop":11773,"pivot":[-1.251,0.28,-1.4456]},{"kind":"reed","start":11773,"stop":11871,"pivot":[-1.7031,0.28,-1.3843]},{"kind":"reed","start":11871,"stop":11980,"pivot":[-2.1025,0.28,-1.2554]},{"kind":"reed","start":11980,"stop":12084,"pivot":[-2.4147,0.28,-1.0701]},{"kind":"reed","start":12084,"stop":12192,"pivot":[-2.6129,0.28,-0.8444]}]}
+{
+  "count": 12192,
+  "groups": [
+    { "kind": "water", "start": 0, "stop": 2298, "pivot": [0.43, -0.42, 0.3] },
+    { "kind": "whitecap", "start": 2298, "stop": 2374, "pivot": [0.43, -0.42, 0.3] },
+    { "kind": "lamp", "start": 9399, "stop": 9400, "pivot": [-1.09, 3.88, -0.6] },
+    { "kind": "boat", "start": 10603, "stop": 10896, "pivot": [1.68, -0.34, 1.66] },
+    { "kind": "line", "start": 10896, "stop": 10911, "pivot": [2.54, 0.35, 0.97] },
+    { "kind": "flag", "start": 10929, "stop": 11108, "pivot": [1.48, 1.45, 0.44] },
+    { "kind": "tern", "start": 11108, "stop": 11123, "pivot": [1.35, 3.14, -0.35] },
+    { "kind": "tern", "start": 11123, "stop": 11137, "pivot": [2.32, 2.91, -0.48] },
+    { "kind": "tern", "start": 11137, "stop": 11150, "pivot": [1.92, 3.44, -0.68] },
+    { "kind": "reed", "start": 11150, "stop": 11255, "pivot": [0.4683, 0.28, -0.7689] },
+    { "kind": "reed", "start": 11255, "stop": 11364, "pivot": [0.3096, 0.28, -1.0034] },
+    { "kind": "reed", "start": 11364, "stop": 11463, "pivot": [0.0304, 0.28, -1.2031] },
+    { "kind": "reed", "start": 11463, "stop": 11570, "pivot": [-0.3453, 0.28, -1.351] },
+    { "kind": "reed", "start": 11570, "stop": 11673, "pivot": [-0.785, 0.28, -1.4342] },
+    { "kind": "reed", "start": 11673, "stop": 11773, "pivot": [-1.251, 0.28, -1.4456] },
+    { "kind": "reed", "start": 11773, "stop": 11871, "pivot": [-1.7031, 0.28, -1.3843] },
+    { "kind": "reed", "start": 11871, "stop": 11980, "pivot": [-2.1025, 0.28, -1.2554] },
+    { "kind": "reed", "start": 11980, "stop": 12084, "pivot": [-2.4147, 0.28, -1.0701] },
+    { "kind": "reed", "start": 12084, "stop": 12192, "pivot": [-2.6129, 0.28, -0.8444] }
+  ]
+}
