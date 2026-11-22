@@ -51,6 +51,9 @@ def bake_engine(cfg: dict, a):
     enable_prefix_caching=False,  # a cached block gets no readout
     enable_chunked_prefill=False,  # attend.py: a row's keys all in its step
     hf_overrides={'architectures': ['GardenGemma4ForCausalLM'], 'garden': cfg},
+    # attend.py recomputes its top-k from q and k, so any backend works; pinning one keeps rows
+    # made on different GPUs on the same kernels
+    attention_backend=a.attention_backend,
   )
   return LLMEngine.from_engine_args(args)
 
@@ -88,6 +91,11 @@ def main() -> None:
   ap.add_argument('--seqs', type=int, default=256)
   ap.add_argument('--readout-dtype', default='bfloat16')
   ap.add_argument('--eager', action='store_true')
+  ap.add_argument(
+    '--attention-backend',
+    default=None,
+    help='vLLM attention backend (default: its choice)',
+  )
   ap.add_argument('--index-top', type=int, default=32)
   ap.add_argument('--limit', type=int, default=0)
   ap.add_argument(
