@@ -88,7 +88,7 @@ maintenance:
     - - type: CeramicSpeed OSPW RS 5 Spoke
       - bikeId: b18037537
       - id: ceramicspeed
-      - distance: 2513.82
+      - distance: 2651.06
       - range:
           - end: null
             start: '2026-08-10'
@@ -102,7 +102,7 @@ maintenance:
       - reason: upgrades to CeramicSpeed
     - - type: CeramicSpeed T47 BBright for Shimano
       - bikeId: b18037537
-      - distance: 747.53
+      - distance: 884.77
       - range:
           - end: null
             start: '2026-10-08'
@@ -117,7 +117,7 @@ maintenance:
       - reason: upgrades to BRAKCO Graphene
     - - type: BRAKCO Airpads Graphene Venting Disc Brake Pads
       - bikeId: b18037537
-      - distance: 1873.22
+      - distance: 2010.46
       - range:
           - end: null
             start: '2026-08-26'
@@ -189,11 +189,11 @@ maintenance:
       bikeId: b18037537
       chainring: carbonti
       cycles:
-        - distance: 121.05
+        - distance: 258.29
           end: null
           reasoning: waxed with cyclowax
           start: '2026-11-12'
-      distance: 121.05
+      distance: 258.29
       lubricant: null
       ospw: ceramicspeed
       range:
@@ -218,7 +218,7 @@ maintenance:
     - - type: CarbonTi 54-40T
       - bikeId: b18037537
       - id: carbonti
-      - distance: 2099.41
+      - distance: 2236.65
       - range:
           - end: null
             reason: null
@@ -234,7 +234,7 @@ maintenance:
       - reason: upgrades to Selle Italia SLR 3D Elite L3 145mm
     - - type: Selle Italia SLR 3D Elite L3 145mm
       - bikeId: b18037537
-      - distance: 687.43
+      - distance: 824.68
       - range:
           - end: null
             start: '2026-10-09'
@@ -289,7 +289,7 @@ maintenance:
                 start: '2026-10-05'
         - - type: Pirelli P Zero Race TLR RS 700x28c
           - bikeId: b18037537
-          - distance: 446.73
+          - distance: 583.97
           - range:
               - end: null
                 reason: punctures!!
@@ -305,7 +305,7 @@ maintenance:
           - reason: punctures
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 2265.51
+          - distance: 2402.75
           - range:
               - end: null
                 reason: null
@@ -344,7 +344,7 @@ maintenance:
                 start: '2026-09-07'
         - - type: Pirelli P Zero Race TLR RS 700x28c
           - bikeId: b18037537
-          - distance: 598.55
+          - distance: 735.79
           - range:
               - end: null
                 reason: null
@@ -360,7 +360,7 @@ maintenance:
                 start: '2026-07-16'
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 2010.27
+          - distance: 2147.51
           - range:
               - end: '2026-09-03'
                 reason: slow punctures
@@ -378,12 +378,12 @@ maintenance:
             start: '2026-05-16'
     - - type: HUNT 54_58 Aerodynamicist UD Carbon Spoke
       - bikeId: b18037537
-      - distance: 598.55
+      - distance: 735.79
       - range:
           - end: null
             start: '2026-10-05'
       - reason: null
-modified: 2026-11-16 09:25:40 GMT-05:00
+modified: 2026-11-21 20:40:09 GMT-05:00
 race: Lanzarote
 seealso:
   - '[[thoughts/pdfs/supertri.pdf|SuperTri fuel plan]]'
@@ -2040,6 +2040,22 @@ location: Othership Adelaide
 htl: 7.7
 strava: 21002391054
 garmin: 25091483008
+```
+
+```tracking
+title: Lively Free Flow
+date: 2026-11-21
+time: 17:30
+duration: 75 mins
+activity: sauna
+temperature: 183F
+humidity: 11%
+cooldown: cold plunge
+lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
+location: Othership Adelaide
+htl: 7.7
+strava: 21077075443
+garmin: 25157252253
 ```
 
 <!-- training plan start
