@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-11-19 09:56:55 GMT-05:00
+modified: 2026-11-22 08:59:50 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -82,6 +82,11 @@ title: are.na
 
 ## discourse
 
+- https://sfstandard.com/2026/11/20/nasa-space-academy-presidio/ -- Starfleet, but real? The Presidio pitched as HQ for U.S. Space Academy
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [space policy, san francisco]
+    - later: true
 - https://x.com/imjmcinnis/status/2113337229288620403 -- Does Flapping Airplanes mean short timelines and hard treaty enforcement?
   - [meta]:
     - date: 11/19/2026
@@ -10925,6 +10930,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://www.notion.com/a-new-shape-for-work -- A new shape for work
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [notion, future of work]
+    - later: true
 - https://nayafia.substack.com/p/im-back-sort-of -- 26: I'm back, sort of
   - [meta]:
     - date: 11/14/2026
@@ -14889,6 +14899,51 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/_albertgu/status/2115502110578290900 -- Albert Gu on byte-level language modeling with H-Nets
+  - [meta]:
+    - date: 11/22/2026
+    - tags: [byte-level modeling, hierarchical networks]
+    - later: true
+- https://x.com/cHHillee/status/2115479523697500543 -- Horace He on KV-cache pricing incentives
+  - [meta]:
+    - date: 11/22/2026
+    - tags: [kv cache, inference pricing]
+    - later: true
+- https://x.com/tomjiralerspong/status/2114483024134082567 -- Thomas Jiralerspong on training recipes and neuron interpretability
+  - [meta]:
+    - date: 11/21/2026
+    - tags: [mechanistic interpretability, superposition]
+    - later: true
+- https://x.com/chrisgpotts/status/2114535953117360201 -- Christopher Potts on cross-model subliminal learning
+  - [meta]:
+    - date: 11/21/2026
+    - tags: [subliminal learning, knowledge distillation]
+    - later: true
+- https://x.com/torchcompiled/status/2114429353753026626 -- Ethan on length penalties and typical sampling
+  - [meta]:
+    - date: 11/21/2026
+    - tags: [language generation, information theory]
+    - later: true
+- https://x.com/delisl3/status/2114505381342838802 -- Nathan Delisle on massive activations and LLM representation geometry
+  - [meta]:
+    - date: 11/21/2026
+    - tags: [mechanistic interpretability, representation geometry]
+    - later: true
+- https://x.com/HeMuyu0327/status/2114576979601346682 -- Muyu He on token embeddings and transformer value vectors
+  - [meta]:
+    - date: 11/21/2026
+    - tags: [transformer architecture, token embeddings]
+    - later: true
+- https://x.com/hyperstition_cc/status/2123877109907288098 -- Hyperstition introduces judge-time scaling and Hyper-Intervention
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [reinforcement learning, judge-time scaling]
+    - later: true
+- https://x.com/ChrisGPotts/status/2113655759494062165 -- Christopher Potts on psycholinguistic difficulty in model reasoning
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [chain of thought, psycholinguistics]
+    - later: true
 - https://x.com/Kimi_Moonshot/status/2113680701770068067 -- Kimi announces K3.1 Pro
   - [meta]:
     - date: 11/19/2026
@@ -19399,6 +19454,21 @@ title: are.na
 
 ## life is literature
 
+- https://x.com/zetalyrae/status/2114511441801932966 -- Fernando Borretti on the precision of Quine's prose
+  - [meta]:
+    - date: 11/22/2026
+    - tags: [quine, writing]
+    - later: true
+- https://x.com/RatOrthodox/status/2113377949336654302 -- Brangus recommends I Did This Without Your Knowledge
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [ai fiction, loss of control]
+    - later: true
+- https://x.com/TylerAlterman/status/2114468063177486430 -- Tyler Alterman recommends Tade Thompson’s Rosewater
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [science fiction, collective consciousness]
+    - later: true
 - https://en.wikipedia.org/wiki/I_Who_Have_Never_Known_Men -- I Who Have Never Known Men
   - [meta]:
     - date: 11/10/2026
@@ -21434,6 +21504,21 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/patriciamou_/status/2115270074638680507 -- Patricia Mou on chiastic time and synchronicity
+  - [meta]:
+    - date: 11/22/2026
+    - tags: [chiastic time, synchronicity]
+    - later: true
+- https://x.com/lydnot/status/2114738227252744593 -- Lydia Nottingham on moral certainty and Anthropic
+  - [meta]:
+    - date: 11/21/2026
+    - tags: [ai ethics, moral philosophy]
+    - later: true
+- https://x.com/kasratweets/status/2114423935156768926 -- Kasra on process philosophy and being and becoming
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [process philosophy, whitehead]
+    - later: true
 - https://slatestarcodex.com/2014/07/30/meditations-on-moloch/ -- Meditations On Moloch
   - [meta]:
     - date: 11/10/2026
@@ -23562,6 +23647,11 @@ title: are.na
 
 ## poetry
 
+- https://x.com/TW1NKD3STR0YER/status/2113683070653972591 -- A quantitative history of metaphors in English poetry
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [computational humanities, metaphor]
+    - later: true
 - https://www.poetryfoundation.org/poetrymagazine/poems/49493/i-carry-your-heart-with-mei-carry-it-in -- [i carry your heart with me(i carry it in]
   - [meta]:
     - date: 10/22/2026
@@ -23653,6 +23743,11 @@ title: are.na
 
 ## design
 
+- https://x.com/xhfloz/status/2113657328549388355 -- XH on the design engineer in an intelligence era
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [design engineering, human-computer interaction]
+    - later: true
 - https://x.com/Emojipedia/status/2113671058599600138 -- Emojipedia revisits Gmail’s animated goomoji
   - [meta]:
     - date: 11/18/2026
@@ -24375,6 +24470,11 @@ title: are.na
 
 ## video
 
+- https://x.com/dwarkesh_sp/status/2116578412487938311 -- Robert Caro on loneliness, shared by Dwarkesh Patel
+  - [meta]:
+    - date: 11/22/2026
+    - tags: [robert caro, loneliness]
+    - later: true
 - https://x.com/NHLFlames/status/2112019723177140640 -- Devin Cooley postgame interview against Anaheim
   - [meta]:
     - date: 11/16/2026
@@ -25175,6 +25275,11 @@ title: are.na
 
 ## tools
 
+- https://x.com/Aella_Girl/status/2115230827630182874 -- Aella introduces a monogamy and polyamory recommender
+  - [meta]:
+    - date: 11/22/2026
+    - tags: [relationships, survey research]
+    - later: true
 - https://x.com/lvwerra/status/2112556991482610014 -- Agent Manager for coordinating coding agents on Hugging Face Spaces
   - [meta]:
     - date: 11/12/2026
@@ -26075,6 +26180,11 @@ title: are.na
 
 ## resources
 
+- https://x.com/shipranotes/status/2114479506354470979 -- Shipra collects fourteen reading and writing websites
+  - [meta]:
+    - date: 11/21/2026
+    - tags: [reading, writing, reference]
+    - later: true
 - https://x.com/Teknium/status/2113505088572694769 -- Teknium’s web development demo collection
   - [meta]:
     - date: 11/19/2026
@@ -27798,6 +27908,21 @@ title: are.na
 
 ## interfaces
 
+- https://x.com/YiningCao3/status/2115502094019186783 -- Rima Cao revisits Designing the Star User Interface
+  - [meta]:
+    - date: 11/22/2026
+    - tags: [xerox parc, conceptual models]
+    - later: true
+- https://x.com/rsnous/status/2114498364586725635 -- Omar Rizwan on fractal URLs that unfold protocol details
+  - [meta]:
+    - date: 11/21/2026
+    - tags: [urls, progressive disclosure]
+    - later: true
+- https://x.com/eliot_chang/status/2114382793782546743 -- Eliot Chang on free will in interactive media
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [game design, player agency]
+    - later: true
 - https://x.com/_overment/status/2106102411051888770 -- Adam on visualizing an agent workflow as an interactive graph
   - [meta]:
     - date: 10/23/2026
@@ -29737,6 +29862,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/mitchellh/status/2115292243443519571 -- Mitchell Hashimoto on discarded input in terminal benchmarks
+  - [meta]:
+    - date: 11/22/2026
+    - tags: [terminal emulators, benchmarking]
+    - later: true
 - https://x.com/dexhorthy/status/2113750268043210767 -- Open Sourcing HumanLayer
   - [meta]:
     - date: 11/19/2026
@@ -32908,6 +33038,11 @@ title: are.na
   - view: list
   - json: true
 
+- https://arxiv.org/pdf/2602.15029 -- Symmetry in language statistics shapes the geometry of model representations
+  - [meta]:
+    - date: 11/20/2026
+    - tags: [representation geometry, language statistics]
+    - later: true
 - https://alphaxiv.org/pdf/2611.14467.pdf -- A Theory of Policy Optimization in Post-Training: Coverage Collapse and Reference Resets
   - [meta]:
     - date: 11/14/2026
