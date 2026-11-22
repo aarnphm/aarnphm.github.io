@@ -319,6 +319,7 @@ export function buildSurfaceCurrentEstimate(input: {
   }
 }
 export type {
+  PublicSurfaceCurrentCell,
   PublicSurfaceCurrentEstimate,
   SurfaceCurrentCell,
   SurfaceCurrentEstimate,
@@ -336,4 +337,5 @@ export {
 export {
   parsePublicSurfaceCurrentEstimate,
   parseSurfaceCurrentEstimate,
+  toPublicSurfaceCurrentEstimate,
 } from './surface-current/validation'

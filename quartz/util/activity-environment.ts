@@ -23,7 +23,11 @@ import {
   sampleIndices,
 } from './activity-environment/sampling'
 import { summarizeWind, windIntervals } from './activity-environment/wind'
-import { parseSurfaceCurrentEstimate, type SurfaceCurrentSample } from './surface-current'
+import {
+  parseSurfaceCurrentEstimate,
+  toPublicSurfaceCurrentEstimate,
+  type SurfaceCurrentSample,
+} from './surface-current'
 
 export const surfaceCurrentChartSamples = (
   samples: readonly SurfaceCurrentSample[],
@@ -201,10 +205,8 @@ export function buildActivityEnvironment(
     Date.parse(current.end) === Date.parse(input.weather.end) &&
     current.summary.elapsedDurationS === input.elapsedTimeS &&
     input.weather.durationS === input.elapsedTimeS
-  ) {
-    const { routeFingerprint: _routeFingerprint, ...surfaceCurrent } = current
-    environment.surfaceCurrent = surfaceCurrent
-  }
+  )
+    environment.surfaceCurrent = toPublicSurfaceCurrentEstimate(current)
   return { environment, apparentWind }
 }
 export type {

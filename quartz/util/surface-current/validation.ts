@@ -1,4 +1,5 @@
 import type {
+  PublicSurfaceCurrentCell,
   PublicSurfaceCurrentEstimate,
   SurfaceCurrentCell,
   SurfaceCurrentEstimate,
@@ -61,6 +62,22 @@ export function smocSourceUrlIsValid(value: unknown): value is string {
 const sourceUrlFor = (source: SurfaceCurrentSource, value: unknown): value is string =>
   source === 'noaa-loofs' ? sourceUrlIsValid(value) : smocSourceUrlIsValid(value)
 
+function parsePublicCells(value: unknown): PublicSurfaceCurrentCell[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_CELLS) return null
+  const cells: PublicSurfaceCurrentCell[] = []
+  for (const [index, cell] of value.entries()) {
+    if (
+      !isRecord(cell) ||
+      !hasOnlyKeys(cell, ['element', 'distanceM']) ||
+      cell.element !== index ||
+      !numberIn(cell.distanceM, 0, 20_037_509)
+    )
+      return null
+    cells.push({ element: index, distanceM: cell.distanceM })
+  }
+  return cells
+}
+
 function parseCells(value: unknown): SurfaceCurrentCell[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > MAX_CELLS) return null
   const cells: SurfaceCurrentCell[] = []
@@ -82,6 +99,20 @@ function parseCells(value: unknown): SurfaceCurrentCell[] | null {
     })
   }
   return cells
+}
+
+const toPublicCell = ({ element, distanceM }: SurfaceCurrentCell): PublicSurfaceCurrentCell => ({
+  element,
+  distanceM,
+})
+
+/** Drops the route fingerprint and grid coordinates before an estimate leaves the cache. */
+export function toPublicSurfaceCurrentEstimate({
+  routeFingerprint: _routeFingerprint,
+  cells,
+  ...current
+}: SurfaceCurrentEstimate): PublicSurfaceCurrentEstimate {
+  return cells ? { ...current, cells: cells.map(toPublicCell) } : current
 }
 
 function parseSample(
@@ -217,7 +248,7 @@ export function parsePublicSurfaceCurrentEstimate(
   )
     return null
   const source: SurfaceCurrentSource = value.source
-  const cells = source === 'copernicus-smoc' ? parseCells(value.cells) : null
+  const cells = source === 'copernicus-smoc' ? parsePublicCells(value.cells) : null
   if (source === 'copernicus-smoc' ? !cells : value.cells !== undefined) return null
   const startMs = Date.parse(value.start),
     durationS = (Date.parse(value.end) - startMs) / 1_000
@@ -298,7 +329,13 @@ export function parseSurfaceCurrentEstimate(value: unknown): SurfaceCurrentEstim
     value.routeFingerprint.length > 256
   )
     return null
-  const { routeFingerprint, ...publicValue } = value
-  const parsed = parsePublicSurfaceCurrentEstimate(publicValue)
-  return parsed ? { ...parsed, routeFingerprint } : null
+  const { routeFingerprint, cells: rawCells, ...publicValue } = value
+  const cells = rawCells === undefined ? undefined : parseCells(rawCells)
+  if (cells === null) return null
+  const parsed = parsePublicSurfaceCurrentEstimate(
+    cells ? { ...publicValue, cells: cells.map(toPublicCell) } : publicValue,
+  )
+  if (!parsed) return null
+  const { cells: _publicCells, ...rest } = parsed
+  return { ...rest, routeFingerprint, ...(cells ? { cells } : {}) }
 }

@@ -52,7 +52,13 @@ export interface SurfaceCurrentEstimate {
   cells?: SurfaceCurrentCell[]
 }
 
-export type PublicSurfaceCurrentEstimate = Omit<SurfaceCurrentEstimate, 'routeFingerprint'>
+/** Grid coordinates stay in the cache: the client analysis guard rejects location keys. */
+export type PublicSurfaceCurrentCell = Omit<SurfaceCurrentCell, 'latitude' | 'longitude'>
+
+export type PublicSurfaceCurrentEstimate = Omit<
+  SurfaceCurrentEstimate,
+  'routeFingerprint' | 'cells'
+> & { cells?: PublicSurfaceCurrentCell[] }
 
 export interface SurfaceCurrentMesh {
   latitudes: number[]
