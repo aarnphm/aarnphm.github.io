@@ -14,7 +14,7 @@ Setup derives `TRAINING_CALENDAR_PASSWORD_HASH` from that password. It writes on
 
 The script also writes the two secrets to ignored `.quartz-cache/training-calendar-secrets.json` with mode `0600`, ready for an explicit secrets upload. Treat this file and both environment files as secrets. No real credentials belong in test fixtures or verification evidence.
 
-The build environment must load `TRAINING_CALENDAR_DATA_KEY`. The existing container workflow loads `.env`; a shell launch can use `node --env-file=.env node_modules/tsx/dist/cli.mjs quartz/scripts/dev.ts` when starting the watcher. Preserve an already running watcher; arrange its environment at the next intended restart. A watcher started without the key safely emits `null` until its environment is updated. Never add the key to esbuild defines or client configuration.
+The emitter reads `TRAINING_CALENDAR_DATA_KEY` from the build process or, when unset, from the project’s `.env` at emission time. A watcher started from a shell can use the key saved by setup without exporting it. An explicitly empty or invalid process value still emits `null`. The key stays on the server.
 
 Wrangler reads `.dev.vars` when that file exists, otherwise `.env`. Setup preserves this choice. There is no development authentication bypass. Localhost HTTP is allowed for local testing; the session cookie retains `Secure`. Public hosts require HTTPS.
 

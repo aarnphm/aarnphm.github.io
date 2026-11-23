@@ -1,11 +1,27 @@
+import { readFile } from 'node:fs/promises'
+import { parseEnv } from 'node:util'
 import type { LoadedStravaData } from '../../util/strava-payload'
 import type { TrainingPeaksCalendar } from '../../util/trainingpeaks-calendar'
+import { sealTrainingCalendar } from '../../util/training-calendar-crypto'
 import { linkTrainingPeaksCalendarActivities } from '../../util/trainingpeaks-activity-links'
 import { trainingPeaksActivityPeaks } from '../../util/trainingpeaks-calendar-peaks'
 import { trainingPeaksLocalZones } from '../../util/trainingpeaks-calendar-zones'
 import { trainingPeaksHasPlan } from '../../util/trainingpeaks-execution'
+import { isRecord } from '../../util/type-guards'
 
 type StravaActivity = NonNullable<LoadedStravaData['trackedCache']>['activities'][string]
+
+export async function serializeTrainingCalendar(calendar: TrainingPeaksCalendar | null) {
+  let key = process.env.TRAINING_CALENDAR_DATA_KEY
+  if (key === undefined) {
+    try {
+      key = parseEnv(await readFile('.env', 'utf8')).TRAINING_CALENDAR_DATA_KEY
+    } catch (error) {
+      if (!isRecord(error) || error.code !== 'ENOENT') throw error
+    }
+  }
+  return sealTrainingCalendar(calendar, key)
+}
 
 /**
  * Links the imported TrainingPeaks calendar to the recorded activities. The calendar is sealed

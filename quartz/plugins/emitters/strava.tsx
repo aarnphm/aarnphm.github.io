@@ -24,7 +24,6 @@ import { FilePath, FullSlug, pathToRoot } from '../../util/path'
 import { StaticResources } from '../../util/resources'
 import { serializeStravaDetails, serializeStravaMapPayload } from '../../util/strava-detail'
 import { loadStravaDataSync, type LoadedStravaPayload } from '../../util/strava-payload'
-import { sealTrainingCalendar } from '../../util/training-calendar-crypto'
 import { readTrainingPeaksCalendar } from '../../util/trainingpeaks-calendar-cache'
 import { parseTriathlonCalendars, serializeTriathlonCalendar } from '../../util/triathlon-calendar'
 import {
@@ -61,7 +60,7 @@ import {
   TRIATHLON_FEED_REDIRECT,
   triathlonDescription,
 } from './strava-helpers'
-import { linkTrainingCalendar } from './strava-training-calendar'
+import { linkTrainingCalendar, serializeTrainingCalendar } from './strava-training-calendar'
 
 export const Strava: QuartzEmitterPlugin<Partial<FullPageLayout>> = userOpts => {
   const opts: FullPageLayout = {
@@ -218,7 +217,7 @@ export const Strava: QuartzEmitterPlugin<Partial<FullPageLayout>> = userOpts => 
           ctx,
           slug: 'static/training-calendar',
           ext: '.json',
-          content: sealTrainingCalendar(trainingCalendar, process.env.TRAINING_CALENDAR_DATA_KEY),
+          content: await serializeTrainingCalendar(trainingCalendar),
         }),
         write({ ctx, slug: 'static/triathlon/data' as FullSlug, ext: '.jsonl', content: dataFeed }),
         write({
