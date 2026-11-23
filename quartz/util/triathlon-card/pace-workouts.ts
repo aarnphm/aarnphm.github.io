@@ -9,7 +9,6 @@ import {
   runWorkoutLaps,
   runWorkoutPaceAxis,
   swimWorkoutLaps,
-  workoutElevationPaths,
   workoutLapTimeline,
   workoutMajorityLaps,
 } from './workout-lap-data'
@@ -40,11 +39,11 @@ export const buildSwimWorkoutAnalysis = <N>(
   const averagePaceS = 360 / ((distanceKm / durationS) * 3600)
   const fastestPaceS = Math.min(...laps.map(lap => lap.paceS))
   const slowestPaceS = Math.max(...laps.map(lap => lap.paceS))
-  const elevationPaths = workoutElevationPaths(d, timeline)
+  const elevation = buildWorkoutElevation(f, d, timeline)
 
   const wrap = f.el('section', 'tri-workout tri-swim-workout', undefined, {
     'aria-label': 'Swim workout analysis',
-    'data-swim-workout-elevation': String(elevationPaths != null),
+    'data-swim-workout-elevation': String(elevation != null),
   })
   const head = f.el('div', 'tri-workout-head tri-swim-workout-head')
   const stats = f.el('div', 'tri-workout-stats tri-swim-workout-stats')
@@ -65,7 +64,7 @@ export const buildSwimWorkoutAnalysis = <N>(
     'data-site-cursor-line': '',
     style: `--tri-swim-workout-laps:${laps.length}`,
   })
-  if (elevationPaths) f.add(plot, buildWorkoutElevation(f, elevationPaths))
+  if (elevation) f.add(plot, elevation.profile)
   const grid = f.el('div', 'tri-workout-grid tri-swim-workout-grid', undefined, {
     'aria-hidden': 'true',
   })
@@ -118,6 +117,7 @@ export const buildSwimWorkoutAnalysis = <N>(
   f.add(plot, grid, bars)
   f.add(viewport, plot)
   f.add(chart, yAxis, viewport)
+  if (elevation) f.add(chart, elevation.axis)
   f.add(wrap, head, chart)
   return wrap
 }
@@ -130,7 +130,7 @@ export const buildRunWorkoutAnalysis = <N>(
   const laps = runWorkoutLaps(f.presentation, d)
   if (laps.length === 0) return null
   const timeline = workoutLapTimeline(laps)
-  const elevationPaths = workoutElevationPaths(d, timeline)
+  const elevation = buildWorkoutElevation(f, d, timeline)
   const imperial = isImperial(f.presentation)
   const paceUnit = imperial ? '/mi' : '/km'
   const majority = workoutMajorityLaps(laps)
@@ -154,7 +154,7 @@ export const buildRunWorkoutAnalysis = <N>(
 
   const wrap = f.el('section', 'tri-workout tri-run-workout', undefined, {
     'aria-label': 'Run workout analysis',
-    'data-run-workout-elevation': String(elevationPaths != null),
+    'data-run-workout-elevation': String(elevation != null),
   })
   const head = f.el('div', 'tri-workout-head tri-run-workout-head')
   const stats = f.el('div', 'tri-workout-stats tri-run-workout-stats')
@@ -179,7 +179,7 @@ export const buildRunWorkoutAnalysis = <N>(
     'data-site-cursor-line': '',
     style: `--tri-run-workout-laps:${laps.length}`,
   })
-  if (elevationPaths) f.add(plot, buildWorkoutElevation(f, elevationPaths))
+  if (elevation) f.add(plot, elevation.profile)
   const grid = f.el('div', 'tri-workout-grid tri-run-workout-grid', undefined, {
     'aria-hidden': 'true',
   })
@@ -233,6 +233,7 @@ export const buildRunWorkoutAnalysis = <N>(
   f.add(plot, grid, bars)
   f.add(viewport, plot)
   f.add(chart, yAxis, viewport)
+  if (elevation) f.add(chart, elevation.axis)
   f.add(wrap, head, chart)
   return wrap
 }

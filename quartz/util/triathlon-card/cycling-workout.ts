@@ -7,7 +7,6 @@ import {
   buildWorkoutElevation,
   cyclingWorkoutLaps,
   cyclingWorkoutPowerSummary,
-  workoutElevationPaths,
   workoutLapTimeline,
 } from './workout-lap-data'
 
@@ -21,7 +20,7 @@ export const buildCyclingWorkoutAnalysis = <N>(
   if (!summary) return null
 
   const timeline = workoutLapTimeline(laps)
-  const elevationPaths = workoutElevationPaths(d, timeline)
+  const elevation = buildWorkoutElevation(f, d, timeline)
 
   const highestPowerWatts = summary.highest
   const lowestPowerWatts = summary.lowest
@@ -125,10 +124,11 @@ export const buildCyclingWorkoutAnalysis = <N>(
     f.add(bars, button)
   }
 
-  if (elevationPaths) f.add(plot, buildWorkoutElevation(f, elevationPaths))
+  if (elevation) f.add(plot, elevation.profile)
   f.add(plot, grid, bars, annotations)
   f.add(viewport, plot)
   f.add(chart, yAxis, viewport)
+  if (elevation) f.add(chart, elevation.axis)
   f.add(wrap, head, chart)
   return wrap
 }

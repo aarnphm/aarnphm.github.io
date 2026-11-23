@@ -3,8 +3,8 @@ import type { TriathlonPresentation } from '../triathlon-presentation'
 import type { TriNodeFactory } from './construction-contracts'
 import { runPaceZoneRange } from '../run-pace-zones'
 import { validAnalysisRanges } from './analysis-data'
-import { niceStep } from './chart-geometry'
-import { clock, isImperial, KM_TO_MI, runPaceSeconds } from './metric-text'
+import { axisNumber, niceStep, niceTicks } from './chart-geometry'
+import { clock, elevationValue, isImperial, KM_TO_MI, runPaceSeconds } from './metric-text'
 
 type CyclingWorkoutLap = { range: ActivityAnalysisRange; index: number; powerWatts: number | null }
 
@@ -52,8 +52,6 @@ export const cyclingWorkoutPowerSummary = (laps: readonly CyclingWorkoutLap[]) =
   }
 }
 
-type WorkoutElevationPaths = { area: string; line: string }
-
 export const workoutLapTimeline = (laps: readonly { range: ActivityAnalysisRange }[]) => {
   let durationS = 0
   const spans = laps.map(({ range }) => {
@@ -86,10 +84,11 @@ export const workoutLapTimeline = (laps: readonly { range: ActivityAnalysisRange
   }
 }
 
-export const workoutElevationPaths = (
+export const buildWorkoutElevation = <N>(
+  f: TriNodeFactory<N>,
   d: StravaActivityDetail,
   timeline: ReturnType<typeof workoutLapTimeline>,
-): WorkoutElevationPaths | null => {
+): { profile: N; axis: N } | null => {
   if (d.sport === 'swim' && d.swimLocation === 'pool') return null
   const requireGps = d.sport === 'run' || d.sport === 'swim'
   if (requireGps && !d.mapRoute.some(segment => segment.length >= 2)) return null
@@ -101,35 +100,42 @@ export const workoutElevationPaths = (
     )
       return []
     const x = timeline.project(point)
-    return x == null ? [] : [{ x, alt: point.alt }]
+    return x == null ? [] : [{ x, alt: elevationValue(f.presentation, point.alt) }]
   })
   if (route.length < 2 || timeline.durationS <= 0) return null
   const minAltitude = Math.min(...route.map(point => point.alt))
   const maxAltitude = Math.max(...route.map(point => point.alt))
-  const altitudeSpan = Math.max(1, maxAltitude - minAltitude)
-  const points = route.map(point => {
-    const y = 100 - ((point.alt - minAltitude) / altitudeSpan) * 100
-    return `${point.x.toFixed(3)} ${y.toFixed(3)}`
-  })
-  return {
-    area: `M ${route[0].x.toFixed(3)} 100 L ${points.join(' L ')} L ${route[route.length - 1].x.toFixed(3)} 100 Z`,
-    line: `M ${points.join(' L ')}`,
-  }
-}
-
-export const buildWorkoutElevation = <N>(f: TriNodeFactory<N>, paths: WorkoutElevationPaths): N => {
-  const elevation = f.svg('svg', {
+  const altitudeSpan = Math.max(elevationValue(f.presentation, 1), maxAltitude - minAltitude)
+  const y = (alt: number): number => 100 - ((alt - minAltitude) / altitudeSpan) * 100
+  const points = route.map(point => `${point.x.toFixed(3)} ${y(point.alt).toFixed(3)}`)
+  const line = `M ${points.join(' L ')}`
+  const area = `M ${route[0].x.toFixed(3)} 100 L ${points.join(' L ')} L ${route[route.length - 1].x.toFixed(3)} 100 Z`
+  const profile = f.svg('svg', {
     class: 'tri-workout-elevation',
     viewBox: '0 0 100 100',
     preserveAspectRatio: 'none',
     'aria-hidden': 'true',
   })
   f.add(
-    elevation,
-    f.svg('path', { class: 'tri-workout-elevation-area', d: paths.area }),
-    f.svg('path', { class: 'tri-workout-elevation-line', d: paths.line }),
+    profile,
+    f.svg('path', { class: 'tri-workout-elevation-area', d: area }),
+    f.svg('path', { class: 'tri-workout-elevation-line', d: line }),
   )
-  return elevation
+  const axis = f.el('div', 'tri-workout-elevation-axis', undefined, {
+    role: 'group',
+    'aria-label': 'Elevation',
+  })
+  const unit = isImperial(f.presentation) ? 'ft' : 'm'
+  const step = niceStep(altitudeSpan, 3)
+  for (const tick of niceTicks(minAltitude, minAltitude + altitudeSpan, 3)) {
+    f.add(
+      axis,
+      f.el('span', undefined, `${axisNumber(tick, step)} ${unit}`, {
+        style: `top:${y(tick).toFixed(3)}%`,
+      }),
+    )
+  }
+  return { profile, axis }
 }
 
 type RunLapSplit = {
