@@ -1,3 +1,5 @@
+@use '../../styles/pdf-instrument.scss' as instrument;
+
 // The planned tab of the workout analysis: the TrainingPeaks plan beside the recorded workout.
 // It reuses the training calendar's structure, table and instruction styles.
 .tri-planned-panel {
@@ -29,13 +31,109 @@
 }
 
 .tri-planned-locked {
+  @include instrument.tokens;
   display: block;
   margin: 0;
   color: var(--darkgray);
+}
 
-  > a {
-    color: var(--dark);
+// Opens the password prompt in place. It reads as the link it replaced, in the sentence's size.
+.tri-calendar-unlock-trigger {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-none);
+  background: none;
+  color: var(--dark);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--pdf-instrument-surface);
+    }
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--dark);
+    outline-offset: 2px;
+  }
+}
+
+// The password prompt, under its trigger in the top layer. It inherits the panel's 0.6rem
+// --text-meta through the DOM, so it sets the chrome size again.
+.tri-calendar-unlock {
+  --text-meta: calc(6rem / 7);
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(20rem, calc(100vw - 16px));
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--darkgray);
+  border-radius: var(--radius-none);
+  background: var(--light);
+  color: var(--dark);
+  font: 400 var(--text-meta) / 1.4 var(--codeFont);
+
+  > form {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  label {
+    color: var(--darkgray);
+  }
+}
+
+.tri-calendar-unlock-field {
+  @include instrument.type;
+  @include instrument.frame;
+  display: flex;
+  width: 100%;
+
+  > * {
+    @include instrument.cell;
+  }
+
+  > input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 0.5rem;
+    // A revealed password shows as typed.
+    text-transform: none;
+    @include instrument.hover;
+    @include instrument.focus;
+  }
+
+  // Holds the longer of its two words, so it keeps one width while it unlocks.
+  > button {
+    @include instrument.button(false);
+    min-width: calc(var(--unlock-ch) * 1ch + 1rem + 1px);
+    white-space: nowrap;
+
+    &[aria-disabled='true'],
+    &[aria-disabled='true']:hover,
+    &[aria-disabled='true']:active {
+      color: var(--darkgray);
+      background: transparent;
+      cursor: progress;
+    }
+  }
+}
+
+// One line stays reserved, so a message does not move the field. The site's paragraph line height
+// would make a filled line taller than the reserved one.
+.tri-calendar-unlock-status {
+  min-height: 1lh;
+  margin: 0;
+  line-height: inherit;
+  overflow-wrap: anywhere;
 }
 
 .tri-planned-head {

@@ -5,13 +5,12 @@ import type {
 } from '../../../util/trainingpeaks-calendar'
 import type { TriathlonPresentation } from '../../../util/triathlon-presentation'
 import type { TriathlonFormatter } from '../runtime/formatter'
-import {
-  TRAINING_CALENDAR_API,
-  TRAINING_CALENDAR_SESSION_API,
-} from '../../../util/training-calendar-access'
+import { TRAINING_CALENDAR_API } from '../../../util/training-calendar-access'
 import { parseTrainingPeaksCalendar } from '../../../util/trainingpeaks-calendar'
 import { trainingPeaksExecution, trainingPeaksHasPlan } from '../../../util/trainingpeaks-execution'
 import { calendarToday } from '../calendar/display'
+import { requestTrainingCalendarSession, TRAINING_CALENDAR_CHANNEL } from '../calendar/session'
+import { TrainingCalendarUnlock } from '../calendar/TrainingCalendarUnlock'
 import { TrainingStructure } from '../calendar/TrainingStructure'
 import { TrainingStructureHover } from '../calendar/TrainingStructureHover'
 import { TrainingInstructions, TrainingWorkoutTotals } from '../calendar/TrainingWorkoutPlan'
@@ -46,10 +45,13 @@ interface PlannedMount {
 // The calendar is private: it loads only through the password session that the training calendar
 // opens, so planned workouts never enter the public pages or activity payloads.
 const loadPlanned = async (signal: AbortSignal): Promise<PlannedIndex | null> => {
-  const init: RequestInit = { signal, cache: 'no-store', credentials: 'same-origin' }
-  const session = await fetch(TRAINING_CALENDAR_SESSION_API, init)
+  const session = await requestTrainingCalendarSession(undefined, signal)
   if (!session.ok) return null
-  const response = await fetch(TRAINING_CALENDAR_API, init)
+  const response = await fetch(TRAINING_CALENDAR_API, {
+    signal,
+    cache: 'no-store',
+    credentials: 'same-origin',
+  })
   if (!response.ok) return null
   const calendar = parseTrainingPeaksCalendar(await response.json())
   if (!calendar) return null
@@ -99,11 +101,19 @@ const PlannedWorkout = ({
   )
 }
 
-const PlannedLocked = ({ formatter }: { formatter: TriathlonFormatter }) => (
-  <p class="tri-planned tri-planned-locked">
+const PlannedLocked = ({
+  id,
+  formatter,
+  onUnlock,
+}: {
+  id: string
+  formatter: TriathlonFormatter
+  onUnlock: () => void
+}) => (
+  <div class="tri-planned tri-planned-locked">
     {formatter.text('Enter the password to view the TrainingPeaks calendar.')}{' '}
-    <a href="/triathlon/calendar">{formatter.text('unlock calendar')}</a>
-  </p>
+    <TrainingCalendarUnlock id={`${id}-unlock`} formatter={formatter} onUnlock={onUnlock} />
+  </div>
 )
 
 const TABS = ':scope > .tri-workout-analysis-tabs'
@@ -165,7 +175,7 @@ export const setupPlannedWorkouts = (
   const known = new Set<string>()
   const mounted = new Map<HTMLElement, PlannedMount>()
   const pending = new Set<HTMLElement>()
-  const channel = new BroadcastChannel('training-calendar-session')
+  const channel = new BroadcastChannel(TRAINING_CALENDAR_CHANNEL)
 
   const paint = (entry: PlannedMount): void => {
     const formatter = createTriathlonFormatter(presentation())
@@ -187,7 +197,7 @@ export const setupPlannedWorkouts = (
           formatter={formatter}
         />
       ) : status === 'done' ? (
-        <PlannedLocked formatter={formatter} />
+        <PlannedLocked id={entry.base} formatter={formatter} onUnlock={() => unlocked(entry)} />
       ) : null,
       entry.panel,
     )
@@ -299,6 +309,14 @@ export const setupPlannedWorkouts = (
       purge('idle')
       load()
     }
+  }
+  // A channel does not hear its own posts, so a prompt on this page reloads here as well. Focus
+  // moves to the panel the plan fills, since the prompt and its trigger leave with the lock.
+  const unlocked = (entry: PlannedMount): void => {
+    channel.postMessage('unlocked')
+    purge('idle')
+    load()
+    if (entry.panel.isConnected) entry.panel.focus({ preventScroll: true })
   }
   const onPageHide = (): void => purge('idle')
   const onPageShow = (event: PageTransitionEvent): void => {

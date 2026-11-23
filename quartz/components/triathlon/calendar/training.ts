@@ -7,9 +7,9 @@ import {
   TRAINING_CALENDAR_SESSION_API,
 } from '../../../util/training-calendar-access'
 import { parseTrainingPeaksCalendar } from '../../../util/trainingpeaks-calendar'
-import { isRecord } from '../../../util/type-guards'
 import { buildDatePicker } from '../../controls/date-picker'
 import { calendarToday } from './display'
+import { requestTrainingCalendarSession, TRAINING_CALENDAR_CHANNEL } from './session'
 import {
   trainingAddDays,
   trainingAddMonths,
@@ -55,7 +55,7 @@ export const mountTrainingCalendar = (
   let active = false
   let revision = 0
   let expiryTimer: ReturnType<typeof setTimeout> | undefined
-  const channel = new BroadcastChannel('training-calendar-session')
+  const channel = new BroadcastChannel(TRAINING_CALENDAR_CHANNEL)
   const controller = new AbortController()
   let datePicker: DatePicker | undefined
   let datePickerCleanup: (() => void) | undefined
@@ -206,39 +206,12 @@ export const mountTrainingCalendar = (
     authMessage = ''
     update()
     try {
-      const response = await fetch(TRAINING_CALENDAR_SESSION_API, {
-        method: password === undefined ? 'GET' : 'POST',
-        ...(password === undefined
-          ? {}
-          : {
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ password }),
-            }),
-        signal: controller.signal,
-        credentials: 'same-origin',
-        cache: 'no-store',
-      })
+      const session = await requestTrainingCalendarSession(password, controller.signal)
       if (current !== revision || controller.signal.aborted) return
-      if (!response.ok) {
-        clearPrivateData(
-          response.status === 401
-            ? password === undefined
-              ? ''
-              : 'Incorrect password.'
-            : response.status === 429
-              ? 'Too many attempts. Try again in 15 minutes.'
-              : 'Calendar access is unavailable. Try again later.',
-        )
+      if (!session.ok) {
+        clearPrivateData(session.message)
         return
       }
-      const session: unknown = await response.json()
-      if (current !== revision || controller.signal.aborted) return
-      if (
-        !isRecord(session) ||
-        typeof session.expiresAt !== 'number' ||
-        session.expiresAt <= Date.now()
-      )
-        throw new Error('Invalid calendar session')
       authenticated = true
       authenticating = false
       clearTimeout(expiryTimer)
