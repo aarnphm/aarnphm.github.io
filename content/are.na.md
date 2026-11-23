@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-11-22 08:59:50 GMT-05:00
+modified: 2026-11-22 19:52:04 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -2979,6 +2979,7 @@ title: are.na
     - tags: [relationship]
   - He's no longer single, but an inspiration for [[dating|dating]]
   - see also: https://colah.github.io/personal/dating/
+  - or the archive link since the IPO: https://archive.is/uybSD
 - https://x.com/karpathy/status/1864023344435380613 -- Story behind [[thoughts/Attention|Attention]] development
   - [meta]:
     - date: 11/10/2025
