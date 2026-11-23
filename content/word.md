@@ -7,7 +7,7 @@ flashcards:
   default: true
 id: word
 layout: technical
-modified: 2026-11-14 09:54:50 GMT-05:00
+modified: 2026-11-22 20:09:09 GMT-05:00
 tags:
   - evergreen
 title: lists
@@ -395,3 +395,28 @@ title: lists
 - contemptuous
 - vicaity
 - buttress
+- design
+  - kerning
+  - optical centre
+  - tabular numbers
+  - layout shift
+  - tracking
+  - optimistic update
+  - x-height
+  - touch target
+  - leading
+  - OKLCH
+  - widow
+  - safe area
+  - stagger
+  - line length
+  - affordance
+  - combobox
+  - interruptible animation
+  - progressive disclosure
+  - shared element transition
+  - orphan
+  - tinted neutral
+  - skeleton screen
+  - ease-out
+  - empty state
