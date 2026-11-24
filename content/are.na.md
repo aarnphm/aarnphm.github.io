@@ -5507,6 +5507,14 @@ title: are.na
 
 ## places
 
+- https://www.google.com/maps/dir/?api=1&destination=48.866461,2.341422 -- Chez Georges (rue du Mail)
+  - [meta]:
+    - date: 11/24/2026
+    - tags: [restaurant]
+    - coord: [48.866461, 2.341422]
+    - address: 1 rue du Mail, 75002 Paris, France
+    - later: true
+
 - https://www.google.com/maps?cid=14827761860804465188 -- The Pelican Notting Hill
   - [meta]:
     - date: 11/18/2026
