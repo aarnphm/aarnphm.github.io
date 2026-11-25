@@ -88,7 +88,7 @@ maintenance:
     - - type: CeramicSpeed OSPW RS 5 Spoke
       - bikeId: b18037537
       - id: ceramicspeed
-      - distance: 2651.06
+      - distance: 2674.49
       - range:
           - end: null
             start: '2026-08-10'
@@ -102,7 +102,7 @@ maintenance:
       - reason: upgrades to CeramicSpeed
     - - type: CeramicSpeed T47 BBright for Shimano
       - bikeId: b18037537
-      - distance: 884.77
+      - distance: 908.19
       - range:
           - end: null
             start: '2026-10-08'
@@ -117,7 +117,7 @@ maintenance:
       - reason: upgrades to BRAKCO Graphene
     - - type: BRAKCO Airpads Graphene Venting Disc Brake Pads
       - bikeId: b18037537
-      - distance: 2010.46
+      - distance: 2033.88
       - range:
           - end: null
             start: '2026-08-26'
@@ -189,11 +189,11 @@ maintenance:
       bikeId: b18037537
       chainring: carbonti
       cycles:
-        - distance: 258.29
+        - distance: 281.71
           end: null
           reasoning: waxed with cyclowax
           start: '2026-11-12'
-      distance: 258.29
+      distance: 281.71
       lubricant: null
       ospw: ceramicspeed
       range:
@@ -218,7 +218,7 @@ maintenance:
     - - type: CarbonTi 54-40T
       - bikeId: b18037537
       - id: carbonti
-      - distance: 2236.65
+      - distance: 2260.08
       - range:
           - end: null
             reason: null
@@ -234,7 +234,7 @@ maintenance:
       - reason: upgrades to Selle Italia SLR 3D Elite L3 145mm
     - - type: Selle Italia SLR 3D Elite L3 145mm
       - bikeId: b18037537
-      - distance: 824.68
+      - distance: 848.10
       - range:
           - end: null
             start: '2026-10-09'
@@ -289,7 +289,7 @@ maintenance:
                 start: '2026-10-05'
         - - type: Pirelli P Zero Race TLR RS 700x28c
           - bikeId: b18037537
-          - distance: 583.97
+          - distance: 607.39
           - range:
               - end: null
                 reason: punctures!!
@@ -305,7 +305,7 @@ maintenance:
           - reason: punctures
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 2402.75
+          - distance: 2426.17
           - range:
               - end: null
                 reason: null
@@ -344,7 +344,7 @@ maintenance:
                 start: '2026-09-07'
         - - type: Pirelli P Zero Race TLR RS 700x28c
           - bikeId: b18037537
-          - distance: 735.79
+          - distance: 759.22
           - range:
               - end: null
                 reason: null
@@ -360,7 +360,7 @@ maintenance:
                 start: '2026-07-16'
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 2147.51
+          - distance: 2170.93
           - range:
               - end: '2026-09-03'
                 reason: slow punctures
@@ -378,7 +378,7 @@ maintenance:
             start: '2026-05-16'
     - - type: HUNT 54_58 Aerodynamicist UD Carbon Spoke
       - bikeId: b18037537
-      - distance: 735.79
+      - distance: 759.22
       - range:
           - end: null
             start: '2026-10-05'

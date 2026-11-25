@@ -26,6 +26,7 @@ import {
   SPORTS,
   TRI_BEST_EFFORTS_KEY,
   VIEWS,
+  topEfforts,
 } from './best-efforts/model'
 export { TRI_BEST_EFFORTS_KEY } from './best-efforts/model'
 
@@ -202,13 +203,23 @@ export const buildBestEfforts = (
   }
 
   const renderList = (category: BestEffortCategory): void => {
-    listSlot?.replaceChildren(buildList(category, state))
+    listSlot?.replaceChildren(
+      state.view === 'top'
+        ? buildTop(category, bestEffortCategoryLabel(category, formatter), state.year)
+        : buildList(category, state),
+    )
   }
 
   const renderYearRegion = (category: BestEffortCategory): void => {
     if (!chartSlot || !listSlot) return
     dropChart()
-    chart = buildBestEffortsChart({ category, context, year: state.year, today: data.meta.today })
+    chart = buildBestEffortsChart({
+      category,
+      context,
+      year: state.year,
+      today: data.meta.today,
+      only: state.view === 'top' ? topEfforts(category.efforts, state.year) : undefined,
+    })
     chartSlot.replaceChildren(chart.element)
     renderList(category)
     mountChart()
@@ -249,13 +260,17 @@ export const buildBestEfforts = (
         ],
         state.year == null ? 'all' : String(state.year),
       ),
-      buildPicker(
-        'sort',
-        text('sort efforts'),
-        SORTS.map(option => ({ value: option.key, label: text(option.label) })),
-        state.sort,
-      ),
     )
+    // The top 10 holds rank order, so only the year applies to it.
+    if (state.view === 'analysis')
+      filters.append(
+        buildPicker(
+          'sort',
+          text('sort efforts'),
+          SORTS.map(option => ({ value: option.key, label: text(option.label) })),
+          state.sort,
+        ),
+      )
     return filters
   }
 
@@ -265,10 +280,6 @@ export const buildBestEfforts = (
     listSlot = null
     const label = bestEffortCategoryLabel(category, formatter)
     panel.setAttribute('aria-labelledby', `tri-be-tab-${state.view}`)
-    if (state.view === 'top') {
-      panel.replaceChildren(buildTop(category, label))
-      return
-    }
     chartSlot = el('div', 'tri-be-chart-slot')
     listSlot = el('div', 'tri-be-list-slot')
     panel.replaceChildren(buildHero(category, label), chartSlot, buildFilters(), listSlot)

@@ -22,6 +22,8 @@ export interface BestEffortsChartOptions {
   year: number | null
   /** Right edge of the x axis (YYYY-MM-DD), normally `data.meta.today`. The left edge is the first effort. */
   today: string
+  /** Draw only these efforts; the time axis still spans the whole category, the value axis fits them. */
+  only?: readonly BestEffortEntry[]
 }
 
 export interface BestEffortsChartView {
@@ -187,13 +189,16 @@ export const buildBestEffortsChart = ({
   context,
   year,
   today,
+  only,
 }: BestEffortsChartOptions): BestEffortsChartView => {
   const formatter = context.formatter
-  const efforts = category.efforts
+  const all = category.efforts
+  // Keep date order: the best-to-date staircase walks PRs left to right.
+  const efforts = only ? all.filter(entry => only.includes(entry)) : all
   const figure = el('figure', 'tri-be-chart', undefined, { 'data-category': category.key })
   if (year != null) figure.dataset.year = String(year)
-  const firstDay = efforts.length > 0 ? utcDay(efforts[0].date) : Number.NaN
-  if (!Number.isFinite(firstDay)) {
+  const firstDay = all.length > 0 ? utcDay(all[0].date) : Number.NaN
+  if (!Number.isFinite(firstDay) || efforts.length === 0) {
     figure.appendChild(el('div', 'tri-ana-empty', formatter.text('not enough data')))
     return { element: figure, mount: () => () => {} }
   }
@@ -201,7 +206,7 @@ export const buildBestEffortsChart = ({
   const todayDay = utcDay(today)
   const lastDay = Math.max(
     firstDay,
-    Number.isFinite(todayDay) ? todayDay : utcDay(efforts[efforts.length - 1].date),
+    Number.isFinite(todayDay) ? todayDay : utcDay(all[all.length - 1].date),
   )
   const span = lastDay - firstDay
   const x = (day: number): number =>
@@ -309,7 +314,7 @@ export const buildBestEffortsChart = ({
   }
 
   const categoryLabel = bestEffortCategoryLabel(category, formatter)
-  const rangeText = `${formatter.longDate(efforts[0].date)} – ${formatter.text('today')}`
+  const rangeText = `${formatter.longDate(all[0].date)} – ${formatter.text('today')}`
   const goldIndex = points.findIndex(point => point.entry.rank === 1)
   const initialIndex = goldIndex >= 0 ? goldIndex : points.length - 1
 

@@ -79,3 +79,15 @@ export const entryYear = (entry: BestEffortEntry): number => Number(entry.date.s
 
 export const byRank = (efforts: readonly BestEffortEntry[]): BestEffortEntry[] =>
   [...efforts].sort((a, b) => a.rank - b.rank)
+
+/** The ten best efforts, all-time or within one calendar year, in rank order. */
+export const topEfforts = (
+  efforts: readonly BestEffortEntry[],
+  year: number | null,
+): BestEffortEntry[] =>
+  year == null
+    ? byRank(efforts).slice(0, 10)
+    : efforts
+        .filter(entry => entryYear(entry) === year)
+        .sort((a, b) => a.yearRank - b.yearRank)
+        .slice(0, 10)

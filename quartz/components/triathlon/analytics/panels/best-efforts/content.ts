@@ -4,7 +4,7 @@ import { compareStravaIds } from '../../../../../util/strava-id'
 import { powerCurveActivityLinkAttributes } from '../../../../../util/triathlon-power-activity'
 import { el } from '../../../runtime/dom'
 import { bestEffortDisplay, buildBestEffortRank } from '.././best-efforts-format'
-import { BestEffortsSort, BestEffortsState, byRank, entryYear } from './model'
+import { BestEffortsSort, BestEffortsState, byRank, entryYear, topEfforts } from './model'
 
 export function createBestEffortsContent(formatter: TriathlonContext['formatter']) {
   const text = (key: string): string => formatter.text(key)
@@ -180,19 +180,25 @@ export function createBestEffortsContent(formatter: TriathlonContext['formatter'
     return list
   }
 
-  const buildTop = (category: BestEffortCategory, label: string): HTMLElement => {
-    const top = byRank(category.efforts).slice(0, 10)
+  // Same box as the analysis list, so switching views keeps every block in place.
+  const buildTop = (
+    category: BestEffortCategory,
+    label: string,
+    year: number | null,
+  ): HTMLElement => {
+    const top = topEfforts(category.efforts, year)
+    const title = [text('top 10'), ...(year == null ? [] : [String(year)]), label].join(' · ')
+    const list = el('div', 'tri-be-list')
     const box = el('div', 'tri-be-box tri-be-top')
     const scroller = el('div', 'tri-be-scroll')
-    const rows = el('ol', 'tri-be-rows', undefined, {
-      'aria-label': `${text('top 10')} · ${label}`,
-    })
+    const rows = el('ol', 'tri-be-rows', undefined, { 'aria-label': title })
     for (const entry of top) rows.appendChild(buildRow(category, entry))
-    scroller.append(band(`${text('top 10')} · ${label}`, top.length), rows)
+    scroller.append(band(title, top.length), rows)
     if (top.length === 0)
-      scroller.appendChild(el('div', 'tri-ana-empty', text('no efforts in the selected period')))
+      scroller.appendChild(el('div', 'tri-ana-empty', text('no efforts in the selected year')))
     box.appendChild(scroller)
-    return box
+    list.appendChild(box)
+    return list
   }
   return { buildHero, buildList, buildTop }
 }
