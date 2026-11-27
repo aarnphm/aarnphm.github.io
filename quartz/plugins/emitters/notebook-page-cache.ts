@@ -56,6 +56,7 @@ function isExtractedAsset(value: unknown): value is ExtractedAsset {
 const notebookCacheSourcePaths = [
   'quartz/plugins/transformers/code-search-blocks.ts',
   'quartz/plugins/transformers/code-search.ts',
+  'quartz/plugins/transformers/codeblock.ts',
   'quartz/util/notebook-preview.ts',
   'quartz/util/notebook/cell-html.ts',
   'quartz/util/notebook/code-language.ts',

@@ -192,7 +192,9 @@ export const Codeblock: QuartzTransformerPlugin = () => {
 
             node.data ??= {}
             node.data.hProperties ??= {}
-            node.data.hProperties['data-jsx-block-id'] = id
+            // The hast property name: rehype-raw rewrites a dashed key to this spelling,
+            // and it runs only for notes that contain raw HTML.
+            node.data.hProperties.dataJsxBlockId = id
           })
         },
       ]
@@ -241,7 +243,7 @@ export const Codeblock: QuartzTransformerPlugin = () => {
             )
             if (!codeNode) return
 
-            const rawId = codeNode.properties?.['data-jsx-block-id']
+            const rawId = codeNode.properties?.dataJsxBlockId
             const blockIdValue = Array.isArray(rawId) ? rawId[0] : rawId
             if (typeof blockIdValue !== 'string') return
 

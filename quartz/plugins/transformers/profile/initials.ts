@@ -1,6 +1,7 @@
 import type { Element, ElementContent, Root } from 'hast'
 import type { Code, Root as MdastRoot } from 'mdast'
 import { toHtml } from 'hast-util-to-html'
+import { toString } from 'hast-util-to-string'
 import { h } from 'hastscript'
 import { SKIP, visit } from 'unist-util-visit'
 import { type DropcapChoice, dropcapOf, dropcapSpecimen, initialNode } from '../../../util/dropcap'
@@ -25,7 +26,8 @@ export function separatorOf(value: unknown, seed: string) {
 }
 
 /** Wrap the lede and chapter openers in `span.mag-initial`; `::first-letter` cannot carry an
- * ornament. Chapters opening a testimonial band stay plain. The lede is the paragraph after a
+ * ornament. A chapter's initial goes on its first paragraph of text, past any quote or figure;
+ * chapters opening a testimonial band stay plain. The lede is the first such paragraph after a
  * callout (the dating page's tl;dr) or, on a page without one, its first paragraph before any
  * chapter head (an essay that opens straight into prose, its breaks marked by rules).
  */
@@ -40,17 +42,26 @@ export function initials(tree: Root, choice: DropcapChoice, seed: string) {
   if (opening) wrapInitial(opening, 'lede', choice, `${seed}:${n++}`)
   let seenHeading = false
   els.forEach((el, i) => {
-    // A float between head and text leaves that paragraph the opener.
-    const skip = classes(els[i + 1] ?? el).some(c => c.startsWith('float-')) ? 1 : 0
-    const next = els[i + 1 + skip]
-    const after = els[i + 2 + skip]
     const lede = !seenHeading && el.tagName === 'blockquote' && classes(el).includes('callout')
-    const opener =
-      el.tagName === 'h2' && !(after !== undefined && classes(after).includes('profile-pulls'))
-    if (el.tagName === 'h2') seenHeading = true
-    if (next?.tagName !== 'p' || !(lede || opener)) return
+    const opener = el.tagName === 'h2'
+    if (opener) seenHeading = true
+    if (!(lede || opener)) return
+    // The opener is the chapter's first paragraph of text; quotes, figures and floats above it
+    // do not take the initial.
+    let j = i + 1
+    while (j < els.length && els[j].tagName !== 'h2' && !isProse(els[j])) j++
+    const next = els[j]
+    if (next === undefined || next.tagName !== 'p') return
+    if (opener && classes(els[j + 1] ?? next).includes('profile-pulls')) return
     wrapInitial(next, lede ? 'lede' : 'section', choice, `${seed}:${n++}`)
   })
+}
+
+/** Running text: a list or table ends the search with no initial. An image alone in a paragraph
+ * is a figure. */
+function isProse(el: Element) {
+  if (['ul', 'ol', 'table', 'pre'].includes(el.tagName)) return true
+  return el.tagName === 'p' && toString(el).trim().length > 0
 }
 
 export function dropcapFences(tree: MdastRoot, pageSeed: string) {
