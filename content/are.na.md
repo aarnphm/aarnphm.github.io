@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-11-22 19:52:04 GMT-05:00
+modified: 2026-11-26 22:22:07 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -4124,6 +4124,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/TempletonAdly -- Adly Templeton
+  - [meta]:
+    - date: 11/26/2026
+    - tags: [machine learning, interpretability]
+    - later: true
 - https://en.wikipedia.org/wiki/Jay_Cooke -- Jay Cooke
   - [meta]:
     - date: 11/13/2026
@@ -14908,6 +14913,16 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/satwik1729/status/2115578963544146265 -- Satwik Bhattamishra on H-Nets and dynamic tokenisation
+  - [meta]:
+    - date: 11/26/2026
+    - tags: [hierarchical networks, byte-level modeling]
+    - later: true
+- https://x.com/mcbeukman/status/2038865007228952941 -- Michael Beukman on reversing PPO learning plateaus
+  - [meta]:
+    - date: 11/26/2026
+    - tags: [reinforcement learning, ppo]
+    - later: true
 - https://x.com/_albertgu/status/2115502110578290900 -- Albert Gu on byte-level language modeling with H-Nets
   - [meta]:
     - date: 11/22/2026
@@ -21513,6 +21528,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/praxiss/status/2115374037509501218 -- Praxis on Lyotard, embodiment and the survival of thought
+  - [meta]:
+    - date: 11/26/2026
+    - tags: [embodied cognition, lyotard]
+    - later: true
 - https://x.com/patriciamou_/status/2115270074638680507 -- Patricia Mou on chiastic time and synchronicity
   - [meta]:
     - date: 11/22/2026
@@ -23752,6 +23772,11 @@ title: are.na
 
 ## design
 
+- https://x.com/otherkindstudio -- Otherkind studio
+  - [meta]:
+    - date: 11/26/2026
+    - tags: [brand design, creative studios]
+    - later: true
 - https://x.com/xhfloz/status/2113657328549388355 -- XH on the design engineer in an intelligence era
   - [meta]:
     - date: 11/20/2026
@@ -24479,6 +24504,11 @@ title: are.na
 
 ## video
 
+- https://x.com/Astrovix1/status/2115133297940697396 -- AstroVix shares a Morse code visualization
+  - [meta]:
+    - date: 11/26/2026
+    - tags: [morse code, visualization]
+    - later: true
 - https://x.com/dwarkesh_sp/status/2116578412487938311 -- Robert Caro on loneliness, shared by Dwarkesh Patel
   - [meta]:
     - date: 11/22/2026
@@ -27917,6 +27947,11 @@ title: are.na
 
 ## interfaces
 
+- https://x.com/danbillson/status/2115805864653369741 -- Dan Billson experiments with low-frame-rate UI animation
+  - [meta]:
+    - date: 11/26/2026
+    - tags: [motion design, frame rate]
+    - later: true
 - https://x.com/YiningCao3/status/2115502094019186783 -- Rima Cao revisits Designing the Star User Interface
   - [meta]:
     - date: 11/22/2026
@@ -28065,6 +28100,11 @@ title: are.na
 
 ## typography
 
+- https://x.com/shuding/status/2116196639765569894 -- Shu shares Geist Serif glyph variants
+  - [meta]:
+    - date: 11/26/2026
+    - tags: [geist serif, variable fonts]
+    - later: true
 - https://michaeljmcmaster.com/selectmono.html -- Select Mono Italic
   - [meta]:
     - date: 10/22/2026
