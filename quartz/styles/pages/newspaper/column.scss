@@ -115,10 +115,12 @@
     font-family: var(--mag-text);
     font-size: 20px;
     line-height: 1.5;
-    // Keep initials in px: they are measured against Source Serif 4's 13.4px cap on a 30px line.
+    // Keep initials in px: they are measured against Source Serif 4 on a 30px line. The lead-in
+    // after an initial is lowercase (the subset has no smcp), so the initial tops out at the
+    // x-height (479/1000, 9.6px), 12.4px below the line top, not at the 13.4px cap.
     --mag-line: 30px;
-    --mag-cap: 13.4px;
-    --mag-cap-top: 8.6px;
+    --mag-cap: 9.6px;
+    --mag-cap-top: 12.4px;
     font-variant-numeric: oldstyle-nums;
 
     p,
@@ -161,8 +163,8 @@
     }
 
     // One centred column at the measure. Zero specificity, so any block that sets its own width
-    // (the opening photos, the testimonial band, a float) still wins.
-    & > :where(:not(.profile-hero, .profile-pulls, .profile-note, section.collapsible-header)) {
+    // (the opening photos, a float) still wins.
+    & > :where(:not(.profile-hero, .profile-note, section.collapsible-header)) {
       max-width: var(--mag-measure);
       margin-inline: auto;
     }
@@ -176,13 +178,6 @@
       & > :first-child {
         margin-top: 0;
       }
-    }
-
-    // The testimonial band breaks out of the column, centred on it.
-    .collapsible-header-content > .profile-pulls {
-      --band: min(100cqi, 60rem);
-      width: var(--band);
-      margin-inline: calc((100% - var(--band)) / 2);
     }
 
     // Body paragraphs run on with an indent instead of a gap, as set in print: one signal, never
@@ -204,7 +199,9 @@
       font-weight: 600;
     }
 
-    p + p {
+    // A margin note is an aside placed after its paragraph; it leaves the run, so the next
+    // paragraph still continues it. :where keeps the old p + p weight, so the resets below still win.
+    :where(p, p + .profile-note, p + .profile-note + .profile-note) + p {
       text-indent: 1.4em;
     }
 
@@ -603,8 +600,9 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
       gap: 0 2rem;
-      margin: 0.5rem 0 2.5rem;
-      border-block: 4px double var(--mag-rule);
+      max-width: var(--mag-measure);
+      margin: 0.5rem auto 2.5rem;
+      border-block: 1px solid var(--mag-rule);
 
       blockquote.quotes {
         margin: 0;
