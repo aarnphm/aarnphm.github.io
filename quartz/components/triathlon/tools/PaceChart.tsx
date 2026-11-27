@@ -132,7 +132,7 @@ const PaceTable = ({ section }: { section: PaceSection }) => (
           ))}
           <th scope="col">
             <button class="tri-pace-unit" type="button">
-              mph
+              <span data-site-cursor-bracket>mph</span>
             </button>
           </th>
           {section.distances.map(distance => (
@@ -198,7 +198,7 @@ export const PacePanel = ({ page }: { page?: boolean }) => (
                 <span>{unit}</span>
               ))}
               <button class="tri-pace-unit" type="button">
-                mph
+                <span data-site-cursor-bracket>mph</span>
               </button>
             </div>
             {section.rows.map(row => (

@@ -94,6 +94,11 @@
     outline: 2px solid var(--dark);
     outline-offset: 2px;
   }
+
+  // The cursor brackets this label; it must not stretch to the button's hit height.
+  > span {
+    align-self: flex-start;
+  }
 }
 
 .tri-hp .tri-hp-title {

@@ -379,7 +379,10 @@ test('calculator page tabs own race, gear ratio, and daily tire pressure calcula
 
 test('server-rendered unit surfaces start in imperial', () => {
   const pace = renderToString(<PacePanel page />)
-  assert.match(pace, /<button class="tri-pace-unit" type="button">mph<\/button>/)
+  assert.match(
+    pace,
+    /<button class="tri-pace-unit" type="button"><span data-site-cursor-bracket[^>]*>mph<\/span><\/button>/,
+  )
   assert.match(pace, /data-kph="16.1" data-mph="10.0">10.0<\/span>/)
 
   const tree = renderToString(

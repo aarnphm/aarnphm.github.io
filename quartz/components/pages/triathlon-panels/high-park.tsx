@@ -395,7 +395,7 @@ export const HighParkPanel = ({
       <div class="tri-hp-head">
         <h1 class="tri-hp-title">High Park</h1>
         <button class="tri-hp-unit" type="button" aria-label="switch mph and km/h">
-          mph
+          <span data-site-cursor-bracket>mph</span>
         </button>
       </div>
       {bike.activities.length > 0 ? (

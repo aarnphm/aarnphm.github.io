@@ -48,11 +48,12 @@ export const setupPaceUnit = (
   context: TriathlonContext,
 ): (() => void) | null => {
   const buttons = root.querySelectorAll<HTMLButtonElement>('.tri-pace-unit')
+  const labels = root.querySelectorAll<HTMLElement>('.tri-pace-unit > span')
   const cells = root.querySelectorAll<HTMLElement>('.tri-pace [data-kph]')
   if (buttons.length === 0 || cells.length === 0) return null
   const sync = () => {
     const mph = context.presentation.distance === 'imperial'
-    for (const b of buttons) b.textContent = mph ? 'mph' : 'km/h'
+    for (const label of labels) label.textContent = mph ? 'mph' : 'km/h'
     for (const c of cells) c.textContent = (mph ? c.dataset.mph : c.dataset.kph) ?? ''
   }
   const onClick = () => toggleTriUnit(context.preferences)

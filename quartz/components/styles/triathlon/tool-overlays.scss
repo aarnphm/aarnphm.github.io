@@ -84,6 +84,11 @@
   cursor: pointer;
 }
 
+// The cursor brackets this label, so its box follows the type.
+.tri-pace-unit > span {
+  line-height: normal;
+}
+
 .tri-pace-unit:hover {
   color: var(--dark);
   border-bottom-color: currentColor;

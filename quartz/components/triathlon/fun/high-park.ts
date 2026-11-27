@@ -215,7 +215,8 @@ export const setupHighParkHover = (
   const unitButton = panel.querySelector<HTMLButtonElement>('.tri-hp-unit')
   const syncUnits = () => {
     const imperial = unitControl.imperial()
-    if (unitButton) unitButton.textContent = imperial ? 'mph' : 'km/h'
+    const unitLabel = unitButton?.querySelector('span')
+    if (unitLabel) unitLabel.textContent = imperial ? 'mph' : 'km/h'
     for (const node of panel.querySelectorAll<HTMLElement>('.tri-hp-u'))
       node.textContent = (imperial ? node.dataset.imperial : node.dataset.metric) ?? ''
     const bar = panel.querySelector<HTMLElement>('.tri-hp-scale-bar')

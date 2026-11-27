@@ -411,6 +411,8 @@ document.addEventListener('nav', () => {
   document.addEventListener('pointerleave', hide, { signal })
   window.addEventListener('blur', hide, { signal })
   window.addEventListener('resize', invalidateGeometry, { signal })
+  // A unit switch changes label widths under a still pointer.
+  window.addEventListener('tri:unit', invalidateGeometry, { signal })
   window.addEventListener('scroll', onScroll, { capture: true, passive: true, signal })
   window.addEventListener('scrollend', invalidateGeometry, { capture: true, passive: true, signal })
   window.addCleanup(() => {
