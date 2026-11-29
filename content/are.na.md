@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-11-26 22:22:07 GMT-05:00
+modified: 2026-11-28 08:58:09 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -873,6 +873,21 @@ title: are.na
 - [meta]:
   - view: list
 
+- https://x.com/jess_ann_pin/status/2117365529170362595 -- Jessica Pin shares Nikki Glaser on foreplay
+  - [meta]:
+    - date: 11/28/2026
+    - tags: [relationships, sexuality]
+    - later: true
+- https://x.com/noampomsky/status/2116208306054365521 -- Ava on Human Design and a claimed 2027 RSI prediction
+  - [meta]:
+    - date: 11/27/2026
+    - tags: [human design, ai predictions]
+    - later: true
+- https://x.com/noampomsky/status/2117100161730310183 -- Ava on consistency and boundaries in relationships
+  - [meta]:
+    - date: 11/27/2026
+    - tags: [relationships, boundaries]
+    - later: true
 - https://x.com/LydNot/status/2113761517589975149 -- Lydia Nottingham pairs a quasi-Riemann paper screenshot with an AI prediction
   - [meta]:
     - date: 11/19/2026
@@ -10944,6 +10959,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/divya_venn/status/2117452841094983962 -- How to find love as an ugly man
+  - [meta]:
+    - date: 11/28/2026
+    - tags: [relationships, exploration and commitment]
+    - later: true
 - https://www.notion.com/a-new-shape-for-work -- A new shape for work
   - [meta]:
     - date: 11/20/2026
@@ -14913,6 +14933,16 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/NeelNanda5/status/2117375052618539485 -- Neel Nanda on weight-space programming and interpretability
+  - [meta]:
+    - date: 11/28/2026
+    - tags: [mechanistic interpretability, weight editing]
+    - later: true
+- https://x.com/AnthropicAI/status/2117710942826123294 -- Anthropic introduces FlashProve for provable model inference
+  - [meta]:
+    - date: 11/28/2026
+    - tags: [verifiable inference, cryptography]
+    - later: true
 - https://x.com/satwik1729/status/2115578963544146265 -- Satwik Bhattamishra on H-Nets and dynamic tokenisation
   - [meta]:
     - date: 11/26/2026
@@ -23772,6 +23802,11 @@ title: are.na
 
 ## design
 
+- https://x.com/azlenelza/status/2117497177576718582 -- Azlen experiments with procedural rug patterns
+  - [meta]:
+    - date: 11/28/2026
+    - tags: [procedural design, patterns]
+    - later: true
 - https://x.com/otherkindstudio -- Otherkind studio
   - [meta]:
     - date: 11/26/2026
@@ -24504,6 +24539,11 @@ title: are.na
 
 ## video
 
+- https://x.com/noampomsky/status/2117342085892444359 -- Ava shares Nullzine's illustrated Jung video
+  - [meta]:
+    - date: 11/28/2026
+    - tags: [carl jung, visual storytelling]
+    - later: true
 - https://x.com/Astrovix1/status/2115133297940697396 -- AstroVix shares a Morse code visualization
   - [meta]:
     - date: 11/26/2026
@@ -25314,6 +25354,16 @@ title: are.na
 
 ## tools
 
+- https://x.com/driceroland/status/2116116058549481657 -- Drice shares Blueprint tools for designers
+  - [meta]:
+    - date: 11/27/2026
+    - tags: [design tools, generative design]
+    - later: true
+- https://x.com/foodofthegods3/status/2116423919137632431 -- Alembic ornaments released as an open-source library
+  - [meta]:
+    - date: 11/27/2026
+    - tags: [ornaments, generative design]
+    - later: true
 - https://x.com/Aella_Girl/status/2115230827630182874 -- Aella introduces a monogamy and polyamory recommender
   - [meta]:
     - date: 11/22/2026
@@ -27947,6 +27997,16 @@ title: are.na
 
 ## interfaces
 
+- https://x.com/Mappletons/status/2114779610596675824 -- Maggie Appleton on interface grammars for design agents
+  - [meta]:
+    - date: 11/27/2026
+    - tags: [interface grammar, ai design tools]
+    - later: true
+- https://x.com/joodalooped/status/2116303473948201053 -- Judah critiques interface grammar abstractions
+  - [meta]:
+    - date: 11/27/2026
+    - tags: [interface grammar, design criticism]
+    - later: true
 - https://x.com/danbillson/status/2115805864653369741 -- Dan Billson experiments with low-frame-rate UI animation
   - [meta]:
     - date: 11/26/2026
@@ -28100,6 +28160,16 @@ title: are.na
 
 ## typography
 
+- https://x.com/azlenelza/status/2116338540560953479 -- Azlen introduces Initialis procedural initials
+  - [meta]:
+    - date: 11/27/2026
+    - tags: [drop caps, generative typography]
+    - later: true
+- https://x.com/resistancemoney/status/1676049116567334918 -- Andrew M. Bailey on ornamented philosophy journal typography
+  - [meta]:
+    - date: 11/27/2026
+    - tags: [drop caps, journal typography]
+    - later: true
 - https://x.com/shuding/status/2116196639765569894 -- Shu shares Geist Serif glyph variants
   - [meta]:
     - date: 11/26/2026
