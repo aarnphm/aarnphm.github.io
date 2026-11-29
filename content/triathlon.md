@@ -88,7 +88,7 @@ maintenance:
     - - type: CeramicSpeed OSPW RS 5 Spoke
       - bikeId: b18037537
       - id: ceramicspeed
-      - distance: 2674.49
+      - distance: 2734.18
       - range:
           - end: null
             start: '2026-08-10'
@@ -102,7 +102,7 @@ maintenance:
       - reason: upgrades to CeramicSpeed
     - - type: CeramicSpeed T47 BBright for Shimano
       - bikeId: b18037537
-      - distance: 908.19
+      - distance: 967.88
       - range:
           - end: null
             start: '2026-10-08'
@@ -168,7 +168,7 @@ maintenance:
       bikeId: b18037537
       chainring: carbonti
       cycles:
-        - distance: 0.00
+        - distance: 0
           end: null
           reasoning: waxed with cyclowax
           start: '2026-11-12'
@@ -189,11 +189,11 @@ maintenance:
       bikeId: b18037537
       chainring: carbonti
       cycles:
-        - distance: 281.71
+        - distance: 341.41
           end: null
           reasoning: waxed with cyclowax
           start: '2026-11-12'
-      distance: 281.71
+      distance: 341.41
       lubricant: null
       ospw: ceramicspeed
       range:
@@ -218,7 +218,7 @@ maintenance:
     - - type: CarbonTi 54-40T
       - bikeId: b18037537
       - id: carbonti
-      - distance: 2260.08
+      - distance: 2319.77
       - range:
           - end: null
             reason: null
@@ -234,7 +234,7 @@ maintenance:
       - reason: upgrades to Selle Italia SLR 3D Elite L3 145mm
     - - type: Selle Italia SLR 3D Elite L3 145mm
       - bikeId: b18037537
-      - distance: 848.10
+      - distance: 907.79
       - range:
           - end: null
             start: '2026-10-09'
@@ -320,7 +320,7 @@ maintenance:
           - reason: training to race tires
         - - type: Pirelli P Zero Race SL-R 700x28c
           - bikeId: b18037537
-          - distance: 1131.00
+          - distance: 1131
           - range:
               - end: '2026-08-10'
                 reason: punctures and big ruptures, but fixed
@@ -352,7 +352,7 @@ maintenance:
       tube:
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 875.40
+          - distance: 875.4
           - range:
               - end: '2026-08-17'
                 reason: big punctures, but will be the backup now.
@@ -383,7 +383,7 @@ maintenance:
           - end: null
             start: '2026-10-05'
       - reason: null
-modified: 2026-11-21 20:40:09 GMT-05:00
+modified: 2026-11-28 20:51:36 GMT-05:00
 race: Lanzarote
 seealso:
   - '[[thoughts/pdfs/supertri.pdf|SuperTri fuel plan]]'
@@ -2058,6 +2058,38 @@ strava: 21077075443
 garmin: 25157252253
 ```
 
+```tracking
+title: Lively Free Flow
+date: 2026-11-27
+time: 17:30
+duration: 75 mins
+activity: sauna
+temperature: 176F
+humidity: 11%
+cooldown: cold plunge
+lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
+location: Othership Adelaide
+htl: 7.7
+strava: 21148985057
+garmin: 25220801818
+```
+
+```tracking
+title: Lively Free Flow
+date: 2026-11-28
+time: 13:30
+duration: 90 mins
+activity: sauna
+temperature: 194F
+humidity: 11%
+cooldown: cold plunge
+lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
+location: Othership Adelaide
+htl: 7.7
+strava: 21157964808
+garmin: 25228982221
+```
+
 <!-- training plan start
 meta: IRONMAN Lanzarote
 date: 2026-09-01
@@ -2079,7 +2111,7 @@ note for self:
 - inconvience and consistent and also let James know
 - fungible
 
-### goals
+## goals
 
 > [!NOTE]
 >
@@ -2112,6 +2144,120 @@ Options:
 
 - Lanzarote (Routes and ask James about this)
 - KIS training camp, Utah
+
+<!-- training plan end -->
+
+<!-- training plan start
+meta: running block
+date: 2026-11-27
+distance: marathon
+target: sub-3
+author: claude-opus-5-5
+-->
+
+## running block
+
+The sessions in question (3 min hard with 30 s walk, 6 min hard with 2 min walk or jog) belong to one family: sub-threshold intervals with short rest. They have two different uses. In training, the short rest buys more minutes near threshold for the same fatigue. In a race, a walk break makes the running segments faster.
+
+### the sessions
+
+- Norwegian singles, as Sirpoc wrote it: three sub-threshold sessions a week, everything else easy, nothing above threshold.[^sirpoc] Week one is 3x10 min with 1 min rest, 8x3 min with 45 s rest and 12x90 s with 30 s rest. The pace for each is the race pace you could hold for 60, 45 and 30 minutes. Each set adds one rep a week for two weeks, drops one rep in week three and peaks in week four. Easy runs stay under 70% of HRmax.
+- Daniels Cruise intervals: repeats at T pace with about 1 min rest per 5 min of work.[^daniels] 6 min hard / 2 min jog is the same session at 3:1, so it is easier per rep and can go a little faster or a little longer.
+- Why short rest works: HR and lactate barely fall in 30-60 s, so the session is a tempo run broken into pieces. 3x10 min puts 30 min near threshold, and the rests keep form and pace from drifting the way they do late in a 30 min continuous tempo. The work:rest ratio is the dial. A bigger ratio makes the session more like a race. A smaller ratio allows more volume.
+- Evidence: in 85 world-class runners followed over 7 years, easy-run volume ($r \ge 0.68$), tempo runs ($r \ge 0.50$) and short intervals ($r \ge 0.53$) predicted performance. Long intervals did not ($r = 0.22$).[^casado] Easy volume is the main lever and sub-threshold work is second.
+
+### the walk in the race
+
+A randomized trial of 42 non-elite marathoners found no significant difference between run/walk (4:14:25) and running only (4:07:40). The run/walk group reported less muscle pain and fatigue, and cardiac stress markers rose the same in both groups.[^hottenrott] Those were 4-hour runners. Galloway's ratio charts stop at about 4:58/km for a 4:1 ratio.[^galloway]
+
+A walk break has to be paid back by faster running. For average speed $\bar v$, run time $t_r$, break time $t_w$ and break speed $v_w$:
+
+$$
+v_{run} = \frac{\bar v\,(t_r + t_w) - v_w\,t_w}{t_r}
+$$
+
+At sub-3 ($\bar v = 3.91$ m/s, 4:16/km), with walking at 1.6 m/s:
+
+| pattern                     | run segments | vs even 4:16/km |
+| --------------------------- | -----------: | --------------: |
+| 3:00 run / 0:30 walk        |      3:53/km |     9.8% faster |
+| 6:00 run / 2:00 walk        |      3:34/km |    19.7% faster |
+| 6:00 run / 2:00 jog 6:00/km |      3:53/km |     9.6% faster |
+
+3:53/km is sub-3 10K pace (VDOT 53.5 puts 10K at 3:54/km). Use walk breaks in training reps and for a few seconds at aid stations. Do not use them as a sub-3 race plan. The IRONMAN marathon is the opposite case: at 5:10-6:00/km off the bike, walking each aid station is cheap and keeps the legs working.
+
+### where I am on 2026-11-27
+
+| anchor                      | source                                  | value                                           |
+| --------------------------- | --------------------------------------- | ----------------------------------------------- |
+| continuous sub-threshold    | 11-05 Threshold Drop, 20 min and 15 min | 4:44/km at HR 160 avg (168 max); 4:43/km at 165 |
+| 11-26 3 min reps, 60 s walk | laps                                    | 3:47-4:10/km, HR 163-170 avg, 177-181 max       |
+| 11-26 6 min reps, 90 s walk | laps                                    | 3:56-4:20/km, HR 164-171 avg, 183 max           |
+| pace model                  | analytics predictor                     | 10K 47:45, marathon 3:39:38 (VDOT 42.2)         |
+| run volume                  | Strava, weeks of 10-26 to 11-22         | 34-48 km/week over 3-5 runs                     |
+
+- The 11-26 session was a VO2 session, run under a sub-threshold name. The reps were about 15% faster than sub-threshold pace and the last 6 min rep reached 183 bpm, which is above the lab HRmax of 182. This is the failure mode Sirpoc warns about.
+- Sub-3 needs VDOT 53.5: 10K 38:59, half 1:26:16, marathon 4:16/km. Current fitness is VDOT 42-44. The gap is 18% off the 10K time (47:45 to 38:59).
+- The engine is larger than the result. The lab measured 4.25 L/min absolute VO2max at 88.9 kg. If the absolute value held, it is 59.9 ml/kg/min at 71 kg. VDOT 42 uses about 70% of that rating. The rest of the gap is running economy and the fraction of VO2max held at threshold, and volume plus sub-threshold work train both. Some absolute VO2 probably went with the lean mass, so a new lab test should replace this estimate.
+
+### paces for the block
+
+| session                               | anchor            | pace                | HR                      |
+| ------------------------------------- | ----------------- | ------------------- | ----------------------- |
+| 3x10 min, 60 s rest                   | 60 min race pace  | 4:48-4:55/km        | avg under 162, peak 166 |
+| 8x3 min, 45 s rest (or 5x6 min, 60 s) | 45 min race pace  | 4:42-4:48/km        | peak 168                |
+| 12x90 s, 30 s rest                    | 30 min race pace  | 4:35-4:40/km        | peak 170                |
+| easy and long                         | lab fat-burn lane | slower than 6:00/km | 121-135, cap 142        |
+
+- Set the rep by pace. Use HR only as a stop rule: if the last rep passes its peak, the session ends there and the next session starts 5 s/km slower. The caps sit under the lab hard lane (170) and the Garmin LTHR (175).
+- Rest is standing or walking. Do not jog the rest to make the session feel bigger.
+- Re-test every four weeks with 20 min continuous at 60 min effort, in the 11-05 format on the waterworks loop. If pace improves by 5 s/km or more at the same HR, move every band by the same amount.
+
+### fitting it into Lanzarote
+
+The run lane through 2027-05-15 belongs to James. These sessions replace his run quality and are not added to it. Tell James before the first week.
+
+- Two sub-threshold sessions a week, not three. Sirpoc's three sessions assume no bike load. The third quality day here is the bike.
+- Keep sub-threshold minutes at 20-25% of weekly run minutes. At 45 km/week (about 4.5 h) that is 55-65 min, which is 3x10 min plus 8x3 min.
+- Keep 24 h between a sub-threshold run and bike VO2 or over-under work. A sub-threshold run the day after an easy ride is fine.
+- Grow easy volume before rep count. Volume had the strongest link to performance in the Casado data, and 34-48 km/week is the binding constraint.
+
+| week | Tuesday         | Thursday        | long run    |
+| ---- | --------------- | --------------- | ----------- |
+| 1    | 3x10 min / 60 s | 8x3 min / 45 s  | 80 min easy |
+| 2    | 3x11 min / 60 s | 9x3 min / 45 s  | 85 min easy |
+| 3    | 3x9 min / 60 s  | 7x3 min / 45 s  | 75 min easy |
+| 4    | 3x12 min / 60 s | 10x3 min / 45 s | 90 min easy |
+
+### after Lanzarote: toward marathon pace
+
+The 2027 Toronto Waterfront block runs from late May to October. Over this block the work:rest dial moves toward a continuous effort:
+
+1. Sub-threshold sets with walk rest, as above.
+2. Marathon-pace reps with float rest: 6x6 min at goal marathon pace with 2 min jogged at goal pace plus 20%. This is the 6/2 session at its proper use.
+3. Longer reps with shorter floats: 3x15 min at goal pace with 3 min floats.
+4. Continuous: long runs of 28-32 km with 2-3x5 km at goal pace.
+
+Pick the goal pace by the 60 min pace from the four-week re-test, not by hope:
+
+| 60 min pace by 2027-06 | VDOT | marathon |
+| ---------------------: | ---: | -------: |
+|                4:41/km |   44 |  3:32:12 |
+|                4:26/km |   47 |  3:20:50 |
+|                4:13/km |   50 |  3:10:40 |
+|                4:00/km | 53.5 |  3:00:05 |
+
+Sub-3 in October 2027 needs about 11 VDOT points in 11 months, alongside an IRONMAN build. That is a lot, but a body 18 kg lighter with a measured 4.25 L/min engine is the case where large gains still happen. The re-test table decides the target. The plan does not.
+
+[^sirpoc]: Sirpoc84's "Norwegian Singles Method", summarized by Outside, "The Norwegian method for everyone", 2025. https://run.outsideonline.com/training/norwegian-method-for-everyone Primary sources: the LetsRun thread https://www.letsrun.com/forum/flat_read.php?thread=12130781 and the method write-up https://sites.google.com/view/sub-threshold/home
+
+[^daniels]: Daniels, _Daniels' Running Formula_, 3rd ed., 2014, cruise intervals at T pace. Training definitions: https://vdoto2.com/LearnMore/TrainingDefinitions VDOT values on this page use the Daniels and Gilbert oxygen-cost and time-to-exhaustion equations.
+
+[^casado]: Casado, Hanley, Santos-Concejero and Ruiz-Pérez, "World-class long-distance running performances are best predicted by volume of easy runs and deliberate practice of short-interval and tempo runs", _J Strength Cond Res_ 35(9), 2021. https://pubmed.ncbi.nlm.nih.gov/31045681/
+
+[^hottenrott]: Hottenrott et al., "Does a run/walk strategy decrease cardiac stress during a marathon in non-elite runners?", _J Sci Med Sport_ 19(1), 2016. https://pubmed.ncbi.nlm.nih.gov/25467199/
+
+[^galloway]: Galloway, run-walk-run ratios by pace. https://www.jeffgalloway.com/training/marathon-training/
 
 <!-- training plan end -->
 
