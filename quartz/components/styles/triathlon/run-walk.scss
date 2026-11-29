@@ -1,0 +1,301 @@
+// The run / rest solver at the foot of the fun page. Markup in pages/triathlon-panels/run-walk.tsx,
+// solving in triathlon/fun/run-walk.ts. The dial is one cycle: coral runs, sage rests.
+
+.tri-rw {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--ledger-line);
+
+  h2 {
+    font-size: 1.3rem;
+  }
+}
+
+.tri-rw-head {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.tri-rw-eq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-size: var(--text-meta);
+
+  code {
+    padding: 0;
+    background: none;
+    color: var(--dark);
+    font-family: var(--codeFont);
+    white-space: nowrap;
+  }
+}
+
+.tri-rw-grid {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.tri-rw-dial {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+
+  svg {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  circle {
+    fill: none;
+    stroke-width: 12;
+  }
+
+  figcaption {
+    grid-area: 1 / 1;
+    place-self: center;
+    display: grid;
+    justify-items: center;
+    gap: 0.1rem;
+  }
+}
+
+.tri-rw-rest {
+  stroke: var(--tri-bike);
+}
+
+// Starts at twelve o'clock and runs clockwise.
+.tri-rw-run {
+  stroke: var(--tri-run);
+  transform: rotate(-90deg);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: stroke-dasharray 150ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.tri-rw-cycle {
+  color: var(--dark);
+  font: var(--text-meta) var(--codeFont);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tri-rw-per,
+.tri-rw-key {
+  font: var(--text-meta) var(--codeFont);
+}
+
+.tri-rw-key {
+  display: flex;
+  gap: 1rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  span::before {
+    content: '';
+    width: 0.55rem;
+    height: 0.55rem;
+    background: var(--tri-run);
+  }
+
+  .is-rest::before {
+    background: var(--tri-bike);
+  }
+}
+
+.tri-rw-controls {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+// Joined buttons that wrap: each draws its own frame and overlaps its neighbour's by 1px.
+.tri-rw-row,
+.tri-rw-inst {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 1px 0 0 1px;
+
+  button {
+    min-height: 1.5rem;
+    margin: -1px 0 0 -1px;
+    padding: 0 0.5rem;
+    border: 1px solid var(--darkgray);
+    border-radius: var(--radius-none);
+    background: var(--light);
+    color: var(--darkgray);
+    font: var(--text-meta) var(--codeFont);
+    text-transform: lowercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out;
+
+    &[aria-pressed='true'] {
+      position: relative;
+      background: var(--ledger-selected);
+      color: var(--dark);
+    }
+
+    &:focus-visible {
+      position: relative;
+      z-index: 1;
+      outline: 2px solid var(--dark);
+      outline-offset: -2px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--ledger-surface);
+        color: var(--dark);
+      }
+
+      &[aria-pressed='true']:hover {
+        background: var(--ledger-selected);
+      }
+    }
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
+  }
+}
+
+.tri-rw-solve {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+
+  > span {
+    font: var(--text-meta) var(--codeFont);
+  }
+}
+
+.tri-rw-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, max-content));
+  gap: 0.75rem 1.5rem;
+}
+
+.tri-rw-field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font: var(--text-meta) var(--codeFont);
+
+  input {
+    box-sizing: border-box;
+    // The widest value of each kind: 10:00:00, 26.22, 16:46.
+    width: calc(8ch + 1rem + 2px);
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--darkgray);
+    border-radius: var(--radius-none);
+    background: var(--light);
+    color: var(--dark);
+    font: var(--text-meta) var(--codeFont);
+    font-variant-numeric: tabular-nums;
+
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: 2px;
+    }
+
+    &[data-solved] {
+      border-style: dashed;
+      background: var(--ledger-selected);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--tri-zone-heart-rate, var(--dark));
+      border-width: 2px;
+    }
+
+    @media (pointer: coarse) {
+      height: 44px;
+      font-size: 16px;
+    }
+  }
+
+  &[data-kind='distance'] input,
+  &[data-kind='pace'] input {
+    width: calc(6ch + 1rem + 2px);
+  }
+}
+
+.tri-rw-out {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2rem;
+  margin: 0;
+  font: var(--text-meta) var(--codeFont);
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--ledger-line);
+  }
+
+  dt {
+    min-width: 0;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--dark);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.tri-rw-status {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--dark);
+  font: var(--text-meta) var(--codeFont);
+}
+
+@media (max-width: 720px) {
+  .tri-rw {
+    padding: 1rem;
+  }
+
+  .tri-rw-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .tri-rw-dial {
+    width: 10rem;
+    justify-self: center;
+  }
+
+  .tri-rw-fields {
+    grid-template-columns: repeat(2, minmax(0, max-content));
+  }
+
+  .tri-rw-out {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

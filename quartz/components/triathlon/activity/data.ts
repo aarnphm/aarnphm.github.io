@@ -6,10 +6,10 @@ import {
   STRAVA_DETAIL_INDEX_KIND,
   type StravaDetailIndex,
   type StravaDetailPayload,
-  type StravaDetailShard,
 } from '../../../util/strava-detail'
 import { isTriathlonDailyAnalytics } from '../../../util/triathlon-day-analytics'
 import { isRecord } from '../../../util/type-guards'
+import { createNavigationResource } from '../runtime/data'
 import { isActivityDetail } from './data/detail'
 export { isActivityDetail } from './data/detail'
 
@@ -23,31 +23,34 @@ const isDetailIndex = (value: unknown): value is StravaDetailIndex =>
   isRecord(value.health) &&
   (value.dailyAnalytics === undefined || isTriathlonDailyAnalytics(value.dailyAnalytics))
 
-const isDetailShard = (value: unknown): value is StravaDetailShard =>
-  isRecord(value) &&
-  isRecord(value.details) &&
-  Object.entries(value.details).every(
-    ([id, detail]) => /^\d+$/.test(id) && isActivityDetail(detail) && String(detail.id) === id,
-  )
+const readIndex = async (response: Response) => {
+  const index: unknown = await response.json()
+  if (!isDetailIndex(index)) throw new Error('invalid Strava detail index')
+  return { baseUrl: response.url, index }
+}
 
-export async function readDetailPayload(
-  response: Response,
-  signal: AbortSignal,
+const readShard = async (response: Response): Promise<Record<string, unknown>> => {
+  const shard: unknown = await response.json()
+  if (!isRecord(shard) || !isRecord(shard.details))
+    throw new Error(`${response.url} is not a valid Strava detail shard`)
+  return shard.details
+}
+
+async function loadDetails(
+  { baseUrl, index: value }: Awaited<ReturnType<typeof readIndex>>,
+  loadShard: (url: string) => Promise<Record<string, unknown>>,
+  date?: string,
 ): Promise<DetailPayload> {
-  const value: unknown = await response.json()
-  if (!isDetailIndex(value)) throw new Error('invalid Strava detail index')
-  const shardDetails = await Promise.all(
-    value.shards.map(async path => {
-      const shardResponse = await fetch(new URL(path, response.url), { signal })
-      if (!shardResponse.ok) throw new Error(`${path} returned ${shardResponse.status}`)
-      const shard: unknown = await shardResponse.json()
-      if (!isDetailShard(shard)) throw new Error(`${path} is not a valid Strava detail shard`)
-      return shard.details
-    }),
-  )
+  const paths = date === undefined
+    ? value.shards
+    : value.shards.filter(path => path.startsWith(`strava-detail/${date.slice(0, 7)}`))
+  const shards = await Promise.all(paths.map(path => loadShard(new URL(path, baseUrl).href)))
   const details: Record<string, StravaActivityDetail> = {}
-  for (const shard of shardDetails)
+  for (const shard of shards)
     for (const [id, detail] of Object.entries(shard)) {
+      if (date !== undefined && (!isRecord(detail) || detail.date !== date)) continue
+      if (!/^\d+$/.test(id) || !isActivityDetail(detail) || detail.id !== id)
+        throw new Error(`invalid Strava detail ${id}`)
       if (details[id]) throw new Error(`duplicate Strava detail ${id}`)
       details[id] = detail
     }
@@ -69,6 +72,31 @@ export async function readDetailPayload(
     vt1Hr: value.vt1Hr,
     matchedRuns: value.matchedRuns,
     matchedRides: value.matchedRides,
+  }
+}
+
+export async function readDetailPayload(
+  response: Response,
+  signal: AbortSignal,
+): Promise<DetailPayload> {
+  return loadDetails(await readIndex(response), async path => {
+    const shard = await fetch(path, { signal })
+    if (!shard.ok) throw new Error(`${path} returned ${shard.status}`)
+    return readShard(shard)
+  })
+}
+
+export const createDayDetailLoader = (signal: AbortSignal) => {
+  const indices = createNavigationResource(signal, readIndex)
+  const shards = createNavigationResource(signal, readShard)
+  return async (path: string, date: string): Promise<DetailPayload> => {
+    const result = await indices.load(path)
+    if (result.status !== 'ready') throw result.status === 'error' ? result.error : signal.reason
+    return loadDetails(result.value, async url => {
+      const shard = await shards.load(url)
+      if (shard.status !== 'ready') throw shard.status === 'error' ? shard.error : signal.reason
+      return shard.value
+    }, date)
   }
 }
 

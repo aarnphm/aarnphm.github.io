@@ -16,6 +16,7 @@ import { setupCalendars } from '../calendar/controller'
 import { setupCalendarPanel } from '../calendar/panel'
 import { setupHighParkHover } from '../fun/high-park'
 import { setupHighParkTerrain } from '../fun/high-park-terrain'
+import { setupRunWalkSolver } from '../fun/run-walk'
 import { setupMap } from '../maps/controller'
 import { setupAxisLabels } from '../shell/axis-labels'
 import { setupCommandPalette } from '../shell/command-palette'
@@ -97,6 +98,12 @@ export const mountTriathlon = (signal: AbortSignal): MountedTriathlon => {
     )
     addCleanup(
       setupHighParkTerrain(root, () => context.presentation.distance === 'imperial', signal),
+    )
+    addCleanup(
+      setupRunWalkSolver(root, {
+        imperial: () => context.presentation.distance === 'imperial',
+        pace: context.pace,
+      }),
     )
     const hashDate = /^#(\d{4}-\d{2}-\d{2})$/.exec(window.location.hash)?.[1]
     if (hashDate)

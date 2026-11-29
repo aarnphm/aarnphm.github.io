@@ -1,6 +1,6 @@
 import type { DayCardExtras } from '../../../../util/triathlon-card'
 import type { TriathlonContext } from '../../runtime/context'
-import type { DetailPayload } from '../data'
+import { createDayDetailLoader, type DetailPayload } from '../data'
 import { dayCardActivitiesExpanded } from '../../../../util/triathlon-card'
 import { rootNavSignal } from '../../../scripts/root-lifecycle'
 import { TRI_POWER_FILTER_EVENT } from '../../runtime/preferences'
@@ -17,6 +17,7 @@ import { renderDayEmbed, type DayEmbedRenderState } from './day-render'
 import { setupActivityTitleTooltip } from './title-tooltip'
 
 export const setupDayEmbeds = (context: TriathlonContext): (() => void) | null => {
+  const loadDay = createDayDetailLoader(context.signal)
   let live = true
   const teardowns: (() => void)[] = []
   const registered = new Map<HTMLElement, () => void>()
@@ -71,7 +72,7 @@ export const setupDayEmbeds = (context: TriathlonContext): (() => void) | null =
       ...(sourceHref ? { dayRouteHref: sourceHref } : {}),
     }
     const detailPath = embed.dataset.detailPath ?? '/static/strava-detail.json'
-    let upgraded = false
+    let loading = false
     let payload: DetailPayload | null = null
     const state: DayEmbedRenderState = {
       pendingSwimMode: null,
@@ -239,20 +240,23 @@ export const setupDayEmbeds = (context: TriathlonContext): (() => void) | null =
     const render = (data: DetailPayload): void =>
       renderDayEmbed(context, embed, date, data, extras, state)
     const upgrade = () => {
-      if (upgraded) return
-      upgraded = true
+      if (loading || payload || cleaned) return
+      loading = true
       upgradeObserver.unobserve(embed)
       upgradeByEmbed.delete(embed)
-      void context.resources.detail.load(detailPath).then(result => {
-        if (!live || lifecycleSignal.aborted || !embed.isConnected || result.status !== 'ready')
-          return
-        const data = result.value
+      void loadDay(detailPath, date).then(data => {
+        loading = false
+        if (!live || cleaned || lifecycleSignal.aborted || !embed.isConnected) return
         payload = data
         if (analysisPointerActive) {
           deferredPayload = data
           return
         }
         render(data)
+      }, (error: unknown) => {
+        loading = false
+        if (live && !cleaned && !context.signal.aborted)
+          console.warn(`Unable to load triathlon charts for ${date}`, error)
       })
     }
     const onUnit = () => (payload ? render(payload) : upgrade())
@@ -292,25 +296,25 @@ export const setupDayEmbeds = (context: TriathlonContext): (() => void) | null =
         cleanupDaySleepCharts()
       }
       const events = ['pointerdown', 'touchstart'] as const
-      for (const ev of events) embed.addEventListener(ev, upgrade, { once: true, passive: true })
+      for (const ev of events) embed.addEventListener(ev, upgrade, { passive: true })
       const onKeyboardFocus = (event: FocusEvent): void => {
         if (!(event.target instanceof Element) || !event.target.matches(':focus-visible')) return
-        embed.removeEventListener('focusin', onKeyboardFocus)
         upgrade()
       }
-      const onChartMove = (event: PointerEvent): void => {
-        if (!(event.target instanceof Element) || !event.target.closest('.tri-elev')) return
-        embed.removeEventListener('pointermove', onChartMove)
+      const onChartEnter = (event: PointerEvent): void => {
+        if (!(event.target instanceof Element)) return
+        const chart = event.target.closest('.tri-elev')
+        if (!chart || (event.relatedTarget instanceof Node && chart.contains(event.relatedTarget))) return
         upgrade()
       }
       embed.addEventListener('focusin', onKeyboardFocus)
-      embed.addEventListener('pointermove', onChartMove, { passive: true })
+      embed.addEventListener('pointerover', onChartEnter, { passive: true })
       upgradeByEmbed.set(embed, upgrade)
       upgradeObserver.observe(embed)
       embedTeardowns.push(() => {
         for (const ev of events) embed.removeEventListener(ev, upgrade)
         embed.removeEventListener('focusin', onKeyboardFocus)
-        embed.removeEventListener('pointermove', onChartMove)
+        embed.removeEventListener('pointerover', onChartEnter)
       })
       if (dayCardActivitiesExpanded(extras)) upgrade()
     } else {

@@ -10,7 +10,7 @@ import { STRAVA_DETAIL_INDEX_KIND } from '../../../util/strava-detail'
 import { estimateSwimPhysiology } from '../../../util/swim-physiology'
 import { buildSwimPowerEstimate } from '../../../util/swim-power'
 import { buildTriathlonDailyAnalytics } from '../../../util/triathlon-day-analytics'
-import { detailContextFromPayload, isActivityDetail, readDetailPayload } from './data'
+import { createDayDetailLoader, detailContextFromPayload, isActivityDetail, readDetailPayload } from './data'
 
 const emptyAnalyses = {
   native: { myWindsock: null, pelotan: null },
@@ -180,13 +180,14 @@ test('loads activity shards alongside manual sauna daily analytics', async () =>
   const runPowerCurveRef = [{ s: 1, w: 700, activityId: 1, activityDate: '2026-07-31' }]
   const runPowerCurveYearRef = [{ s: 1, w: 800, activityId: 6, activityDate: '2026-01-01' }]
   const requested: string[] = []
+  let invalidNeighbor = false
   const server = createServer((request, response) => {
     const path = request.url ?? ''
     requested.push(path)
     const values: Record<string, unknown> = {
       '/static/strava-detail.json': {
         kind: STRAVA_DETAIL_INDEX_KIND,
-        shards: ['strava-detail/2026-08.json', 'strava-detail/2026-07.json'],
+        shards: ['strava-detail/2026-08.json', 'strava-detail/2026-08-2.json', 'strava-detail/2026-07.json'],
         health: {},
         dailyAnalytics,
         runPowerCurveRef,
@@ -196,11 +197,12 @@ test('loads activity shards alongside manual sauna daily analytics', async () =>
       '/static/strava-detail/2026-08.json': {
         details: {
           '2': detail(2, '2026-08-02', 'bike'),
-          '3': detail(3, '2026-08-03', 'walk'),
+          '3': { ...detail(3, '2026-08-03', 'walk'), elapsedTimeS: invalidNeighbor ? -1 : 3600 },
           '4': detail(4, '2026-08-04', 'yoga'),
           '5': detail(5, '2026-08-05', 'treatment'),
         },
       },
+      '/static/strava-detail/2026-08-2.json': { details: { '6': detail(6, '2026-08-02', 'walk') } },
       '/static/strava-detail/2026-07.json': { details: { '1': detail(1, '2026-07-31', 'run') } },
     }
     const value = values[path]
@@ -219,7 +221,7 @@ test('loads activity shards alongside manual sauna daily analytics', async () =>
     const controller = new AbortController()
     const response = await fetch(`http://127.0.0.1:${address.port}/static/strava-detail.json`)
     const payload = await readDetailPayload(response, controller.signal)
-    assert.deepEqual(Object.keys(payload.details).sort(), ['1', '2', '3', '4', '5'])
+    assert.deepEqual(Object.keys(payload.details).sort(), ['1', '2', '3', '4', '5', '6'])
     assert.equal(payload.details['1'].date, '2026-07-31')
     assert.equal(payload.details['2'].date, '2026-08-02')
     assert.equal(payload.details['3'].sport, 'walk')
@@ -233,8 +235,23 @@ test('loads activity shards alongside manual sauna daily analytics', async () =>
     assert.deepEqual(requested.sort(), [
       '/static/strava-detail.json',
       '/static/strava-detail/2026-07.json',
+      '/static/strava-detail/2026-08-2.json',
       '/static/strava-detail/2026-08.json',
     ])
+    requested.length = 0
+    invalidNeighbor = true
+    const loadDay = createDayDetailLoader(controller.signal)
+    const day = await loadDay(response.url, '2026-08-02')
+    assert.deepEqual(Object.keys(day.details).sort(), ['2', '6'])
+    assert.deepEqual(day.dailyAnalytics, dailyAnalytics)
+    assert.equal(day.ftp, 250)
+    assert.deepEqual(requested.sort(), [
+      '/static/strava-detail.json',
+      '/static/strava-detail/2026-08-2.json',
+      '/static/strava-detail/2026-08.json',
+    ])
+    await assert.rejects(loadDay(response.url, '2026-08-03'), /invalid.*3/)
+    assert.equal(requested.length, 3)
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close(error => (error ? reject(error) : resolve())),

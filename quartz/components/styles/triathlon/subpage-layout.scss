@@ -228,23 +228,29 @@
   bottom: calc(100% + 0.6rem);
 }
 
-@media all and (max-width: 48rem) {
-  .tri-subnav-links {
-    flex: 0 0 min(100%, 25rem);
+@media (max-width: 48rem), (pointer: coarse) and (max-height: 30rem) {
+  .tri-subnav {
+    box-sizing: border-box;
     flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 0.2rem;
-    font-size: clamp(0.67rem, 2.9vw, 0.78rem);
-    white-space: nowrap;
-  }
-}
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 25%;
+    // Keep shortcut hints and focus rings inside the scrollport.
+    padding: 2rem 4px 4px;
+    margin-block: -2rem -4px;
+    @include thin-scrollbar;
 
-@media all and (max-width: 28rem) {
+    a {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
+
   .tri-subnav-links {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 0.2rem 0.9rem;
-    white-space: normal;
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0.9rem;
+    font-size: clamp(0.67rem, 2.9vw, 0.78rem);
   }
 }
 

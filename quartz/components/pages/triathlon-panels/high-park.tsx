@@ -7,6 +7,7 @@ import {
   type HighParkSport,
   type HighParkVisit,
 } from '../../../util/high-park-loops'
+import { RunWalkPanel } from './run-walk'
 
 const clock = (seconds: number): string => {
   const rounded = Math.round(seconds)
@@ -428,6 +429,7 @@ export const HighParkPanel = ({
           <span>running</span> no full loop on foot yet.
         </p>
       )}
+      <RunWalkPanel renderData={renderData} />
     </div>
   )
 }
