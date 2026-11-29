@@ -200,8 +200,13 @@
     }
 
     // A margin note is an aside placed after its paragraph; it leaves the run, so the next
-    // paragraph still continues it. :where keeps the old p + p weight, so the resets below still win.
-    :where(p, p + .profile-note, p + .profile-note + .profile-note) + p {
+    // paragraph still continues it. A frame or strip of frames set between two paragraphs does the
+    // same; one that opens a section (or follows a quote) does not, so that paragraph stays flush.
+    // :where keeps the old p + p weight, so the resets below still win.
+    :where(p, p + .profile-note, p + .profile-note + .profile-note) + p,
+    :where(p, p + .profile-note, p + .profile-note + .profile-note)
+      + :where(.profile-strip, .profile-frame)
+      + p {
       text-indent: 1.4em;
     }
 
@@ -476,6 +481,10 @@
       line-height: 1.45;
 
       // A department column holds about six words a line; justified, its items open rivers.
+      p {
+        line-height: inherit;
+      }
+
       li {
         break-inside: avoid;
         text-align: start;
@@ -527,7 +536,8 @@
       }
 
       li > ul,
-      li > ol {
+      li > ol,
+      li > .two-cols {
         margin-top: 0.3rem;
         padding-inline-start: 1.2em;
       }
@@ -543,21 +553,22 @@
       }
     }
 
-    // Keep the activity table and its accompanying text together across the department band.
+    // The activities department spans the band and reads as one column: the table, the travel
+    // photo and the food/collecting/writing items run in order under one head (aarnphm 2026-11-28).
     section.collapsible-header[data-level='3']:has([data-triathlon-latest], .strava-activities) {
       column-span: all;
+    }
 
+    .two-cols {
       @container profile (min-width: 42rem) {
-        .collapsible-header-content[data-level='3'] > ul {
-          columns: 2;
-          column-gap: 2.5rem;
+        columns: 2;
+        column-gap: 2.5rem;
 
-          > li:has([data-triathlon-latest], .strava-activities) {
-            break-after: column;
+        li:has([data-triathlon-latest], .strava-activities) {
+          break-after: column;
 
-            + li {
-              margin-top: 0;
-            }
+          + li {
+            margin-top: 0;
           }
         }
       }
