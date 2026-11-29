@@ -120,6 +120,7 @@ export function buildSwimPowerEstimate(
   inputSource: SwimPowerEstimate['inputSource'],
   intervals: readonly SwimPowerIntervalInput[],
   speedBasis: SwimPowerEstimate['speedBasis'] = 'pool-length',
+  elapsedTimeS = Infinity,
 ): SwimPowerEstimate | null {
   const best = new Map<number, SwimPowerCurvePoint>()
   let run: Segment[] = []
@@ -154,7 +155,14 @@ export function buildSwimPowerEstimate(
     const index =
       100 *
       (interval.distanceM / interval.durationS / (100 / SWIM_POWER_REFERENCE_PACE_S_PER_100M)) ** 3
-    run.push({ interval, index })
+    // FIT may retain length timestamps from pauses excluded by the session clock.
+    // Length speed and duration still describe effort, but cannot locate a window past the finish.
+    if (
+      interval.endElapsedS <= elapsedTimeS &&
+      interval.startElapsedS + interval.durationS <= elapsedTimeS
+    )
+      run.push({ interval, index })
+    else finishRun()
     const bin = Math.floor(index / SWIM_POWER_BIN_SIZE)
     while (histogramS.length <= bin) histogramS.push(0)
     histogramS[bin] += interval.durationS

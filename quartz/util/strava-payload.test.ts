@@ -1139,6 +1139,58 @@ test('uses Garmin FIT pool lengths for native swim pace, strokes, cadence, and S
   )
 })
 
+test('keeps pool drag efforts within the activity timeline despite later FIT lengths', () => {
+  const activityId = 'connect:1'
+  const payload = payloadWith(
+    detail({
+      distanceKm: 0.125,
+      movingTimeS: 185,
+      elapsedTimeS: 200,
+      garmin: garminVerification(activityId),
+    }),
+  )
+  const garmin: GarminCache = {
+    version: 12,
+    lastSync: 1,
+    activities: {},
+    swims: {
+      [activityId]: {
+        location: 'pool',
+        elapsedTimeS: 200,
+        activeTimeS: 185,
+        distanceM: 125,
+        strokeCount: null,
+        strokeRateSpm: null,
+        poolLengthM: 25,
+        laps: [],
+        lengths: [0, 40, 150, 185, 220].map((startElapsedS, index) => {
+          const durationS = index < 2 ? 40 : 35
+          return {
+            startElapsedS,
+            endElapsedS: startElapsedS + durationS,
+            distanceM: 25,
+            durationS,
+            strokeCount: null,
+            strokeTimeS: null,
+            strokeRateSpm: null,
+            stroke: 'freestyle',
+          }
+        }),
+      },
+    },
+  }
+
+  enrichSwimMetrics(payload, null, garmin)
+
+  const enriched = payload.details['1']
+  assert.equal(isActivityDetail(enriched), true)
+  assert.equal(enriched.swimPower?.inputSource, 'garmin')
+  assert.equal(enriched.swimPower?.activeTimeS, 185)
+  assert.deepEqual(enriched.swimPower?.curve, [
+    { durationS: 60, index: 82.397, startElapsedS: 0, endElapsedS: 60 },
+  ])
+})
+
 test('prefers a complete measured-length pace over workout duration for pool swims', () => {
   const payload = payloadWith(detail({ distanceKm: 0.1, movingTimeS: 160, swimLocation: 'pool' }))
   const swim = appleSwim({

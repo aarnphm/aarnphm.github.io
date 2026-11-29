@@ -305,6 +305,8 @@ export function enrichSwimMetrics(
     detail.swimPower = buildSwimPowerEstimate(
       detail.provenance ? 'reconstructed' : garminIntervals.length > 0 ? 'garmin' : 'apple',
       intervals,
+      'pool-length',
+      detail.elapsedTimeS,
     )
     if (garminAnalysisRanges.length > 0)
       detail.analysisRanges = [
@@ -318,6 +320,7 @@ export function enrichSwimMetrics(
         'route',
         openWaterPowerIntervals(detail.route.filter(p => p.elapsedS <= detail.elapsedTimeS)),
         'ground-speed',
+        detail.elapsedTimeS,
       )
     detail.waterTemperatureC = telemetry?.waterTemperatureC ?? null
     if (detail.swimPaceSPer100m == null && detail.strokeRateSpm == null) continue
