@@ -25,13 +25,8 @@ export const resolveTriathlonCalcPace = (
   const valid = (value: number | null | undefined): value is number =>
     value != null && Number.isFinite(value) && value > 0
   const calibration = analytics.calibration.paces.find(item => item.sport === sport)
-  const personalBest = analytics.bests.find(item => item.sport === sport)?.fastestRate
-  const calibrated =
-    source === 'avg'
-      ? calibration?.average
-      : valid(personalBest)
-        ? personalBest
-        : calibration?.projected
+  // A lifetime-best session rate is a sprint effort; it is no race pace at any preset distance.
+  const calibrated = source === 'avg' ? calibration?.average : calibration?.projected
   if (valid(calibrated)) return calibrated
 
   const threshold = analytics.thresholds.find(item => item.sport === sport)

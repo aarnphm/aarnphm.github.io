@@ -48,8 +48,6 @@ test('resolves projected calculator pace from the personal best', () => {
   ]
 
   assert.equal(resolveTriathlonCalcPace(analytics, 'avg', 'run'), 350)
-  assert.equal(resolveTriathlonCalcPace(analytics, 'pred', 'run'), 300)
-  analytics.bests = []
   assert.equal(resolveTriathlonCalcPace(analytics, 'pred', 'run'), 340)
 })
 

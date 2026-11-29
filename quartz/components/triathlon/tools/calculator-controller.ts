@@ -154,16 +154,43 @@ export const setupCalc = (root: HTMLElement, context: TriathlonContext): (() => 
       : clock(sport === 'run' && isImperial() ? v / KM_TO_MI : v)
   const bikeToDisp = (mph: number): string => (isImperial() ? mph : mph / KM_TO_MI).toFixed(1)
   const runToDisp = (miSec: number): string => clock(isImperial() ? miSec : miSec * KM_TO_MI)
-  const applySourceInputs = (which: 'avg' | 'pred'): void => {
+  const fillPaces = (pace: (sport: Sport) => number | null): void => {
     let any = false
     for (const sport of CALCULATOR_SPORTS) {
-      const v = paceHuman(which, sport)
+      const v = pace(sport)
       if (v == null || !Number.isFinite(v) || v <= 0) continue
       setInputVal(sport, toCalcInput(sport, v))
       any = true
     }
-    if (!any) return
-    compute(false, false)
+    if (any) compute(false, false)
+  }
+  let sourceRun = 0
+  // Projected paces come from the pace model at the preset's leg distances; the trend-projected
+  // calibration pace holds the inputs until the model loads or when it cannot answer.
+  const applyModelPaces = async (run: number): Promise<void> => {
+    const current = (): boolean => live && run === sourceRun && program.retrieve().source === 'pred'
+    if (!context.pace.forecaster?.ready && !(await context.pace.loading)) return
+    const forecaster = context.pace.forecaster
+    if (!forecaster?.ready || !current()) return
+    const forecasts = await Promise.all(
+      CALCULATOR_SPORTS.map(sport => {
+        const distanceKm = Number(calc.dataset[sport]) || 0
+        return distanceKm > 0
+          ? forecaster.forecastLeg({ sport, distanceKm, elevationM: 0, tempC: null, windKph: null })
+          : Promise.resolve(null)
+      }),
+    )
+    if (!current()) return
+    fillPaces(sport => {
+      const mu = forecasts[CALCULATOR_SPORTS.indexOf(sport)]?.mu
+      if (mu == null || !(mu > 0)) return paceHuman('pred', sport)
+      return sport === 'swim' ? 100 / mu : sport === 'bike' ? mu * 3.6 : 1000 / mu
+    })
+  }
+  const applySourceInputs = (which: 'avg' | 'pred'): void => {
+    const run = ++sourceRun
+    if (which === 'avg' || !context.pace.forecaster?.ready) fillPaces(s => paceHuman(which, s))
+    if (which === 'pred') void applyModelPaces(run)
   }
 
   const readThresholds = (): SportThresholdVel | null => {
@@ -420,7 +447,10 @@ export const setupCalc = (root: HTMLElement, context: TriathlonContext): (() => 
     calc.dataset.run = p.dataset.run ?? ''
     for (const x of calc.querySelectorAll('.tri-calc-preset'))
       x.classList.toggle('tri-calc-preset--on', x === p)
-    compute(false, true)
+    // Projected paces depend on leg distance, so a new preset asks the model again.
+    const projected = program.retrieve().source === 'pred'
+    compute(false, !projected)
+    if (projected) program.dispatch({ type: 'select-source', source: 'pred' })
   }
   const onInput = (event: Event) => {
     const target = event.target
