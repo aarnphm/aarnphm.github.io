@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import TetherCore
 
 struct Failure: Error, CustomStringConvertible { let description: String }
 struct Envelope<T: Decodable>: Decodable {
@@ -47,11 +48,25 @@ struct WalkInput: Encodable {
   let skipDisallowedFiles = false
   let skipHiddenFiles = false
 }
-struct DownloadInput: Encodable {
+struct TransferInput: Encodable {
   let storageId: UInt32
   let sources: [String]
   let destination: String
-  let preprocessFiles = true
+  let preprocessFiles: Bool
+}
+struct RenameInput: Encodable {
+  let storageId: UInt32
+  let fullPath: String
+  let newFileName: String
+}
+struct DeleteInput: Encodable {
+  let storageId: UInt32
+  let files: [String]
+
+  enum CodingKeys: String, CodingKey {
+    case storageId
+    case files = "Files"
+  }
 }
 
 // Kalam invokes callbacks synchronously before returning; its progress callbacks may use Go threads.
@@ -66,7 +81,7 @@ private let discardCallback: @convention(c) (UnsafeMutablePointer<CChar>?) -> Vo
 }
 typealias Unary = @convention(c) (UnsafeMutableRawPointer?) -> Void
 typealias JSONCall = @convention(c) (UnsafePointer<CChar>?, UnsafeMutableRawPointer?) -> Void
-typealias DownloadCall =
+typealias TransferCall =
   @convention(c) (
     UnsafePointer<CChar>?, UnsafeMutableRawPointer?, UnsafeMutableRawPointer?,
     UnsafeMutableRawPointer?
@@ -78,7 +93,7 @@ final class Kalam {
   private let storages: Unary
   private let dispose: Unary
   private let walk: JSONCall
-  private let download: DownloadCall
+  private let download: TransferCall
   private var opened = false
   private let callback = unsafeBitCast(resultCallback, to: UnsafeMutableRawPointer.self)
   private let discard = unsafeBitCast(discardCallback, to: UnsafeMutableRawPointer.self)
@@ -89,17 +104,19 @@ final class Kalam {
       throw Failure(description: "OpenMTP transport unavailable: \(String(cString: dlerror()))")
     }
     handle = library
-    func symbol(_ name: String) throws -> UnsafeMutableRawPointer {
-      guard let value = dlsym(library, name) else {
-        throw Failure(description: "Missing Kalam symbol: \(name)")
-      }
-      return value
+    initialize = unsafeBitCast(try Self.symbol("Initialize", in: library), to: Unary.self)
+    storages = unsafeBitCast(try Self.symbol("FetchStorages", in: library), to: Unary.self)
+    dispose = unsafeBitCast(try Self.symbol("Dispose", in: library), to: Unary.self)
+    walk = unsafeBitCast(try Self.symbol("Walk", in: library), to: JSONCall.self)
+    download = unsafeBitCast(try Self.symbol("DownloadFiles", in: library), to: TransferCall.self)
+  }
+  private static func symbol(_ name: String, in library: UnsafeMutableRawPointer) throws
+    -> UnsafeMutableRawPointer
+  {
+    guard let value = dlsym(library, name) else {
+      throw Failure(description: "Missing Kalam symbol: \(name)")
     }
-    initialize = unsafeBitCast(try symbol("Initialize"), to: Unary.self)
-    storages = unsafeBitCast(try symbol("FetchStorages"), to: Unary.self)
-    dispose = unsafeBitCast(try symbol("Dispose"), to: Unary.self)
-    walk = unsafeBitCast(try symbol("Walk"), to: JSONCall.self)
-    download = unsafeBitCast(try symbol("DownloadFiles"), to: DownloadCall.self)
+    return value
   }
   // Go's runtime owns background threads; do not dlclose its library.
   func close() {
@@ -154,12 +171,45 @@ final class Kalam {
     return result.data ?? []
   }
   func copy(storage: UInt32, path: String, destination: URL) throws {
-    let json = String(
-      decoding: try JSONEncoder().encode(
-        DownloadInput(storageId: storage, sources: [path], destination: destination.path)),
-      as: UTF8.self)
+    try transfer(
+      download,
+      input: TransferInput(
+        storageId: storage, sources: [path], destination: destination.path,
+        preprocessFiles: true))
+  }
+  func checkStagingSupport() throws {
+    _ = try Self.symbol("UploadFiles", in: handle)
+    _ = try Self.symbol("RenameFile", in: handle)
+    _ = try Self.symbol("DeleteFile", in: handle)
+  }
+  func uploadStagingFile(storage: UInt32, source: URL, folder: String) throws {
+    let upload = unsafeBitCast(try Self.symbol("UploadFiles", in: handle), to: TransferCall.self)
+    try transfer(
+      upload,
+      input: TransferInput(
+        storageId: storage, sources: [source.path], destination: folder,
+        preprocessFiles: false))
+  }
+  func renameStagingFile(storage: UInt32, path: String, to name: String) throws {
+    try mutateStagingFile(
+      "RenameFile", input: RenameInput(storageId: storage, fullPath: path, newFileName: name))
+  }
+  func removeStagingFile(storage: UInt32, path: String) throws {
+    try mutateStagingFile("DeleteFile", input: DeleteInput(storageId: storage, files: [path]))
+  }
+  private func mutateStagingFile(_ symbol: String, input: some Encodable) throws {
+    let call = unsafeBitCast(try Self.symbol(symbol, in: handle), to: JSONCall.self)
+    let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
     callbackData = nil
-    json.withCString { download($0, discard, discard, callback) }
+    json.withCString { call($0, callback) }
+    guard try decode(Bool.self) else {
+      throw Failure(description: "MTP \(symbol) did not complete")
+    }
+  }
+  private func transfer(_ call: TransferCall, input: TransferInput) throws {
+    let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+    callbackData = nil
+    json.withCString { call($0, discard, discard, callback) }
     guard try decode(Bool.self) else { throw Failure(description: "MTP transfer did not complete") }
   }
 }
@@ -177,10 +227,12 @@ func checkedPath(_ path: String) throws {
 }
 func run() throws {
   let args = Array(CommandLine.arguments.dropFirst())
-  guard let command = args.first, ["list", "download"].contains(command), args.count % 2 == 1 else {
+  guard let command = args.first,
+    ["list", "download", "workout-device", "stage-workouts"].contains(command), args.count % 2 == 1
+  else {
     throw Failure(
       description:
-        "Usage: tether-mtp list --serial SERIAL | download --serial SERIAL --storage ID --path /GARMIN/Activity/FILE.fit --out /absolute/new/file.fit"
+        "Usage: tether-mtp list --serial SERIAL | download --serial SERIAL --storage ID --path /GARMIN/Activity/FILE.fit --out /absolute/new/file.fit | workout-device --serial SERIAL | stage-workouts --serial SERIAL --device-id ID --input /absolute/workout-import.json --journal /absolute/private/directory"
     )
   }
   var options: [String: String] = [:]
@@ -188,10 +240,34 @@ func run() throws {
     guard options[args[i]] == nil else { throw Failure(description: "Duplicate argument") }
     options[args[i]] = args[i + 1]
   }
-  let allowed: Set<String> =
-    command == "list" ? ["--serial"] : ["--serial", "--storage", "--path", "--out"]
+  let allowed: Set<String>
+  switch command {
+  case "download": allowed = ["--serial", "--storage", "--path", "--out"]
+  case "stage-workouts": allowed = ["--serial", "--device-id", "--input", "--journal"]
+  default: allowed = ["--serial"]
+  }
   guard Set(options.keys) == allowed, let serial = options["--serial"], !serial.isEmpty else {
     throw Failure(description: "Invalid arguments or missing watch identity")
+  }
+  if command == "stage-workouts" {
+    guard let input = options["--input"], input.hasPrefix("/"), !input.contains("\0"),
+      let journal = options["--journal"], journal.hasPrefix("/"), !journal.contains("\0"),
+      let rawID = options["--device-id"], let deviceID = UInt64(rawID), deviceID > 0
+    else {
+      throw Failure(description: "Invalid workout import path or Garmin unit ID")
+    }
+    let files = try loadWorkoutImport(URL(fileURLWithPath: input))
+    let directory = URL(fileURLWithPath: journal, isDirectory: true)
+    let receipts = try WorkoutStagingJournal.withLock(directory: directory, deviceID: deviceID) {
+      let transport = try Kalam()
+      defer { transport.close() }
+      try transport.checkStagingSupport()
+      _ = try transport.open(serial: serial)
+      return try stageWorkouts(
+        files, deviceID: deviceID, journalDirectory: directory, using: transport)
+    }
+    emit(String(decoding: try JSONEncoder().encode(receipts), as: UTF8.self))
+    return
   }
   var downloadRequest: (UInt32, String, URL)?
   if command == "download" {
@@ -209,7 +285,10 @@ func run() throws {
   let transport = try Kalam()
   defer { transport.close() }
   let device = try transport.open(serial: serial)
-  if let (storage, path, destination) = downloadRequest {
+  if command == "workout-device" {
+    let folder = try WorkoutImportFolder(transport: transport)
+    emit(String(try folder.deviceID()))
+  } else if let (storage, path, destination) = downloadRequest {
     let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(
       ".tether-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)

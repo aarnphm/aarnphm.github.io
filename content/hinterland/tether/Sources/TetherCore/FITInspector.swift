@@ -14,13 +14,21 @@ public enum FITInspector {
           | UInt32(bytes[offset + 7]) << 24)
       let end = offset + header + length + 2
       guard end <= bytes.count else { throw FITError.truncated }
-      try validateSegment(Data(bytes[offset..<end]), requiresActivity: offset == 0)
+      var activity = false
+      try visitSegment(Array(bytes[offset..<end]), selecting: [0]) { message in
+        if let type: UInt8 = message.value(0) {
+          guard type == 4 else { throw FITError.notActivity }
+          activity = true
+        }
+      }
+      guard activity || offset != 0 else { throw FITError.notActivity }
       offset = end
     }
   }
 
-  private static func validateSegment(_ data: Data, requiresActivity: Bool) throws {
-    let bytes = [UInt8](data)
+  static func visitSegment(
+    _ bytes: [UInt8], selecting globals: Set<UInt16>, visit: (Message) throws -> Void
+  ) throws {
     guard bytes.count >= 14 else { throw FITError.truncated }
     let header = Int(bytes[0])
     guard header == 12 || header == 14,
@@ -36,7 +44,6 @@ public enum FITInspector {
     var definitions: [UInt8: Definition] = [:]
     var offset = header
     let end = header + length
-    var activity = false
     while offset < end {
       let record = bytes[offset]
       offset += 1
@@ -44,6 +51,7 @@ public enum FITInspector {
       let local = compressed ? (record >> 5) & 3 : record & 15
       if !compressed && record & 0x40 != 0 {
         guard offset + 5 <= end else { throw FITError.truncated }
+        guard bytes[offset + 1] <= 1 else { throw FITError.header }
         let little = bytes[offset + 1] == 0
         let global =
           little
@@ -52,9 +60,9 @@ public enum FITInspector {
         let count = Int(bytes[offset + 4])
         offset += 5
         guard offset + count * 3 <= end else { throw FITError.truncated }
-        var fields: [(UInt8, Int)] = []
+        var fields: [Field] = []
         for _ in 0..<count {
-          fields.append((bytes[offset], Int(bytes[offset + 1])))
+          fields.append(Field(number: bytes[offset], size: Int(bytes[offset + 1])))
           offset += 3
         }
         var developerLength = 0
@@ -69,29 +77,65 @@ public enum FITInspector {
           }
         }
         definitions[local] = Definition(
-          global: global, fields: fields, developerLength: developerLength)
+          global: global, littleEndian: little, fields: fields, developerLength: developerLength)
       } else {
         guard let definition = definitions[local] else { throw FITError.header }
-        for (field, size) in definition.fields {
-          if compressed && field == 253 { continue }
-          guard offset + size <= end else { throw FITError.truncated }
-          if definition.global == 0 && field == 0 && size == 1 {
-            guard bytes[offset] == 4 else { throw FITError.notActivity }
-            activity = true
-          }
-          offset += size
+        let start = offset
+        for field in definition.fields where !(compressed && field.number == 253) {
+          offset += field.size
         }
         guard offset + definition.developerLength <= end else { throw FITError.truncated }
+        if globals.contains(definition.global) {
+          try visit(
+            Message(
+              definition: definition, bytes: bytes, start: start, compressed: compressed))
+        }
         offset += definition.developerLength
       }
     }
-    guard activity || !requiresActivity else { throw FITError.notActivity }
   }
 
-  private struct Definition {
+  fileprivate struct Field {
+    let number: UInt8
+    let size: Int
+  }
+
+  fileprivate struct Definition {
     let global: UInt16
-    let fields: [(UInt8, Int)]
+    let littleEndian: Bool
+    let fields: [Field]
     let developerLength: Int
+  }
+
+  struct Message {
+    fileprivate let definition: Definition
+    fileprivate let bytes: [UInt8]
+    fileprivate let start: Int
+    fileprivate let compressed: Bool
+
+    var number: UInt16 { definition.global }
+
+    func value<T: FixedWidthInteger & UnsignedInteger>(_ number: UInt8) -> T? {
+      guard let range = fieldRange(number, size: MemoryLayout<T>.size) else { return nil }
+      var result: T = 0
+      for (index, byte) in bytes[range].enumerated() {
+        let shift = definition.littleEndian ? index : range.count - 1 - index
+        result |= T(byte) << (shift * 8)
+      }
+      return result
+    }
+
+    func fieldRange(_ number: UInt8, size: Int) -> Range<Int>? {
+      var offset = start
+      for field in definition.fields where !(compressed && field.number == 253) {
+        if field.number == number {
+          guard field.size == size else { return nil }
+          return offset..<(offset + size)
+        }
+        offset += field.size
+      }
+      return nil
+    }
   }
 
   private static func crc(_ bytes: [UInt8]) -> UInt16 {

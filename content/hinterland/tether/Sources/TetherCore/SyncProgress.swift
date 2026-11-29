@@ -1,6 +1,7 @@
 public struct SyncProgress: Equatable, Sendable {
   public enum Phase: String, Sendable {
     case connecting, reading, checking, downloading, uploading, verifying
+    case readingCalendar, stagingCalendar
     case complete, cancelling, cancelled, failed
   }
 
@@ -28,6 +29,8 @@ public struct SyncProgress: Equatable, Sendable {
     case .downloading: "saving activity"
     case .uploading: "uploading to connect"
     case .verifying: "verifying in connect"
+    case .readingCalendar: "reading connect workout calendar"
+    case .stagingCalendar: "sending calendar to watch"
     case .complete: "checked"
     case .cancelling: "cancelling"
     case .cancelled: "cancelled"

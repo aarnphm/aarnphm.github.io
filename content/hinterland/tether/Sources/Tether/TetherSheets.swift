@@ -100,7 +100,7 @@ struct TetherAboutView: View {
         .resizable().frame(width: 80, height: 80)
       Text("Tether").font(.system(size: 24, weight: .medium))
       Text("0.1.0").font(GardenTheme.meta).foregroundStyle(theme.muted)
-      Text("FIT activity transfer and Garmin Connect upload.")
+      Text("Sync activities and scheduled workouts over USB.")
       Text("Firmware and map updates require Garmin Express.")
         .foregroundStyle(theme.muted)
     }

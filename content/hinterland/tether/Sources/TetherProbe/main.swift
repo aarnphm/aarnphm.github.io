@@ -32,6 +32,22 @@ struct TetherProbe {
         let client = GarminConnectClient()
         if args.count == 2 { try await client.importSession(from: URL(fileURLWithPath: args[1])) }
         print(await client.connectionStatus())
+      case "calendar-preview":
+        guard args.count == 1 else { throw ProbeError.usage }
+        let monitor = DeviceMonitor()
+        var devices: [GarminDevice] = []
+        monitor.onChange = { devices = $0 }
+        try monitor.start()
+        defer { monitor.stop() }
+        let watches = devices.filter { !$0.serial.isEmpty && $0.productID != 3 }
+        guard watches.count == 1, let watch = watches.first, watch.busyOwner == nil else {
+          throw ProbeError.calendarDevice
+        }
+        let unitID = try await KalamTransport(expectedSerial: watch.serial).workoutDeviceID()
+        let calendar = try await GarminConnectClient().fetchWorkoutCalendar(deviceID: unitID)
+        print(
+          "\(calendar.scheduledWorkoutCount) scheduled workouts · \(calendar.files.count) FIT files ready"
+        )
       case "upload":
         guard args.count == 2 else { throw ProbeError.usage }
         let bytes = try Data(contentsOf: URL(fileURLWithPath: args[1]))
@@ -104,11 +120,14 @@ struct TetherProbe {
     }
   }
   enum ProbeError: LocalizedError {
-    case usage, noDevice
+    case usage, noDevice, calendarDevice
     var errorDescription: String? {
       if case .noDevice = self { return "No Garmin device observed; latency sample is invalid." }
+      if case .calendarDevice = self {
+        return "Calendar preview requires one available Garmin USB watch."
+      }
       return
-        "Usage: tether-probe devices | latency | import FIT ARCHIVE | records ARCHIVE | account [SESSION_JSON] | upload FIT | watch [SECONDS:1...300]"
+        "Usage: tether-probe devices | latency | import FIT ARCHIVE | records ARCHIVE | account [SESSION_JSON] | calendar-preview | upload FIT | watch [SECONDS:1...300]"
     }
   }
 }

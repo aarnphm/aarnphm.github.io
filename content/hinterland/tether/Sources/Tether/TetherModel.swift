@@ -12,6 +12,7 @@ final class TetherModel: ObservableObject {
   @Published var status = "looking for a watch"
   @Published var isSyncing = false
   @Published var syncProgress: SyncProgress?
+  @Published private(set) var workoutStatus: [String: String] = [:]
   @Published var accountStatus = "not connected"
   @Published var error: String?
   @Published var showAccount = false
@@ -145,7 +146,9 @@ final class TetherModel: ObservableObject {
     transferProgress.phase = phase
     if let completed { transferProgress.completed = completed }
     if let total { transferProgress.total = total }
-    if phase == .connecting || phase == .reading { transferProgress.total = nil }
+    if [.connecting, .reading, .readingCalendar, .stagingCalendar].contains(phase) {
+      transferProgress.total = nil
+    }
     let now = ContinuousClock.now
     let changedPhase = syncProgress?.phase != phase
     let terminal = phase == .complete || phase == .cancelled || phase == .failed
@@ -169,74 +172,54 @@ final class TetherModel: ObservableObject {
       return
     }
     isSyncing = true
+    workoutStatus[device.id] = nil
     progressDismissal?.cancel()
     setProgress(.reading, completed: 0)
     error = nil
     syncingDevice = device
     automaticSync.markStarted(device)
-    let startedAt = ContinuousClock.now
     trace.record("sync.started", registryID: device.registryID)
     let transport = KalamTransport(expectedSerial: device.serial)
     activeTransport = transport
     syncTask = Task {
       defer { finishSync() }
+      var activities: (summary: String, count: Int)?
+      var issues: [String] = []
       do {
-        status = "reading the activity index"
-        let activities = try await transport.enumerateActivities().sorted { $0.name > $1.name }
-        trace.record("sync.listed", count: activities.count)
-        setProgress(.checking, completed: 0, total: activities.count)
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
-          "tether-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(
-          at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        defer { try? FileManager.default.removeItem(at: folder) }
-        for (index, activity) in activities.enumerated() {
+        do {
+          activities = try await syncActivities(from: device, using: transport)
+        } catch {
           try Task.checkCancellation()
-          setProgress(.checking, completed: index)
-          let record: TransferRecord
-          if let cached = try await archive.cachedActivity(
-            deviceID: device.id, path: activity.sourcePath,
-            size: activity.size, modified: activity.modified)
-          {
-            record = cached
-          } else {
-            setProgress(.downloading)
-            let destination = folder.appendingPathComponent(UUID().uuidString)
-              .appendingPathExtension("fit")
-            try await transport.download(activity, to: destination)
-            try Task.checkCancellation()
-            record = try await archive.ingest(
-              file: destination, deviceID: device.id, filename: activity.name,
-              sourcePath: activity.sourcePath, modified: activity.modified)
-            try? FileManager.default.removeItem(at: destination)
-          }
-          try await uploadIfReady(record)
-          setProgress(.checking, completed: index + 1)
-          if record.state != "confirmed" { records = try await archive.allRecords() }
+          issues.append("Activities: \(error.localizedDescription)")
         }
-        let paths = Set(activities.map(\.sourcePath))
-        let confirmed = try await archive.allRecords().filter {
-          $0.deviceID == device.id && $0.sourcePath.map(paths.contains) == true
-            && $0.state == "confirmed"
-        }.count
-        let elapsed = startedAt.duration(to: .now)
-        let seconds =
-          Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-        let duration = String(format: "%.2f s", seconds)
-        let pending = activities.count - confirmed
-        setProgress(.complete, completed: activities.count)
-        trace.record("sync.checked", count: activities.count)
-        status =
-          pending == 0
-          ? "\(confirmed) synced · \(duration)" : "\(confirmed) synced · \(pending) pending"
-        if pending > 0 {
-          let hasSession = await client.hasSession()
-          if !hasSession {
-            self.error =
-              "Garmin session expired or unavailable. Open the account menu to reconnect."
-          }
+        try Task.checkCancellation()
+        do {
+          setProgress(.readingCalendar, completed: 0)
+          await finishAccountRefresh()
+          let unitID = try await transport.workoutDeviceID()
+          let calendar = try await client.fetchWorkoutCalendar(deviceID: unitID)
+          try Task.checkCancellation()
+          setProgress(.stagingCalendar, completed: 0)
+          _ = try await transport.stageWorkoutFiles(calendar.files, deviceID: unitID)
+          let count = calendar.scheduledWorkoutCount
+          let staged =
+            count == 0
+            ? "empty calendar"
+            : "\(count) scheduled \(count == 1 ? "workout" : "workouts")"
+          workoutStatus[device.id] = "\(staged) staged · unplug to import"
+        } catch {
+          try Task.checkCancellation()
+          workoutStatus[device.id] = "Workout calendar sync incomplete"
+          issues.append("Workout calendar: \(error.localizedDescription)")
         }
-        await transport.disconnect()
+        try Task.checkCancellation()
+        status = activities?.summary ?? "activity sync incomplete"
+        if issues.isEmpty, let activities {
+          setProgress(.complete, completed: activities.count, total: activities.count)
+        } else {
+          self.error = issues.joined(separator: "\n")
+          setProgress(.failed)
+        }
       } catch is CancellationError {
         status = "sync cancelled; saved files are safe"
         setProgress(.cancelled)
@@ -245,17 +228,73 @@ final class TetherModel: ObservableObject {
         status = "sync stopped"
         setProgress(.failed)
       }
+      await transport.disconnect()
       records = (try? await archive.allRecords()) ?? records
       Task { accountStatus = await client.connectionStatus() }
     }
   }
 
+  private func syncActivities(from device: GarminDevice, using transport: KalamTransport)
+    async throws
+    -> (summary: String, count: Int)
+  {
+    let startedAt = ContinuousClock.now
+    status = "reading the activity index"
+    let activities = try await transport.enumerateActivities().sorted { $0.name > $1.name }
+    trace.record("sync.listed", count: activities.count)
+    setProgress(.checking, completed: 0, total: activities.count)
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "tether-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(
+      at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    defer { try? FileManager.default.removeItem(at: folder) }
+    for (index, activity) in activities.enumerated() {
+      try Task.checkCancellation()
+      setProgress(.checking, completed: index)
+      let record: TransferRecord
+      if let cached = try await archive.cachedActivity(
+        deviceID: device.id, path: activity.sourcePath,
+        size: activity.size, modified: activity.modified)
+      {
+        record = cached
+      } else {
+        setProgress(.downloading)
+        let destination = folder.appendingPathComponent(UUID().uuidString)
+          .appendingPathExtension("fit")
+        try await transport.download(activity, to: destination)
+        try Task.checkCancellation()
+        record = try await archive.ingest(
+          file: destination, deviceID: device.id, filename: activity.name,
+          sourcePath: activity.sourcePath, modified: activity.modified)
+        try? FileManager.default.removeItem(at: destination)
+      }
+      try await uploadIfReady(record)
+      setProgress(.checking, completed: index + 1)
+      if record.state != "confirmed" { records = try await archive.allRecords() }
+    }
+    let paths = Set(activities.map(\.sourcePath))
+    let confirmed = try await archive.allRecords().filter {
+      $0.deviceID == device.id && $0.sourcePath.map(paths.contains) == true
+        && $0.state == "confirmed"
+    }.count
+    trace.record("sync.checked", count: activities.count)
+    let pending = activities.count - confirmed
+    if pending > 0 { return ("\(confirmed) synced · \(pending) pending", activities.count) }
+    let elapsed = startedAt.duration(to: .now).components
+    let duration = String(
+      format: "%.2f s", Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+    return ("\(confirmed) synced · \(duration)", activities.count)
+  }
+
+  private func finishAccountRefresh() async {
+    guard let sessionRefresh else { return }
+    accountStatus = await sessionRefresh.value
+    self.sessionRefresh = nil
+  }
+
   private func uploadIfReady(_ record: TransferRecord) async throws {
     if record.state == "confirmed" { return }
-    if let sessionRefresh {
-      accountStatus = await sessionRefresh.value
-      self.sessionRefresh = nil
-    }
+    await finishAccountRefresh()
     guard await client.hasSession() else { return }
     if let id = record.activityID {
       setProgress(.verifying)

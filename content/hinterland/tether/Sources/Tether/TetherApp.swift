@@ -49,7 +49,7 @@ struct TetherApp: App {
           .keyboardShortcut("o", modifiers: .command)
       }
       CommandMenu("Device") {
-        Button("Sync activities", action: model.sync)
+        Button("Sync activities and workout calendar", action: model.sync)
           .keyboardShortcut("r", modifiers: .command)
           .disabled(
             model.isSyncing || model.selectedDevice?.connected != true

@@ -113,11 +113,14 @@ struct TetherView: View {
             .frame(width: 30, height: 30)
         }
         .disabled(!model.isSyncing && !deviceReady)
-        .accessibilityLabel(model.isSyncing ? "Cancel transfer" : "Sync activities")
-        .help(model.isSyncing ? "Cancel transfer" : "Sync activities")
+        .accessibilityLabel(
+          model.isSyncing ? "Cancel transfer" : "Sync activities and workout calendar"
+        )
+        .help(model.isSyncing ? "Cancel transfer" : "Sync activities and workout calendar")
         Menu {
           if let device = model.selectedDevice {
             Text("Last seen \(device.lastSeen.formatted(date: .abbreviated, time: .shortened))")
+            if let workoutStatus = model.workoutStatus[device.id] { Text(workoutStatus) }
             Button("Forget this device", action: model.forgetSelectedDevice)
               .disabled(model.isSyncing)
             Divider()

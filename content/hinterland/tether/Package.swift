@@ -12,7 +12,7 @@ let package = Package(
   targets: [
     .target(name: "TetherCore"),
     .testTarget(name: "TetherCoreTests", dependencies: ["TetherCore"]),
-    .executableTarget(name: "TetherMTP"),
+    .executableTarget(name: "TetherMTP", dependencies: ["TetherCore"]),
     .executableTarget(name: "Tether", dependencies: ["TetherCore"]),
     .executableTarget(name: "TetherProbe", dependencies: ["TetherCore"]),
   ],
