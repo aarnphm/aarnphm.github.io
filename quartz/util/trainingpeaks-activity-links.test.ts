@@ -307,6 +307,81 @@ test('links a paired Wahoo recording to its canonical virtual ride without mixin
       { ...rouvy, wahoo },
     ]).workouts.every(item => !item.activity),
   )
+
+  const plannedRouvy = workout({
+    id: '4073507140',
+    date: '2026-11-27',
+    title: 'Over/Under Threshold #1',
+    sport: 'bike',
+    workoutTypeId: 2,
+    description: '15mins warm up\n3 Rounds',
+    planned: { durationSeconds: 4800, distanceMeters: null, tss: 74.47 },
+    actual: { durationSeconds: 4800, distanceMeters: 29172.970703125, tss: 70.5 },
+    startTime: '09:44:08',
+  })
+  const redundantWahoo = workout({
+    id: '4080073517',
+    date: '2026-11-27',
+    title: 'Indoor Cycling',
+    sport: 'bike',
+    workoutTypeId: 2,
+    description: '',
+    planned: { durationSeconds: null, distanceMeters: null, tss: null },
+    actual: { durationSeconds: 4830, distanceMeters: 39832.12890625, tss: 79.25 },
+    startTime: '09:44:08',
+  })
+  const virtualRide = activity({
+    id: '21144246975',
+    name: 'ROUVY - Over/Under Threshold #1 - 2026-11-27',
+    sport: 'bike',
+    startDate: '2026-11-27T14:44:08Z',
+    startDateLocal: '2026-11-27T09:44:08Z',
+    distance: 29173,
+    movingTime: 4810,
+    elapsedTime: 4906,
+    wahoo: {
+      startDate: '2026-11-27T14:44:08.000Z',
+      distanceM: 39832.13,
+      movingTimeS: 4830,
+      elapsedTimeS: 4911,
+    },
+  })
+  const resolved = linkTrainingPeaksCalendarActivities(calendar([plannedRouvy, redundantWahoo]), [
+    virtualRide,
+  ])
+  assert.deepEqual(
+    resolved.workouts.map(item => [item.id, item.activity?.id]),
+    [['4073507140', '21144246975']],
+  )
+
+  const plannedOnWahoo = { ...plannedRouvy, actual: redundantWahoo.actual }
+  const redundantOnRouvy = { ...redundantWahoo, actual: plannedRouvy.actual }
+  assert.deepEqual(
+    linkTrainingPeaksCalendarActivities(calendar([plannedOnWahoo, redundantOnRouvy]), [
+      virtualRide,
+    ]).workouts.map(item => [item.id, item.activity?.id]),
+    [['4073507140', '21144246975']],
+  )
+
+  const unplannedRouvy = {
+    ...plannedRouvy,
+    description: '',
+    planned: { durationSeconds: null, distanceMeters: null, tss: null },
+  }
+  assert.deepEqual(
+    linkTrainingPeaksCalendarActivities(calendar([unplannedRouvy, redundantWahoo]), [
+      virtualRide,
+    ]).workouts.map(item => [item.id, item.activity?.id]),
+    [['4073507140', '21144246975']],
+  )
+
+  const annotatedDuplicate = { ...redundantWahoo, description: 'Coach note kept on the Wahoo copy' }
+  const ambiguous = linkTrainingPeaksCalendarActivities(
+    calendar([plannedRouvy, annotatedDuplicate]),
+    [virtualRide],
+  )
+  assert.equal(ambiguous.workouts.length, 2)
+  assert.ok(ambiguous.workouts.every(item => !item.activity))
 })
 
 test('matches ancillary sessions without treating zero distance as independent recording evidence', () => {

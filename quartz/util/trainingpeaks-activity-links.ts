@@ -8,6 +8,7 @@ import {
   type TrainingPeaksCalendarPeak,
   type TrainingPeaksCalendarWorkout,
 } from './trainingpeaks-calendar'
+import { trainingPeaksHasPlan } from './trainingpeaks-execution'
 
 export type TrainingPeaksLinkActivity = Pick<
   RawStravaActivity,
@@ -31,6 +32,7 @@ interface Recording {
   localStartMs: number
   distance: number | null
   durations: number[]
+  primary: boolean
 }
 
 interface Candidate {
@@ -41,6 +43,7 @@ interface Candidate {
 
 interface Proposal {
   candidates: Candidate[]
+  primary: boolean
   match: TrainingPeaksCalendarActivityLink['match']
 }
 
@@ -78,6 +81,7 @@ function candidate(activity: TrainingPeaksLinkActivity): Candidate | null {
       ...local,
       distance: nonnegative(activity.distance),
       durations: [activity.movingTime, activity.elapsedTime].filter(positive),
+      primary: true,
     },
   ]
   for (const source of [activity.garmin, activity.wahoo]) {
@@ -91,6 +95,7 @@ function candidate(activity: TrainingPeaksLinkActivity): Candidate | null {
           ...sourceLocal,
           distance: nonnegative(source.distanceM),
           durations: [source.movingTimeS, source.elapsedTimeS].filter(positive),
+          primary: false,
         })
     }
   }
@@ -159,6 +164,14 @@ function recordingMatches(
   return durationNear && positiveDistanceMatches
 }
 
+function isBlankUnplannedImport(workout: TrainingPeaksCalendarWorkout): boolean {
+  return (
+    !trainingPeaksHasPlan(workout) &&
+    workout.description.trim() === '' &&
+    workout.preActivityNote === undefined
+  )
+}
+
 /** Supply only activity records whose details are emitted to the local /triathlon/on pages. */
 export function linkTrainingPeaksCalendarActivities(
   calendar: TrainingPeaksCalendar,
@@ -178,41 +191,80 @@ export function linkTrainingPeaksCalendarActivities(
   }
 
   const proposals = new Map<string, Proposal>()
-  const contenders = new Map<string, number>()
+  const workoutsByActivity = new Map<string, TrainingPeaksCalendarWorkout[]>()
   for (const workout of calendar.workouts) {
     if (workout.status !== 'completed') continue
     const referenced = sourceIds(workout.description)
     if (referenced.size > 1) continue
     const explicit = referenced.size === 1
-    const candidates = (byDate.get(workout.date) ?? []).filter(
-      item =>
-        (!explicit || referenced.has(String(item.activity.id))) &&
-        sportMatches(workout, item.activity) &&
-        item.recordings.some(recording => recordingMatches(workout, recording, explicit)),
-    )
-    proposals.set(workout.id, { candidates, match: explicit ? 'source-id' : 'recording' })
-    for (const item of candidates)
-      contenders.set(item.activity.id, (contenders.get(item.activity.id) ?? 0) + 1)
+    let primary = false
+    const candidates = (byDate.get(workout.date) ?? []).filter(item => {
+      if (
+        (explicit && !referenced.has(String(item.activity.id))) ||
+        !sportMatches(workout, item.activity)
+      )
+        return false
+      const matched = item.recordings.filter(recording =>
+        recordingMatches(workout, recording, explicit),
+      )
+      if (matched.some(recording => recording.primary)) primary = true
+      return matched.length > 0
+    })
+    proposals.set(workout.id, {
+      candidates,
+      primary: candidates.length === 1 && primary,
+      match: explicit ? 'source-id' : 'recording',
+    })
+    for (const item of candidates) {
+      const list = workoutsByActivity.get(item.activity.id) ?? []
+      list.push(workout)
+      workoutsByActivity.set(item.activity.id, list)
+    }
+  }
+
+  const winners = new Map<string, string>()
+  const redundant = new Set<string>()
+  for (const [activityId, contending] of workoutsByActivity) {
+    if (!contending.every(workout => proposals.get(workout.id)?.candidates.length === 1)) continue
+    if (contending.length === 1) {
+      winners.set(activityId, contending[0].id)
+      continue
+    }
+    const authored = contending.filter(workout => !isBlankUnplannedImport(workout))
+    const winner =
+      authored.length === 1
+        ? authored[0]
+        : authored.length === 0
+          ? (() => {
+              const primary = contending.filter(workout => proposals.get(workout.id)?.primary)
+              return primary.length === 1 ? primary[0] : null
+            })()
+          : null
+    if (!winner) continue
+    winners.set(activityId, winner.id)
+    for (const workout of contending) if (workout.id !== winner.id) redundant.add(workout.id)
   }
 
   return {
     ...calendar,
-    workouts: calendar.workouts.map(workout => {
-      const unlinked = { ...workout }
-      delete unlinked.activity
-      const proposal = proposals.get(workout.id)
-      const target = proposal?.candidates.length === 1 ? proposal.candidates[0] : null
-      if (!target || contenders.get(target.activity.id) !== 1 || !proposal) return unlinked
-      return {
-        ...unlinked,
-        activity: {
-          id: target.activity.id,
-          date: target.date,
-          title: target.activity.name,
-          match: proposal.match,
-          ...(target.activity.peaks ? { peaks: target.activity.peaks } : {}),
-        },
-      }
-    }),
+    workouts: calendar.workouts
+      .filter(workout => !redundant.has(workout.id))
+      .map(workout => {
+        const unlinked = { ...workout }
+        delete unlinked.activity
+        const proposal = proposals.get(workout.id)
+        const target = proposal?.candidates.length === 1 ? proposal.candidates[0] : null
+        if (!target || winners.get(target.activity.id) !== workout.id || !proposal) return unlinked
+        return {
+          ...unlinked,
+          activity: {
+            id: target.activity.id,
+            date: target.date,
+            title: target.activity.name,
+            match: proposal.match,
+            ...(target.activity.peaks ? { peaks: target.activity.peaks } : {}),
+          },
+        }
+      }),
   }
 }
