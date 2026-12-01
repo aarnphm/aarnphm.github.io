@@ -35,6 +35,7 @@ export type DayCardExtras = {
 }
 
 export type DayCardPayload = {
+  recentLocation?: string
   details: Record<string, StravaActivityDetail>
   swimTrend?: SwimTrendPoint[]
   health: Record<string, ActivityHealth>

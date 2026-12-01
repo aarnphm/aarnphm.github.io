@@ -19,6 +19,7 @@ test('aligns training effects by their natural top within each activity row', ()
 test('restores activity selection, exclusions, and trace settings from the embed dataset', () => {
   const dataset: DOMStringMap = {
     triathlonActivityId: '19731411847',
+    triathlonOccurrence: 'ride-embed',
     triathlonFilter: '19471122670&19476629599',
     triathlonSettings: 'matched-rides:false&power-balance:true&expanded:true',
     triathlonAnalytics: '1',
@@ -26,6 +27,7 @@ test('restores activity selection, exclusions, and trace settings from the embed
   }
 
   assert.deepEqual(dayExtrasFromDataset(dataset), {
+    occurrence: 'ride-embed',
     location: undefined,
     event: undefined,
     sport: undefined,

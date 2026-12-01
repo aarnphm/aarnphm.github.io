@@ -4,6 +4,7 @@ import type { StravaDetailPayload } from '../../util/strava-detail'
 import type { LoadedStravaPayload } from '../../util/strava-payload'
 import type { QuartzPluginData } from '../vfile'
 import { joinSegments, QUARTZ } from '../../util/path'
+import { recentActivityLocation } from '../../util/triathlon-card'
 import { ATHLETE } from '../stores/analytics'
 
 export const TRI_SUBVIEWS: TriView[] = [
@@ -73,6 +74,7 @@ export const stravaDetailPayload = (
   extra: Pick<StravaDetailPayload, 'vt1Hr' | 'matchedRuns' | 'matchedRides'>,
 ): StravaDetailPayload => ({
   details: payload.details,
+  recentLocation: recentActivityLocation(payload),
   swimTrend: payload.swimTrend,
   health: payload.health,
   dailyAnalytics: payload.dailyAnalytics,

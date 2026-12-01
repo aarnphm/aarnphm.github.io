@@ -300,7 +300,8 @@ const dayDetails = (payload: DayCardPayload, dateIso: string): StravaActivityDet
   return byDate.get(dateIso) ?? []
 }
 
-const recentLocation = (payload: DayCardPayload): string | undefined => {
+export const recentActivityLocation = (payload: DayCardPayload): string | undefined => {
+  if (payload.recentLocation !== undefined) return payload.recentLocation
   if (recentLocationByMap.has(payload.details)) {
     return recentLocationByMap.get(payload.details)
   }
@@ -384,7 +385,7 @@ export const buildDayCard = <N>(
       f.el(
         'span',
         'tri-pop-loc',
-        day[0].location ?? recentLocation(payload!) ?? extras.location ?? 'Toronto',
+        day[0].location ?? recentActivityLocation(payload!) ?? extras.location ?? 'Toronto',
       ),
     )
   }

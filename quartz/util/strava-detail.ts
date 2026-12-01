@@ -22,6 +22,7 @@ const textEncoder = new TextEncoder()
 
 export type StravaDetailPayload<TDetail extends { date: string } = StravaActivityDetail> = {
   details: Record<string, TDetail>
+  recentLocation?: string
   swimTrend?: SwimTrendPoint[]
   health: Record<string, ActivityHealth>
   dailyAnalytics?: TriathlonDailyAnalytics
@@ -122,6 +123,7 @@ export function serializeStravaDetails<TDetail extends { date: string }>(
   const manifest: StravaDetailIndex = {
     kind: STRAVA_DETAIL_INDEX_KIND,
     shards: shards.map(shard => shard.path),
+    recentLocation: payload.recentLocation,
     swimTrend: payload.swimTrend,
     health: payload.health,
     dailyAnalytics: payload.dailyAnalytics,

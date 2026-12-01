@@ -21,6 +21,7 @@ const isDetailIndex = (value: unknown): value is StravaDetailIndex =>
   Array.isArray(value.shards) &&
   value.shards.every(isStravaDetailShardPath) &&
   isRecord(value.health) &&
+  (value.recentLocation === undefined || typeof value.recentLocation === 'string') &&
   (value.dailyAnalytics === undefined || isTriathlonDailyAnalytics(value.dailyAnalytics))
 
 const readIndex = async (response: Response) => {
@@ -36,26 +37,36 @@ const readShard = async (response: Response): Promise<Record<string, unknown>> =
   return shard.details
 }
 
+const validatedDetails = (shard: Record<string, unknown>, date?: string) => {
+  const details: Record<string, StravaActivityDetail> = {}
+  for (const [id, detail] of Object.entries(shard)) {
+    if (date !== undefined && (!isRecord(detail) || detail.date !== date)) continue
+    if (!isActivityDetail(detail) || detail.id !== id)
+      throw new Error(`invalid Strava detail ${id}`)
+    details[id] = detail
+  }
+  return details
+}
+
 async function loadDetails(
   { baseUrl, index: value }: Awaited<ReturnType<typeof readIndex>>,
-  loadShard: (url: string) => Promise<Record<string, unknown>>,
+  loadShard: (url: string) => Promise<Record<string, StravaActivityDetail>>,
   date?: string,
 ): Promise<DetailPayload> {
-  const paths = date === undefined
-    ? value.shards
-    : value.shards.filter(path => path.startsWith(`strava-detail/${date.slice(0, 7)}`))
+  const paths =
+    date === undefined
+      ? value.shards
+      : value.shards.filter(path => path.startsWith(`strava-detail/${date.slice(0, 7)}`))
   const shards = await Promise.all(paths.map(path => loadShard(new URL(path, baseUrl).href)))
   const details: Record<string, StravaActivityDetail> = {}
   for (const shard of shards)
     for (const [id, detail] of Object.entries(shard)) {
-      if (date !== undefined && (!isRecord(detail) || detail.date !== date)) continue
-      if (!/^\d+$/.test(id) || !isActivityDetail(detail) || detail.id !== id)
-        throw new Error(`invalid Strava detail ${id}`)
       if (details[id]) throw new Error(`duplicate Strava detail ${id}`)
       details[id] = detail
     }
   return {
     details,
+    recentLocation: value.recentLocation,
     swimTrend: value.swimTrend,
     health: value.health,
     dailyAnalytics: value.dailyAnalytics,
@@ -82,21 +93,30 @@ export async function readDetailPayload(
   return loadDetails(await readIndex(response), async path => {
     const shard = await fetch(path, { signal })
     if (!shard.ok) throw new Error(`${path} returned ${shard.status}`)
-    return readShard(shard)
+    return validatedDetails(await readShard(shard))
   })
 }
 
 export const createDayDetailLoader = (signal: AbortSignal) => {
   const indices = createNavigationResource(signal, readIndex)
-  const shards = createNavigationResource(signal, readShard)
+  const shards = new Map<string, Promise<Record<string, unknown> | null>>()
   return async (path: string, date: string): Promise<DetailPayload> => {
     const result = await indices.load(path)
     if (result.status !== 'ready') throw result.status === 'error' ? result.error : signal.reason
-    return loadDetails(result.value, async url => {
-      const shard = await shards.load(url)
-      if (shard.status !== 'ready') throw shard.status === 'error' ? shard.error : signal.reason
-      return shard.value
-    }, date)
+    return loadDetails(
+      result.value,
+      async url => {
+        const shard = await warmActivityShard(url, signal, shards)
+        try {
+          if (!shard) throw new Error(`Unable to read ${url}`)
+          return validatedDetails(shard, date)
+        } catch (error) {
+          shards.delete(url)
+          throw error
+        }
+      },
+      date,
+    )
   }
 }
 
@@ -140,9 +160,8 @@ export function warmActivityShard(
   const pending = fetch(shardUrl, { signal })
     .then(async response => {
       if (!response.ok) return null
-      const shard: unknown = await response.json()
-      const details = isRecord(shard) && isRecord(shard.details) ? shard.details : null
-      if (details) resolvedShardCache?.set(shardUrl, details)
+      const details = await readShard(response)
+      resolvedShardCache?.set(shardUrl, details)
       return details
     })
     .catch(() => {

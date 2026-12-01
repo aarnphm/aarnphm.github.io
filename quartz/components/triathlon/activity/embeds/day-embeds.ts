@@ -1,11 +1,11 @@
 import type { DayCardExtras } from '../../../../util/triathlon-card'
 import type { TriathlonContext } from '../../runtime/context'
-import { createDayDetailLoader, type DetailPayload } from '../data'
 import { dayCardActivitiesExpanded } from '../../../../util/triathlon-card'
 import { rootNavSignal } from '../../../scripts/root-lifecycle'
 import { TRI_POWER_FILTER_EVENT } from '../../runtime/preferences'
 import { setupPowerCurveTicks } from '../../shell/power-curve-ticks'
 import { onCardToggle } from '../comparison'
+import { createDayDetailLoader, type DetailPayload } from '../data'
 import { mountDaySleepCharts } from '../day-sleep'
 import { mountDayTrack } from '../day-track'
 import { dayExtrasFromDataset } from '../embed-settings'
@@ -244,20 +244,23 @@ export const setupDayEmbeds = (context: TriathlonContext): (() => void) | null =
       loading = true
       upgradeObserver.unobserve(embed)
       upgradeByEmbed.delete(embed)
-      void loadDay(detailPath, date).then(data => {
-        loading = false
-        if (!live || cleaned || lifecycleSignal.aborted || !embed.isConnected) return
-        payload = data
-        if (analysisPointerActive) {
-          deferredPayload = data
-          return
-        }
-        render(data)
-      }, (error: unknown) => {
-        loading = false
-        if (live && !cleaned && !context.signal.aborted)
-          console.warn(`Unable to load triathlon charts for ${date}`, error)
-      })
+      void loadDay(detailPath, date).then(
+        data => {
+          loading = false
+          if (!live || cleaned || lifecycleSignal.aborted || !embed.isConnected) return
+          payload = data
+          if (analysisPointerActive) {
+            deferredPayload = data
+            return
+          }
+          render(data)
+        },
+        (error: unknown) => {
+          loading = false
+          if (live && !cleaned && !context.signal.aborted)
+            console.warn(`Unable to load triathlon charts for ${date}`, error)
+        },
+      )
     }
     const onUnit = () => (payload ? render(payload) : upgrade())
     window.addEventListener('tri:unit', onUnit)
@@ -304,7 +307,8 @@ export const setupDayEmbeds = (context: TriathlonContext): (() => void) | null =
       const onChartEnter = (event: PointerEvent): void => {
         if (!(event.target instanceof Element)) return
         const chart = event.target.closest('.tri-elev')
-        if (!chart || (event.relatedTarget instanceof Node && chart.contains(event.relatedTarget))) return
+        if (!chart || (event.relatedTarget instanceof Node && chart.contains(event.relatedTarget)))
+          return
         upgrade()
       }
       embed.addEventListener('focusin', onKeyboardFocus)

@@ -10,7 +10,12 @@ import { STRAVA_DETAIL_INDEX_KIND } from '../../../util/strava-detail'
 import { estimateSwimPhysiology } from '../../../util/swim-physiology'
 import { buildSwimPowerEstimate } from '../../../util/swim-power'
 import { buildTriathlonDailyAnalytics } from '../../../util/triathlon-day-analytics'
-import { createDayDetailLoader, detailContextFromPayload, isActivityDetail, readDetailPayload } from './data'
+import {
+  createDayDetailLoader,
+  detailContextFromPayload,
+  isActivityDetail,
+  readDetailPayload,
+} from './data'
 
 const emptyAnalyses = {
   native: { myWindsock: null, pelotan: null },
@@ -187,7 +192,11 @@ test('loads activity shards alongside manual sauna daily analytics', async () =>
     const values: Record<string, unknown> = {
       '/static/strava-detail.json': {
         kind: STRAVA_DETAIL_INDEX_KIND,
-        shards: ['strava-detail/2026-08.json', 'strava-detail/2026-08-2.json', 'strava-detail/2026-07.json'],
+        shards: [
+          'strava-detail/2026-08.json',
+          'strava-detail/2026-08-2.json',
+          'strava-detail/2026-07.json',
+        ],
         health: {},
         dailyAnalytics,
         runPowerCurveRef,
@@ -230,7 +239,7 @@ test('loads activity shards alongside manual sauna daily analytics', async () =>
     assert.equal(payload.ftp, 250)
     assert.deepEqual(detailContextFromPayload(payload).runCurveRef, runPowerCurveRef)
     assert.deepEqual(detailContextFromPayload(payload).runCurveYearRef, runPowerCurveYearRef)
-    assert.deepEqual(payload.dailyAnalytics, dailyAnalytics)
+    assert.deepEqual(payload.dailyAnalytics, JSON.parse(JSON.stringify(dailyAnalytics)))
     assert.equal(payload.dailyAnalytics?.['2026-08-02'].heat?.source, 'manual-sauna')
     assert.deepEqual(requested.sort(), [
       '/static/strava-detail.json',
@@ -243,7 +252,7 @@ test('loads activity shards alongside manual sauna daily analytics', async () =>
     const loadDay = createDayDetailLoader(controller.signal)
     const day = await loadDay(response.url, '2026-08-02')
     assert.deepEqual(Object.keys(day.details).sort(), ['2', '6'])
-    assert.deepEqual(day.dailyAnalytics, dailyAnalytics)
+    assert.deepEqual(day.dailyAnalytics, payload.dailyAnalytics)
     assert.equal(day.ftp, 250)
     assert.deepEqual(requested.sort(), [
       '/static/strava-detail.json',
@@ -252,6 +261,10 @@ test('loads activity shards alongside manual sauna daily analytics', async () =>
     ])
     await assert.rejects(loadDay(response.url, '2026-08-03'), /invalid.*3/)
     assert.equal(requested.length, 3)
+    invalidNeighbor = false
+    const repaired = await loadDay(response.url, '2026-08-03')
+    assert.deepEqual(Object.keys(repaired.details), ['3'])
+    assert.deepEqual(requested.slice(3), ['/static/strava-detail/2026-08.json'])
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close(error => (error ? reject(error) : resolve())),
