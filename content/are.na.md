@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-11-28 08:58:09 GMT-05:00
+modified: 2026-12-01 08:58:26 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -873,6 +873,21 @@ title: are.na
 - [meta]:
   - view: list
 
+- https://x.com/fudgeposting/status/2118181432795509093 -- Fudge jokes about overlapping social circles
+  - [meta]:
+    - date: 12/01/2026
+    - tags: [social networks, humor]
+    - later: true
+- https://x.com/noampomsky/status/2118431334817542475 -- Ava on permission and boundaries when giving honest feedback
+  - [meta]:
+    - date: 12/01/2026
+    - tags: [relationships, feedback]
+    - later: true
+- https://x.com/noampomsky/status/2117714437729861806 -- Ava on ambition and emotional capacity
+  - [meta]:
+    - date: 11/29/2026
+    - tags: [ambition, emotional resilience]
+    - later: true
 - https://x.com/jess_ann_pin/status/2117365529170362595 -- Jessica Pin shares Nikki Glaser on foreplay
   - [meta]:
     - date: 11/28/2026
@@ -4139,6 +4154,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/who_intheworld/status/2118143159884513663 -- Katherine Hu shares her personal website
+  - [meta]:
+    - date: 11/29/2026
+    - tags: [personal websites, portfolio]
+    - later: true
 - https://x.com/TempletonAdly -- Adly Templeton
   - [meta]:
     - date: 11/26/2026
@@ -10959,6 +10979,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/josefchen/status/2117749992420946241 -- Agentic Robotics Flips the Build Order
+  - [meta]:
+    - date: 11/29/2026
+    - tags: [robotics, coding agents]
+    - later: true
 - https://x.com/divya_venn/status/2117452841094983962 -- How to find love as an ugly man
   - [meta]:
     - date: 11/28/2026
@@ -14933,6 +14958,31 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/GoodfireAI/status/2118393112737591387 -- Goodfire on mechanistic shaping and monitoring risks
+  - [meta]:
+    - date: 12/01/2026
+    - tags: [mechanistic interpretability, post-training]
+    - later: true
+- https://x.com/thomas_fel_/status/2118391101359026612 -- Thomas Fel introduces Mechanistic Shaping for post-training
+  - [meta]:
+    - date: 11/30/2026
+    - tags: [mechanistic interpretability, post-training]
+    - later: true
+- https://x.com/Nouamanetazi/status/2118412817116369254 -- Nouamane Tazi shares The Ultimate MoE Training Handbook
+  - [meta]:
+    - date: 11/30/2026
+    - tags: [mixture of experts, distributed training]
+    - later: true
+- https://x.com/wilhelmscreamin/status/2118385441032544351 -- Catherine recommends research synthesis and replications for AI safety newcomers
+  - [meta]:
+    - date: 11/30/2026
+    - tags: [ai safety, research practice]
+    - later: true
+- https://x.com/EngramLab/status/2118123540616716631 -- Engram on reinforcement learning for using text memories
+  - [meta]:
+    - date: 11/30/2026
+    - tags: [reinforcement learning, agent memory]
+    - later: true
 - https://x.com/NeelNanda5/status/2117375052618539485 -- Neel Nanda on weight-space programming and interpretability
   - [meta]:
     - date: 11/28/2026
@@ -18868,6 +18918,11 @@ title: are.na
 
 ## opinions
 
+- https://x.com/Aella_Girl/status/2118248003870089657 -- Aella on emotional stability and casual relationships
+  - [meta]:
+    - date: 11/30/2026
+    - tags: [relationships, emotional stability]
+    - later: true
 - https://x.com/tenobrus/status/2113437659314241904 -- Tenobrus’s skepticism about ambitious AI neolabs
   - [meta]:
     - date: 11/19/2026
@@ -19508,6 +19563,11 @@ title: are.na
 
 ## life is literature
 
+- https://x.com/QiaochuYuan/status/2118397688240918860 -- Qiaochu Yuan on writing as a way to develop thought
+  - [meta]:
+    - date: 12/01/2026
+    - tags: [writing practice, thinking]
+    - later: true
 - https://x.com/zetalyrae/status/2114511441801932966 -- Fernando Borretti on the precision of Quine's prose
   - [meta]:
     - date: 11/22/2026
@@ -21558,6 +21618,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/xhfloz/status/2118387528910753916 -- XH on holding convictions without becoming embittered
+  - [meta]:
+    - date: 11/29/2026
+    - tags: [conviction, resilience]
+    - later: true
 - https://x.com/praxiss/status/2115374037509501218 -- Praxis on Lyotard, embodiment and the survival of thought
   - [meta]:
     - date: 11/26/2026
@@ -23802,6 +23867,16 @@ title: are.na
 
 ## design
 
+- https://x.com/elou/status/2117310054479401127 -- Emily Campbell on human-centered design for agentic systems
+  - [meta]:
+    - date: 11/29/2026
+    - tags: [human-centered design, service design]
+    - later: true
+- https://x.com/xhfloz/status/2106766554029330844 -- XH proposes a design exploration and reportage group
+  - [meta]:
+    - date: 11/29/2026
+    - tags: [design research, technology criticism]
+    - later: true
 - https://x.com/azlenelza/status/2117497177576718582 -- Azlen experiments with procedural rug patterns
   - [meta]:
     - date: 11/28/2026
@@ -24539,6 +24614,11 @@ title: are.na
 
 ## video
 
+- https://x.com/Trail_Cams/status/2118402975718940851 -- Trail-camera footage of an orangutan at a forest tree
+  - [meta]:
+    - date: 11/30/2026
+    - tags: [wildlife, trail cameras]
+    - later: true
 - https://x.com/noampomsky/status/2117342085892444359 -- Ava shares Nullzine's illustrated Jung video
   - [meta]:
     - date: 11/28/2026
@@ -25684,6 +25764,11 @@ title: are.na
 
 ## arts
 
+- https://x.com/aseperatecinema/status/2118403527273783536 -- Club shy-hulud on cinematic eroticism in Revolver
+  - [meta]:
+    - date: 11/30/2026
+    - tags: [cinema, revolver]
+    - later: true
 - https://en.wikipedia.org/wiki/Obelisk -- Obelisk
   - [meta]:
     - date: 11/10/2026
@@ -26269,6 +26354,16 @@ title: are.na
 
 ## resources
 
+- https://x.com/rachcorrine/status/2118336567274045606 -- Rachel shares a free gift guide
+  - [meta]:
+    - date: 12/01/2026
+    - tags: [gift guides, shopping]
+    - later: true
+- https://x.com/hollycurates/status/2117430942016950342 -- Holly Blake recommends six essays on meaning and interpretation
+  - [meta]:
+    - date: 11/29/2026
+    - tags: [media theory, art criticism]
+    - later: true
 - https://x.com/shipranotes/status/2114479506354470979 -- Shipra collects fourteen reading and writing websites
   - [meta]:
     - date: 11/21/2026
@@ -27997,6 +28092,16 @@ title: are.na
 
 ## interfaces
 
+- https://x.com/andy_matuschak/status/2118432269283344517 -- Andy Matuschak on the difficulty of prototyping direct manipulation
+  - [meta]:
+    - date: 12/01/2026
+    - tags: [direct manipulation, prototyping]
+    - later: true
+- https://x.com/disconcision/status/2117673340676792663 -- Andrew Blinn introduces Declarative Dragging
+  - [meta]:
+    - date: 12/01/2026
+    - tags: [direct manipulation, declarative interfaces]
+    - later: true
 - https://x.com/Mappletons/status/2114779610596675824 -- Maggie Appleton on interface grammars for design agents
   - [meta]:
     - date: 11/27/2026
@@ -28160,6 +28265,16 @@ title: are.na
 
 ## typography
 
+- https://x.com/julianleiss/status/2118406663434879113 -- Julian Leiss explores visual forms from a Borges poem
+  - [meta]:
+    - date: 12/01/2026
+    - tags: [motion typography, data visualization]
+    - later: true
+- https://x.com/rafcespedes/status/2117987882296361172 -- Raf Cespedes demonstrates a variable handwriting engine
+  - [meta]:
+    - date: 11/30/2026
+    - tags: [handwriting, generative typography]
+    - later: true
 - https://x.com/azlenelza/status/2116338540560953479 -- Azlen introduces Initialis procedural initials
   - [meta]:
     - date: 11/27/2026
