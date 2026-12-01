@@ -88,7 +88,7 @@ maintenance:
     - - type: CeramicSpeed OSPW RS 5 Spoke
       - bikeId: b18037537
       - id: ceramicspeed
-      - distance: 2734.18
+      - distance: 2760.78
       - range:
           - end: null
             start: '2026-08-10'
@@ -102,7 +102,7 @@ maintenance:
       - reason: upgrades to CeramicSpeed
     - - type: CeramicSpeed T47 BBright for Shimano
       - bikeId: b18037537
-      - distance: 967.88
+      - distance: 994.49
       - range:
           - end: null
             start: '2026-10-08'
@@ -168,7 +168,7 @@ maintenance:
       bikeId: b18037537
       chainring: carbonti
       cycles:
-        - distance: 0
+        - distance: 0.00
           end: null
           reasoning: waxed with cyclowax
           start: '2026-11-12'
@@ -189,11 +189,11 @@ maintenance:
       bikeId: b18037537
       chainring: carbonti
       cycles:
-        - distance: 341.41
+        - distance: 368.01
           end: null
           reasoning: waxed with cyclowax
           start: '2026-11-12'
-      distance: 341.41
+      distance: 368.01
       lubricant: null
       ospw: ceramicspeed
       range:
@@ -218,7 +218,7 @@ maintenance:
     - - type: CarbonTi 54-40T
       - bikeId: b18037537
       - id: carbonti
-      - distance: 2319.77
+      - distance: 2346.37
       - range:
           - end: null
             reason: null
@@ -234,7 +234,7 @@ maintenance:
       - reason: upgrades to Selle Italia SLR 3D Elite L3 145mm
     - - type: Selle Italia SLR 3D Elite L3 145mm
       - bikeId: b18037537
-      - distance: 907.79
+      - distance: 934.40
       - range:
           - end: null
             start: '2026-10-09'
@@ -320,7 +320,7 @@ maintenance:
           - reason: training to race tires
         - - type: Pirelli P Zero Race SL-R 700x28c
           - bikeId: b18037537
-          - distance: 1131
+          - distance: 1131.00
           - range:
               - end: '2026-08-10'
                 reason: punctures and big ruptures, but fixed
@@ -352,7 +352,7 @@ maintenance:
       tube:
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 875.4
+          - distance: 875.40
           - range:
               - end: '2026-08-17'
                 reason: big punctures, but will be the backup now.
