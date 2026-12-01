@@ -560,6 +560,11 @@
     }
 
     .two-cols {
+      img {
+        display: block;
+        content-visibility: visible;
+      }
+
       @container profile (min-width: 42rem) {
         columns: 2;
         column-gap: 2.5rem;

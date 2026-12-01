@@ -9,7 +9,7 @@ description: or i might be that fish in the sea, for you.
 dropcap: goudy
 id: dating
 layout: newspaper
-modified: 2026-11-28 21:08:14 GMT-05:00
+modified: 2026-11-28 22:00:05 GMT-05:00
 readonly: true
 separator: grapevine
 slides: true
@@ -196,8 +196,6 @@ There are a few topics I hold dear to my heart. Ideas and [[movies/tenet|_tenet_
 
 ## more about me
 
-_some brainfart about stuff you might want to learn more :hehe:_
-
 ### random facts
 
 - Sometimes I just sit under the rain to feel
@@ -211,14 +209,11 @@ _some brainfart about stuff you might want to learn more :hehe:_
 
 ### what i enjoy doing
 
-- **I'm training for various triathlon distances**, including IRONMAN and some extreme events. Feel free to check out my progress in the [daily stream](https://stream.aarnphm.xyz) or the [feed](https://t.aarnphm.xyz/feed)/[calendar](https://t.aarnphm.xyz/calendar)
-  <div class="two-cols">
-
+- **I'm training for various triathlon distances**, including IRONMAN and some extreme events. Feel free to check out my progress in the [daily stream](https://stream.aarnphm.xyz) or the [feed](https://t.aarnphm.xyz/feed)/[calendar](https://t.aarnphm.xyz/calendar) <div class="two-cols">
   - <div data-triathlon-latest data-triathlon-activities="11" />
   - An excuse for me to travel. **I'm a bit of a homebody**, so this forces me to get out of my comfort zone. Here is a random picture of me on a backpacking trip with my colleague at Yosemite Falls.
     ![[thoughts/images/me-in-yosemite.webp#{width:100%; height:auto; margin:0}]]
   - I used to do rock climbing. My goal was to comfortably climb {{sidenotes[V7-V8.]: Grading varies from gym to gym. I mostly climb at Joe's Rock, whose grading system somewhat follows the [Olympic standard for grades](https://en.wikipedia.org/wiki/Sport_climbing_at_the_Summer_Olympics)}}, but it's currently on pause indefinitely for triathlon training.
-
   </div>
 
 - **Food**. I cook and host dinner for my friends[^food].
