@@ -73,6 +73,15 @@ function normalizeStreamPath(raw: string): { path: string; streamRoute: boolean 
   }
 }
 
+// The emitted href is relative to the source page, so its path is wrong at stream host depths;
+// the slug path is canonical but carries no query or fragment, so take those from the href.
+function streamLinkSource(slug: string | undefined, href: string | null | undefined): string {
+  const raw = href ?? ''
+  if (!slug) return raw
+  const suffix = raw.search(/[?#]/)
+  return suffix === -1 ? slug : `${slug}${raw.slice(suffix)}`
+}
+
 export function resolveStreamInternalHref(raw: string): string | null {
   const target = normalizeStreamPath(raw)
   if (!target) return null
@@ -89,7 +98,7 @@ export function transformHostInternalLinks(root: Document | Element) {
   const anchors = root.querySelectorAll<HTMLAnchorElement>('a.internal, a[data-stream-link]')
   anchors.forEach(anchor => {
     if (host === STREAM_HOSTNAME) {
-      const preferred = anchor.dataset.slug ?? anchor.getAttribute('href') ?? ''
+      const preferred = streamLinkSource(anchor.dataset.slug, anchor.getAttribute('href'))
       const target = normalizeStreamPath(preferred)
       if (!target) return
 
@@ -116,7 +125,7 @@ export function transformHostInternalLinks(root: Document | Element) {
   if (host === STREAM_HOSTNAME) {
     const transcludeRefs = root.querySelectorAll<HTMLElement>('.transclude-ref[data-href]')
     transcludeRefs.forEach(ref => {
-      const preferred = ref.dataset.slug ?? ref.dataset.href ?? ''
+      const preferred = streamLinkSource(ref.dataset.slug, ref.dataset.href)
       const target = normalizeStreamPath(preferred)
       if (!target) return
       const absoluteHref = resolveStreamInternalHref(preferred)
