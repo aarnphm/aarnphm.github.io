@@ -20,7 +20,7 @@ tags:
 title: dating docs
 ---
 
-_epistemic status: personal anecdote_
+_epistemic status: high confidence on revealed preferences, medium confidence on my inner-world models, and actively updating on the rest. epistemic effort: ~18 months of iterating on this page plus blunt calibration from close friends and therapy. enjoyment: high, since writing out what I want beats repeating small talk on apps._
 
 > [!important] should we go on a date?
 >
