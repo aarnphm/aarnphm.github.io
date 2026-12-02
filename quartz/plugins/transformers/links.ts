@@ -140,10 +140,11 @@ export const CrawlLinks: QuartzTransformerPlugin<Partial<Options>> = userOpts =>
                 }
               }
 
-              // rewrite link internals if prettylinks is on
+              // rewrite link internals if prettylinks is on; an authored label is kept whole
               if (
                 opts.prettyLinks &&
                 isInternal &&
+                request?.label === undefined &&
                 !(
                   Array.isArray(node.properties.className) &&
                   node.properties.className.includes('tag-link')
