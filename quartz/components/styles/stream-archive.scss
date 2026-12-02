@@ -75,10 +75,25 @@
   box-sizing: border-box;
   padding: 0;
   > .stream-legend > .stream-legend-groups,
-  > .stream-legend > .stream-legend-table {
+  > .stream-legend > .stream-legend-table,
+  &[data-stream-view='index'] > .stream-legend > .stream-legend-groups > .stream-legend-year {
     box-sizing: border-box;
     border-top: 1px solid var(--stream-line);
     border-inline: 1px solid var(--stream-line);
+  }
+
+  // Each year is its own framed block; the year gap sits between frames.
+  &[data-stream-view='index'] > .stream-legend > .stream-legend-groups {
+    border: 0;
+  }
+
+  // Other views (graphs) share one frame, so their groups stack flush.
+  &:not([data-stream-view='index'])
+    > .stream-legend
+    > .stream-legend-groups
+    > .stream-legend-year
+    + .stream-legend-year {
+    margin-top: 0;
   }
 
   .stream-legend-columns {

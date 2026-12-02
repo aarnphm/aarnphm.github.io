@@ -9,13 +9,15 @@ function leadingSlash(pathname: string): string {
   return pathname.startsWith('/') ? pathname : `/${pathname}`
 }
 
+// Host-canonical stream sections; the stream host drops the /stream prefix from these.
+const STREAM_SECTION = /^\/(?:on|graphs)(?:[/.]|$)/
+
 export function isStreamRoutePathname(pathname: string): boolean {
   const normalized = leadingSlash(pathname)
   return (
     normalized === STREAM_PREFIX ||
     normalized.startsWith(`${STREAM_PREFIX}/`) ||
-    normalized === '/on' ||
-    normalized.startsWith('/on/')
+    STREAM_SECTION.test(normalized)
   )
 }
 
@@ -38,7 +40,8 @@ export function streamHostPathname(pathname: string): string {
 
 export function streamAssetPathname(pathname: string, isDocument: boolean): string {
   const canonical = streamHostPathname(pathname)
-  if (canonical === '/index.xml') return `${STREAM_PREFIX}/index.xml`
+  if (canonical === '/index.xml' || (!isDocument && STREAM_SECTION.test(canonical)))
+    return `${STREAM_PREFIX}${canonical}`
   if (!isDocument) return canonical
   return canonical === '/' ? STREAM_PREFIX : `${STREAM_PREFIX}${canonical}`
 }

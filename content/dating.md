@@ -105,7 +105,7 @@ I [[antilibrary.base|read]] quite a bit; my personal canon includes Simone de Be
 
 [^adopt]: Should we decide to have biological kid(s), I still want to adopt _one_.
 
-**I'm more than happy to be the primary person financially supporting the family**. I'm not imposing any specific gender connotations here, as I don't want want to give a wrong impression (I worry that it reads as one). As a matter of fact, I'm more than happy to share the responsibility! I'm also in the camp of having a _prenup_ (the least romantic sentence, to some people), which protects both of us should anything bad happen. A shared account dedicated to the children is something I also want to do and establish early on.
+**I'm more than happy to be the primary person financially supporting the family**. I'm not imposing any specific gender connotations here, as I don't want to give the wrong impression (I worry that it reads as one). As a matter of fact, I'm more than happy to share the responsibility! I'm also in the camp of having a _prenup_ (the least romantic sentence, to some people), which protects both of us should anything bad happen. A shared account dedicated to the children is something I also want to do and establish early on.
 
 ## cons.
 
