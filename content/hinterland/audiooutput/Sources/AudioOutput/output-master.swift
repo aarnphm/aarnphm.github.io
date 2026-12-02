@@ -58,8 +58,13 @@ final class OutputMaster: ObservableObject {
                     UserDefaults.standard.set(data, forKey: self.settingsKey)
                 }
             }
-            self.route?.setGain(Float(self.level.gain))
-            self.onChange?()
+            if self.hardwareVolume != nil {
+                // The device applies this gain to all its streams directly.
+                self.writeStatus()
+            } else {
+                self.route?.setGain(Float(self.level.gain))
+                self.onChange?()
+            }
         }
     }
 
@@ -102,7 +107,7 @@ final class OutputMaster: ObservableObject {
         defer { writeStatus() }
         guard canControl, let device else { stopRoute(); return }
         if hardwareVolume != nil {
-            stopRoute()
+            // configure() already released the previous route on target change.
             keys.handlesKeys = true
             return
         }
