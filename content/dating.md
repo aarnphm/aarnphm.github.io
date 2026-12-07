@@ -9,7 +9,7 @@ description: or i might be that fish in the sea, for you.
 dropcap: goudy
 id: dating
 layout: newspaper
-modified: 2026-11-28 22:00:05 GMT-05:00
+modified: 2026-12-02 23:25:30 GMT-05:00
 readonly: true
 separator: grapevine
 slides: true
@@ -129,7 +129,7 @@ Aristotle, _Nicomachean Ethics, VIII_
 
 **My sleep**. I sleep a lot better now, possibly because of [[triathlon|training]]. I have also been told that I have sudden tics and small movements in my sleep. I can't really feel them/aware of them happening, so these are recollection from previous partners. I'm working with my physicians to figure this out.
 
-**I can be over-protective at times.** This also comes from past experiences, with friends and in relationships, that I don't want to disclose here on the internet. In them I had to make executive decisions for both of us. The decisions were logically sound, but had a worse impacts on our emotional relationship—which is also part of the reason why my previous partner and I didn't work out. I understand that a relationship has to be built on trust, and I'm learning how through my close friendships with N, C, and Si.
+**I can be over-protective at times.** This also comes from past experiences, with friends and in relationships In them I had to make executive decisions for both of us. The decisions were logically sound, but had a worse impact on our emotional relationship—which is also part of the reason why my previous partner and I didn't work out. I understand that a relationship has to be built on trust, and I'm learning how through my close friendships with N, C, and Si.
 
 **I might be too open-minded.** This can be seen through my dating history, being {{sidenotes[^polyamorous]}}. This was also a while ago (as I'm more fitted with monogamy now), but some of the remnants from that time are still here 😸. I'm definitely not the jealous type, and I'm very open-minded about sex and the general narratives around kinks. I've had a lot of experience, so I'm more than happy to go at your pace. Previous partners have told me that me "being too open had been off-putting from time to time", and I have no reason to doubt them.
 
@@ -151,7 +151,7 @@ Aristotle, _Nicomachean Ethics, VIII_
 
 **I'm attracted to many gender representations**. I really want to have a biological child of my own. Beyond that, I'm equally attracted to people who present androgynously and people who exhibit more feminine traits.
 
-**I'm also flexible with living styles**. Growing up in Vietnam and then proceed to move at a young age for schools makes you rather adventurous. I'm comfortable with living in big cities, to small rural town, or some remote location in Norway, I'm game.
+**I'm also flexible with living styles**. Growing up in Vietnam and moving abroad young for school makes you rather adventurous. I'm comfortable living in a big city, a small rural town, or some remote corner of Norway.
 
 ## we might be compatible if...
 
@@ -192,13 +192,28 @@ Please reach out. Circa [Olah's estimate](https://colah.github.io/personal/micro
 
 ## core tenet
 
-There are a few topics I hold dear to my heart. Ideas and [[movies/tenet|_tenet_]] that excites me daily.
+There are a few priors I keep betting my time on, ideas and [[movies/tenet|_tenet_]] that excite me daily and hold up when pushed.
+
+**Enjoyment is a multiplier, and excitement is usable signal.** Too many ambitious people run on guilt and backchained instrumental goals until their curiosity goes flat. I buy Neel Nanda's framing here: liking the daily loop of what you work on compounds way harder than forcing yourself down a prestigious track. If a kernel bottleneck, a pasta dough, a long bike block, or a conversation keeps me up past midnight poking at it, I trust that gradient and guard playful thinking right beside serious goals.
+
+**Attention is the primitive, and a model of someone is a promise to update.** [[thoughts/love|Love]] and clear [[thoughts/Epistemology|epistemology]] both decompose into sustained attention that stays answerable to reality. Learning what tires a partner, what makes them laugh, and which silences mean thinking versus withdrawing builds expensive interpretive capital inside a [[thoughts/hermeneutics|hermeneutic circle]], specific to the two of you and impossible to transfer. The common failure mode is treating "I know you" as a finished [[thoughts/Compression|compression]] and defending an old prior against the person standing in front of you. Good relationships run a live Bayesian loop: state what I think I heard, let you correct it, look for the change implied by the correction, and check later whether it helped.
+
+**Belief is a map drawn mostly in water.** Frank Ramsey called belief "a map of neighbouring space by which we steer," and most of that map is ocean. Hold strong views loosely, track incentives before trusting claims, and ask dumb questions in public.
+
+**High [[thoughts/Agency|agency]] needs [[thoughts/taste|taste]] sitting next to it.** Seeing extra degrees of freedom and acting on them (cold-emailing people you admire, building weird tools, fixing whatever annoys you) takes you absurdly far. Taste keeps that momentum aimed well: knowing what you find beautiful and why stops you from outsourcing judgment to the local [[thoughts/Overton Window|Overton window]].
+
+**Meliorism over cynicism, and embodied life over disembodied optimization.** Doomerism as a posture bores me, and cosmic spreadsheets that treat present human lives as rounding errors leave me cold. Scaling compute and building [[thoughts/Alignment|aligned]] systems should buy more room for embodied life: cooking for people you love, training your body, reading slowly, showing up when a friend calls. Progress stays contingent on human effort, so building the damn thing is the coherent move.
+
+**[[thoughts/friendship|Friendship]] is the base layer, and friction is part of the product.** Romantic partnership builds on _philia_, adding higher stakes and shared logistics onto the same circuitry of care. Modern software sands away ordinary interpersonal friction, yet bringing over soup when someone gets sick and repairing after a hard fight are where trust forms.
 
 ## more about me
 
 ### random facts
 
-- Sometimes I just sit under the rain to feel
+- Sometimes I sit under the rain just to feel the warmth of my late grand mama's embrace. I don't know why, but it just reminds me of her.
+- I sold my FX3 two years ago to buy [[uses#cookware|cookware]] because I couldn't let it collecting dust while it can be better used somewhere else (not that I was short of capital or anything)
+- My two favorite colors are beige and rosé, and I judge people based on how they cook their eggs.
+- I don't like to, but have always been showing up to [TheLotRadio](https://www.youtube.com/@TheLotRadio) for his set every December.
 
 ### what my friends say about me
 
@@ -219,12 +234,12 @@ There are a few topics I hold dear to my heart. Ideas and [[movies/tenet|_tenet_
 - **Food**. I cook and host dinner for my friends[^food].
   - I make fresh {{sidenotes[tortellini]:rotation of fillings includes ricotta-based, mushroom, and meat-based. I try to make this at least once a month, depending on how busy life gets.}}, {{sidenotes[Velouté]: Considered one of the "mother sauces" by legendary chef Auguste Escoffier. There are many sauces that use Velouté as a base icymi.}}, and tagliatelle[^shape]—this is my form of therapy.
   - I'm happy to cook anything, but you should know that I eat meat.
-  - I learned how to [[uses#cookware.|cook]] through books (Alice Waters's and Thomas Keller's), friends, and my mom.
+  - I learned how to [[uses#cookware|cook]] through books (Alice Waters's and Thomas Keller's), friends, and my mom.
 - **Collecting physical things**, i.e an [[antilibrary.base|antilibrary]], [[mixed#vinyl|vinyl]], [[watch|watches]], [[cinematheque.base|films]], [[thoughts/fashion|fashion]], and [[thoughts/furnitures|furniture]].
   - My main design philosophy inspirations include Bauhaus and Kanso (簡素)
   - I follow Fashion Week quite extensively, especially NYFW and Milan Fashion Week
     - Collina Strada and Sandy Liang are a few favorites of mine lately.
-- **Writing + Reading.**. I tried to write for myself, and the notes on here is my simulacrum. I try to squeeze in any block time for writing and read as much as possible.
+- **Writing + Reading.** I tried to write for myself, and the notes on here are my simulacrum. I try to squeeze in any block time for writing and read as much as possible.
   - ![[thoughts/writing#^ava-writing|thinking as writing]]
   - I use [Curius](https://curius.app/aaron-pham) to save links on the go, but often transfer them back here later.
   - I'm heavily influenced by Michel Foucault, Albert Camus, Ludwig Wittgenstein, Franz Kafka, Raymond Carver, and a few researchers I'm proud to call friends
@@ -232,10 +247,10 @@ There are a few topics I hold dear to my heart. Ideas and [[movies/tenet|_tenet_
     - Yes, I know, it is a thing.
     - ![[embeddings#focus=18773#view=eyJ2IjoxLCJiYXNlIjoiL2VtYmVkZGluZ3MvbGF0ZW50L2YyMTg2MGZhYWE4YWE5NDI2ZmEyZDVhM2FmMGE2NjEwNzFmMTc2YzU5YTYwN2Y5ZGM4Zjc3ODZjNzY0YjllOGEiLCJmb2N1cyI6MTg3NzMsInRhYiI6ImZlYXR1cmVzIiwiZmVhdHVyZXMiOnsic2VsZWN0ZWQiOnsiZGljdCI6ImJhc2UiLCJmIjoyfSwic3RlZXIiOltbInRleHQ6NDQ3IiwtMC40NV0sWyJiYXNlOjIiLDIuMl1dLCJleHBsYWluIjp0cnVlLCJxdWVyeSI6IiIsInBpbiI6ZmFsc2UsImNsdXN0ZXIiOmZhbHNlfSwiYmVuY2giOnsieWF3IjowLjYsInBpdGNoIjowLjUsInpvb20iOjEsInBhblgiOjAsInBhblkiOjAsImF4ZXMiOlsyLDMsNF0sImxldmVsIjoiZG9jcyIsImhpZGRlbiI6MTIsImZlYXRzT24iOmZhbHNlLCJwaWNrZWQiOmZhbHNlLCJmZWF0dXJlIjpudWxsfX0]]
 - **Music.** This is a huge part of my life—I honestly wouldn't be able to function without it.
-  - I prefer classical {{sidenotes[orchestra]: Rach 3, Rhapsody on Paganini]}}, a mix of blues and jazz, 80s rock, and a deep appreciation for house culture when i _want to [[https://www.youtube.com/watch?v=3eRBFkxgG7g|ums ums ums]]_.
+  - I prefer classical {{sidenotes[orchestra]: Rach 3, Rhapsody on Paganini}}, a mix of blues and jazz, 80s rock, and a deep appreciation for house culture when i _want to [[https://www.youtube.com/watch?v=3eRBFkxgG7g|ums ums ums]]_.
 - [I](https://www.youtube.com/watch?v=z0bSdV8DA4M&ab_channel=EpsilonDelta) [watch](https://www.youtube.com/watch?v=cKS47dq5RtA&ab_channel=essentialsalts) [a](https://www.youtube.com/watch?v=BXwALAkPubc&t=673s&ab_channel=HarvardMathematicsDepartment) [decent](https://www.youtube.com/watch?v=i2acsy7Zzfo&ab_channel=HarvardMathematicsDepartment) [amount](https://www.youtube.com/watch?v=4jQTb6sRGLg&ab_channel=GPUMODE) [of](https://www.youtube.com/watch?v=noC3G9oNxro&ab_channel=JuliandeMedeiros) [YouTube](https://www.youtube.com/watch?v=KniNW8Xe4Us&t=3s&ab_channel=SimonOz), [esp](https://www.youtube.com/watch?v=68UcnUdt6xA&t=4s&ab_channel=Sisyphus55) [when](https://www.youtube.com/watch?v=Mc3tTRkjCvE) [I'm](https://www.youtube.com/watch?v=6QyzGgq64MM&ab_channel=CharStiles) [winding](https://www.youtube.com/watch?v=Tt_hDVN5TZE) [down](https://www.youtube.com/watch?v=30YWsGDr8mA&list=PLcGKfGEEONaBNsY_bOj8IhbCPvj6OAdWo&ab_channel=StrangeLoopConference).
 - **Work.** I work a lot, even in my free time. Though I do want to have a more balanced life with future partners in the longer run.
-- **Design.** I [[/|designed this site you're on]], and that's pretty much to the extend of arts that I do. A lot of my friends told me I'm a "designer", but really I'm not (I just like things to look nice and simple.)
+- **Design.** I [[/|designed this site you're on]], and that's pretty much to the extent of arts that I do. A lot of my friends told me I'm a "designer", but really I'm not (I just like things to look nice and simple.)
   - If you're interested in [[colophon|how this website was built]]
 
 [^food]: Michelin-starred chefs spend decades on one cuisine—I find that obsession beautiful.
@@ -246,7 +261,7 @@ There are a few topics I hold dear to my heart. Ideas and [[movies/tenet|_tenet_
     - I usually use an 80:20 ratio.
     - Both flours contain wheat and gluten.
       - I also have made a gluten-free version for my celiac friends before.
-    - Ideally, fresh eggs are preferred, and the yols should be super orange, but slightly yellow yolks work fine too.
+    - Ideally, fresh eggs are preferred, and the yolks should be super orange, but slightly yellow yolks work fine too.
       - The reason being you want your eggs to temp to room temperature, as well as the quality of eggs affects the smoothness and density of the pasta
     - Now for bucatini, you should just use the preset machine cutters. Kitchen Aid has a few of those, highly recommend as an alternative for industrialized pasta machine.
     - Here's the measurement for four servings:
@@ -255,6 +270,12 @@ There are a few topics I hold dear to my heart. Ideas and [[movies/tenet|_tenet_
       - 3 yolks + 1 whole egg
       - water as needed to bring the dough together
     - You can use a food processor to mix the dough (I also do this when I'm short of time). _If you have time_, I prefer the traditional way, which is making a well and developing the gluten by hand.
-      - Now for gluten-free dough, we will need 1tbsp of [xanthan gum](https://en.wikipedia.org/wiki/Xanthan_gum), which is a substitute for gluten here. (You can get xantham gum on Amazon nowadays)
+      - Now for gluten-free dough, we will need 1tbsp of [xanthan gum](https://en.wikipedia.org/wiki/Xanthan_gum), which is a substitute for gluten here. (You can get xanthan gum on Amazon nowadays)
 
 ### things I'm not into
+
+- **Drinking.** Alcohol stopped tasting good to me a while back, and crowded bars drain my battery inside two conversations. I also had family members who are alcoholic, and that scares me.
+- Goodharting intimacy. Treating dating like a Build-A-Bear checklist or auditing a partner for what they optimize in your life kills the encounter, because models only help two people coordinate when they stay secondary to paying attention.
+- Avoidant games and indirect scorekeeping. Hot-and-cold ambiguity and expecting mind-reading erode trust fast; tell me what you want plainly, or tell me no upfront, and you will get the same directness back.
+- Cynicism as an aesthetic and mindless doomscrolling. Outrage is cheap, infinite feeds intensify misery, and acting detached to sound clever wastes a short life.
+- Sloppy software and over-optimized frictionless living. Ugly interfaces bother me even though I complain about building websites, and sanding away ordinary human friction weakens the friendships and partnerships that hold a life together.
