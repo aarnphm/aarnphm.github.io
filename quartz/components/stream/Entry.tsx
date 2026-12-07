@@ -56,6 +56,20 @@ const renderEntryTitle = (entry: StreamEntry): ComponentChild =>
 export { isDraftEntry, isPrivateEntry, isProtectedEntry, isRestrictedEntry, truthyStreamFlag }
 export { getStreamEntrySearchText, getStreamEntryWordCount }
 
+// The first letter carries the drop-cap initial that stream.scss shows on hover.
+const graphInitialLabel = (id: string) => {
+  const letter = id.charAt(0)
+  if (!/[a-z]/i.test(letter)) return id
+  return (
+    <>
+      <span class="stream-entry-graph-initial" data-letter={letter.toUpperCase()}>
+        {letter}
+      </span>
+      {id.slice(1)}
+    </>
+  )
+}
+
 export const formatWordCount = (count: number): string =>
   count === 1 ? '1 word' : `${count} words`
 
@@ -261,20 +275,6 @@ export const renderStreamEntry = (
         )}
         {(graphIds.length > 0 || (!protectedEntry && !privateEntry)) && (
           <div class="stream-entry-actions">
-            {graphIds.length > 0 && (
-              <div class="stream-entry-graphs" role="group" aria-label="graphs">
-                {graphIds.map(id => (
-                  <a
-                    key={id}
-                    class="stream-entry-graph"
-                    href={streamGraphHref(id, entry.id)}
-                    data-no-popover
-                  >
-                    {id}
-                  </a>
-                ))}
-              </div>
-            )}
             {!protectedEntry && !privateEntry && (
               <div class="stream-entry-share" role="group" aria-label="partager cette entrée">
                 <PressKitButtons
@@ -282,6 +282,21 @@ export const renderStreamEntry = (
                   entryId={entry.id}
                   entryUrl={buildStreamEntryPathFromIso(resolvedIsoDate, entry.id) ?? undefined}
                 />
+              </div>
+            )}
+            {graphIds.length > 0 && (
+              <div class="stream-entry-graphs" role="group" aria-label="graphs">
+                {graphIds.map(id => (
+                  <a
+                    key={id}
+                    class="stream-entry-graph"
+                    href={streamGraphHref(id, entry.id)}
+                    aria-label={id}
+                    data-no-popover
+                  >
+                    {graphInitialLabel(id)}
+                  </a>
+                ))}
               </div>
             )}
           </div>

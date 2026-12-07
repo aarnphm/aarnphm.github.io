@@ -18,7 +18,6 @@ import {
 // @ts-ignore
 import script from '../scripts/stream.inline'
 import {
-  formatWordCount,
   getStreamEntryWordCount,
   isProtectedEntry,
   isRestrictedEntry,
@@ -125,7 +124,7 @@ const entryTitle = (entry: StreamEntry): string => {
 
 const entryMeta = (entry: StreamEntry): string => {
   const words = getStreamEntryWordCount(entry)
-  return words > 0 ? formatWordCount(words) : ''
+  return words > 0 ? String(words) : ''
 }
 
 const slugFromPath = (path: string): string => path.replace(/^\//, '')
@@ -239,7 +238,7 @@ export default (() => {
             <th scope="col">day</th>
             <th scope="col">entry</th>
             <th scope="col">tags</th>
-            <th scope="col">length</th>
+            <th scope="col">word count</th>
           </tr>
         </thead>
         <tbody class="stream-legend-entries">

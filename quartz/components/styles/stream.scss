@@ -340,11 +340,93 @@
     font-size: 0.85rem;
 
     .stream-entry-graphs {
+      gap: 0.5rem;
       margin-top: 0;
     }
 
+    // Graph links read like the share links; hover lifts the first letter into the
+    // two-layer drop-cap initial (newspaper/dropcap.scss) as an overlay, so nothing reflows.
     .stream-entry-graph {
+      display: inline;
+      min-height: 0;
+      padding: 0;
       border: 0;
+      background: transparent;
+      color: var(--darkgray);
+      font: inherit;
+      text-decoration: underline;
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          background: transparent;
+          color: var(--dark);
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--secondary);
+        outline-offset: 2px;
+      }
+    }
+
+    .stream-entry-graph-initial {
+      position: relative;
+
+      // Initials faces put the baseline at the em bottom; 0.13em of 1.8em is the reading
+      // face's 0.242em descent, which lifts the overlay onto the text baseline.
+      &::before,
+      &::after {
+        content: attr(data-letter);
+        position: absolute;
+        bottom: 0.13em;
+        left: 50%;
+        z-index: 1;
+        font-size: 1.8em;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 1;
+        // the graph chip lowercases its text; the initials faces only cover A–Z
+        text-transform: uppercase;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-50%);
+        transition: opacity 160ms ease-out;
+      }
+
+      &::before {
+        font-family: var(--mag-initial-ornament);
+        color: var(--mag-ornament);
+      }
+
+      &::after {
+        font-family: var(--mag-initial-letter);
+        color: var(--dark);
+      }
+    }
+
+    .stream-entry-graph:focus-visible .stream-entry-graph-initial {
+      color: transparent;
+      &::before,
+      &::after {
+        opacity: 1;
+      }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .stream-entry-graph:hover .stream-entry-graph-initial {
+        color: transparent;
+        &::before,
+        &::after {
+          opacity: 1;
+        }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stream-entry-graph-initial::before,
+      .stream-entry-graph-initial::after {
+        transition: none;
+      }
     }
 
     .stream-entry-share {
@@ -378,7 +460,7 @@
       }
     }
 
-    .stream-entry-graphs + .stream-entry-share {
+    .stream-entry-share + .stream-entry-graphs {
       margin-inline-start: 0.5rem;
       padding-inline-start: 0.5rem;
       border-inline-start: 1px solid var(--darkgray);
