@@ -883,6 +883,50 @@ function ride(overrides: Partial<RawStravaActivity> = {}): RawStravaActivity {
   }
 }
 
+test('projects authored and provider-inferred running environments into activity details', () => {
+  const treadmill = ride({ id: '201', name: 'Easy run', sportType: 'Run', trainer: true })
+  const track = ride({ id: '202', name: 'Track workout', sportType: 'Run' })
+  const authored = ride({ id: '203', name: 'Easy run', sportType: 'Run', trainer: true })
+  const noTrack = ride({
+    id: '204',
+    name: 'LT Track 800/1600 but we don’t have track so 3/6mins',
+    sportType: 'Run',
+  })
+  const cache: StravaRawCache = {
+    athleteId: '1',
+    auth: { refreshToken: '', obtainedAt: 0 },
+    lastSync: 0,
+    lastActivityStart: 0,
+    activities: { '201': treadmill, '202': track, '203': authored, '204': noTrack },
+  }
+  const tracking = parseTrackingBlock(
+    null,
+    'activity: 203\nrunEnvironment: track\ntrackLengthM: 200',
+  )?.activity
+  assert.ok(tracking)
+  const payload = buildPayload(
+    cache,
+    null,
+    null,
+    '2026-06-01',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    [tracking],
+  )
+
+  assert.equal(payload.details['201'].runEnvironment, 'treadmill')
+  assert.equal(payload.details['202'].runEnvironment, 'track')
+  assert.equal(payload.details['203'].runEnvironment, 'track')
+  assert.equal(payload.details['203'].trackLengthM, 200)
+  assert.equal(payload.details['204'].runEnvironment, undefined)
+})
+
 test('merges late linked Garmin training effect and stamina while retaining outdoor Strava telemetry', () => {
   const activity = ride({
     id: '20092789179',

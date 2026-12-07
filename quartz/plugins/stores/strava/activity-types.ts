@@ -180,6 +180,8 @@ export interface ActivityAnalyses {
 
 export interface StravaActivityDetail {
   id: string
+  runEnvironment?: 'track' | 'treadmill'
+  trackLengthM?: number
   equipment?: ActivityEquipment
   sources?: ActivitySource[]
   virtual?: boolean

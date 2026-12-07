@@ -68,6 +68,8 @@ export interface TrainingExclusion {
 export interface ActivityTrackingEntry {
   activityId: string
   garminActivityId: number | null
+  runEnvironment?: 'track' | 'treadmill'
+  trackLengthM?: number
   wahooFitPath?: string
   power?: 'wahoo' | 'strava' | 'garmin'
   computer?: string
@@ -316,6 +318,8 @@ export function parseTrackingBlock(
   const garminActivityId = parseOptionalActivityId(body.garmin)
   const wahooFitPath = body.wahoo == null ? null : parseWahooFitLink(body.wahoo)
   const computer = body.computer || undefined
+  const runEnvironment = body.runenvironment?.toLowerCase()
+  const trackLengthM = body.tracklengthm == null ? undefined : Number(body.tracklengthm)
   const virtual = body.virtual?.toLowerCase()
   const power = body.power?.toLowerCase()
   const activity: ActivityTrackingEntry | null =
@@ -323,15 +327,21 @@ export function parseTrackingBlock(
     garminActivityId !== undefined &&
     (body.wahoo == null || wahooFitPath != null) &&
     (power == null || power === 'wahoo' || power === 'strava' || power === 'garmin') &&
+    (runEnvironment == null || runEnvironment === 'track' || runEnvironment === 'treadmill') &&
+    (trackLengthM == null || (Number.isFinite(trackLengthM) && trackLengthM > 0)) &&
+    (trackLengthM == null || runEnvironment === 'track') &&
     (garminActivityId != null ||
       wahooFitPath != null ||
       computer != null ||
       virtual != null ||
-      power != null) &&
+      power != null ||
+      runEnvironment != null) &&
     (virtual == null || virtual === 'true' || virtual === 'false')
       ? {
           activityId: linkedActivityId,
           garminActivityId,
+          ...(runEnvironment ? { runEnvironment } : {}),
+          ...(trackLengthM != null ? { trackLengthM } : {}),
           ...(wahooFitPath ? { wahooFitPath } : {}),
           ...(power ? { power } : {}),
           ...(computer ? { computer } : {}),

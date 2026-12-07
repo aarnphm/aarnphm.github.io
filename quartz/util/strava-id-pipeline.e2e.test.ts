@@ -105,6 +105,26 @@ test('exact IDs survive cache ingestion, payload and map serialization, tracking
       readTriathlonPreview(JSON.parse(JSON.stringify(preview)), date)?.activities.map(a => a.id),
       ids,
     )
+    const trackPreview = buildTriathlonPreview({
+      date,
+      details: Object.values(payload.details).map(detail => ({
+        ...detail,
+        sport: 'run',
+        runEnvironment: 'track',
+        trackLengthM: 333.5,
+        route: [],
+        mapRoute: [],
+      })),
+      activities: new Map(),
+      daily: null,
+      event: null,
+    })
+    const roundTrippedTrack = readTriathlonPreview(JSON.parse(JSON.stringify(trackPreview)), date)
+    assert.ok(roundTrippedTrack)
+    assert.equal(roundTrippedTrack.activities[0].runEnvironment, 'track')
+    assert.equal(roundTrippedTrack.activities[0].trackLengthM, 333.5)
+    assert.equal(roundTrippedTrack.activities[0].trace, null)
+    assert.equal('venueIllustration' in roundTrippedTrack.activities[0], false)
     const hashRoute = { timeS: [0], latlng: [[43, -79]] as [number, number][] }
     const oldHash = createHash('sha256')
       .update(JSON.stringify({ activityId: 42, start: date, end: date, route: [[0, 43, -79]] }))

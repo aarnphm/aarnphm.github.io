@@ -84,6 +84,16 @@ test('validates nonempty authored computer text for cycling details', () => {
   )
 })
 
+test('validates optional run environment and track length detail fields', () => {
+  const activity = detail(1, '2026-09-17', 'run')
+  assert.equal(isActivityDetail({ ...activity, runEnvironment: 'treadmill' }), true)
+  assert.equal(isActivityDetail({ ...activity, runEnvironment: 'track', trackLengthM: 200 }), true)
+  assert.equal(isActivityDetail({ ...activity, runEnvironment: 'road' }), false)
+  assert.equal(isActivityDetail({ ...activity, runEnvironment: 'track', trackLengthM: 0 }), false)
+  assert.equal(isActivityDetail({ ...activity, trackLengthM: 200 }), false)
+  assert.equal(isActivityDetail({ ...activity, sport: 'bike', runEnvironment: 'treadmill' }), false)
+})
+
 test('retains calculated run efforts through JSON and rejects invalid telemetry', () => {
   const effort = {
     label: '400m',

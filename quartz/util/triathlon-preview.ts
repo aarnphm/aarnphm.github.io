@@ -53,6 +53,9 @@ export interface TriathlonPreviewActivity {
   virtual: boolean
   /** Strava EBikeRide; absent from older payloads. */
   electric?: boolean
+  /** Run venue metadata; absent from older payloads. */
+  runEnvironment?: 'track' | 'treadmill'
+  trackLengthM?: number
   /** Route shape as SVG path data in a 100×100 box; no coordinates leave the build. */
   trace: string | null
   /** Pool swims only: lengths on an elapsed-time axis, absent from older payloads. */
@@ -318,6 +321,8 @@ export function buildTriathlonPreview(input: {
         location: detail.location,
         virtual: detail.virtual === true,
         electric: detail.electric === true,
+        runEnvironment: detail.runEnvironment,
+        trackLengthM: positive(detail.trackLengthM) ?? undefined,
         trace: previewTrace(detail),
         pool: poolChart(detail),
       }),
@@ -359,6 +364,13 @@ function isPreviewActivity(value: unknown): value is TriathlonPreviewActivity {
     (value.location === null || typeof value.location === 'string') &&
     typeof value.virtual === 'boolean' &&
     (value.electric === undefined || typeof value.electric === 'boolean') &&
+    (value.runEnvironment === undefined ||
+      value.runEnvironment === 'track' ||
+      value.runEnvironment === 'treadmill') &&
+    (value.trackLengthM === undefined ||
+      (typeof value.trackLengthM === 'number' &&
+        Number.isFinite(value.trackLengthM) &&
+        value.trackLengthM > 0)) &&
     (value.trace === null || typeof value.trace === 'string') &&
     (value.pool === undefined ||
       value.pool === null ||

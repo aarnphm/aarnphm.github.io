@@ -124,6 +124,17 @@ export const isActivityDetail = (value: unknown): value is StravaActivityDetail 
     stravaId(value.id) === null ||
     !/^\d{4}-\d{2}-\d{2}$/.test(typeof value.date === 'string' ? value.date : '') ||
     !isActivityKind(value.sport) ||
+    !(
+      value.runEnvironment === undefined ||
+      (value.sport === 'run' &&
+        (value.runEnvironment === 'track' || value.runEnvironment === 'treadmill'))
+    ) ||
+    !(
+      value.trackLengthM === undefined ||
+      (value.sport === 'run' && value.runEnvironment === 'track' && finite(value.trackLengthM))
+    ) ||
+    (value.trackLengthM !== undefined &&
+      (!finite(value.trackLengthM) || value.trackLengthM <= 0)) ||
     !(value.commute === undefined || typeof value.commute === 'boolean') ||
     (value.sport === 'run' && !isRunBestEfforts(value.bestEfforts)) ||
     !isWahooVerification(value.wahoo) ||

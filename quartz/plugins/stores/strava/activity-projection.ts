@@ -216,6 +216,19 @@ export function projectActivityDetail(
     powerCurves.get(id),
     activityCriticalPowers.get(id) ?? null,
   )
+  if (sport === 'run') {
+    const authoredRun = trackingById.get(a.id)
+    const providerRunEnvironment =
+      a.trainer === true || /\btreadmill\b/i.test(a.name)
+        ? 'treadmill'
+        : /^(?:indoor\s+)?track\s+(?:run|workout|session|intervals?)\b/i.test(a.name)
+          ? 'track'
+          : undefined
+    const runEnvironment = authoredRun?.runEnvironment ?? providerRunEnvironment
+    if (runEnvironment) detail.runEnvironment = runEnvironment
+    if (runEnvironment === 'track' && authoredRun?.trackLengthM != null)
+      detail.trackLengthM = authoredRun.trackLengthM
+  }
   if (sport === 'strength')
     detail.strength = inferStrengthPrescription(
       original.name,

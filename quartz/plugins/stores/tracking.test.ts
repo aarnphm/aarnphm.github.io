@@ -12,6 +12,29 @@ test('parses an explicit power provider and rejects unsupported selectors', () =
     assert.equal(parseTrackingBlock(null, `activity: 101\nvirtual: true\npower: ${power}`), null)
 })
 
+test('parses authored run environment and track length in metres', () => {
+  assert.deepEqual(
+    parseTrackingBlock(null, 'activity: 101\nrunEnvironment: track\ntrackLengthM: 200')?.activity,
+    {
+      activityId: '101',
+      garminActivityId: null,
+      runEnvironment: 'track',
+      trackLengthM: 200,
+      virtual: false,
+    },
+  )
+  assert.equal(
+    parseTrackingBlock(null, 'activity: 101\nrunEnvironment: treadmill')?.activity?.runEnvironment,
+    'treadmill',
+  )
+  for (const block of [
+    'activity: 101\nrunEnvironment: road',
+    'activity: 101\nrunEnvironment: treadmill\ntrackLengthM: 200',
+    'activity: 101\nrunEnvironment: track\ntrackLengthM: 0',
+  ])
+    assert.equal(parseTrackingBlock(null, block), null)
+})
+
 test('parses authored computer text with or without a provider attachment', () => {
   for (const attachment of ['', '\ngarmin: 24401552199']) {
     assert.deepEqual(
