@@ -5,6 +5,7 @@ import type {
   TriathlonPreviewTarget,
 } from '../../util/triathlon-preview'
 import { SPORT_ICON, activityIcon, type ActivityKind } from '../../plugins/stores/strava'
+import { RUN_VENUE_PATHS, RUN_VENUE_VIEWBOX } from '../../util/run-venue-drawing'
 import {
   computeTriathlonCalcTimes,
   formatDurationClock,
@@ -141,15 +142,22 @@ export function windowPreview(options: {
 }
 
 function traceFigure(activity: TriathlonPreviewActivity): SVGSVGElement | null {
-  if (!activity.trace) return null
+  const venuePaths = activity.trace
+    ? []
+    : activity.sport === 'run' && activity.runEnvironment
+      ? RUN_VENUE_PATHS[activity.runEnvironment]
+      : []
+  if (!activity.trace && venuePaths.length === 0) return null
   const svg = document.createElementNS(SVG_NS, 'svg')
   svg.dataset.sport = activity.sport
-  svg.setAttribute('viewBox', '-6 -6 112 112')
+  svg.setAttribute('viewBox', activity.trace ? '-6 -6 112 112' : RUN_VENUE_VIEWBOX)
   svg.setAttribute('aria-hidden', 'true')
-  const path = document.createElementNS(SVG_NS, 'path')
-  path.setAttribute('d', activity.trace)
-  path.setAttribute('vector-effect', 'non-scaling-stroke')
-  svg.appendChild(path)
+  for (const d of activity.trace ? [activity.trace] : venuePaths) {
+    const path = document.createElementNS(SVG_NS, 'path')
+    path.setAttribute('d', d)
+    path.setAttribute('vector-effect', 'non-scaling-stroke')
+    svg.appendChild(path)
+  }
   return svg
 }
 
@@ -173,10 +181,14 @@ function poolFigure(activity: TriathlonPreviewActivity): SVGSVGElement | null {
 
 const longestTrace = (
   activities: readonly TriathlonPreviewActivity[],
-): TriathlonPreviewActivity | undefined =>
-  [...activities]
-    .filter(activity => activity.trace)
-    .sort((left, right) => right.distanceKm - left.distanceKm)[0]
+): TriathlonPreviewActivity | undefined => {
+  const longest = (candidates: readonly TriathlonPreviewActivity[]) =>
+    [...candidates].sort((left, right) => right.distanceKm - left.distanceKm)[0]
+  return (
+    longest(activities.filter(activity => activity.trace)) ??
+    longest(activities.filter(activity => activity.sport === 'run' && activity.runEnvironment))
+  )
+}
 
 function dayMeta(
   p: TriathlonPresentation,
@@ -185,6 +197,9 @@ function dayMeta(
 ): string[] {
   if (focus) {
     const items = [focus.sport, sessionSummary(p, focus)]
+    if (focus.runEnvironment === 'track' && focus.trackLengthM != null)
+      items.push(`track · ${focus.trackLengthM} m`)
+    else if (focus.runEnvironment) items.push(focus.runEnvironment)
     const watts = focus.npWatts ?? focus.avgWatts
     if (watts != null) items.push(`${Math.round(watts)} W`)
     if (focus.virtual) items.push('virtual')
@@ -219,7 +234,7 @@ export function renderTriathlonPreview(
     ? preview.activities.find(activity => String(activity.id) === target.activityId)
     : undefined
   const href = focus ? `${dayHref}#${triathlonActivityAnchor(focus.id) ?? ''}` : dayHref
-  const traced = focus?.trace ? focus : focus ? undefined : longestTrace(preview.activities)
+  const traced = focus ?? longestTrace(preview.activities)
   const body =
     traced || focus
       ? null
@@ -234,7 +249,7 @@ export function renderTriathlonPreview(
       icon: (focus ?? traced)?.sport ?? preview.activities[0]?.sport ?? 'day',
       electric: (focus ?? traced ?? preview.activities[0])?.electric,
       meta: dayMeta(p, preview, focus),
-      trace: traced ? traceFigure(traced) : focus ? poolFigure(focus) : null,
+      trace: (traced ? traceFigure(traced) : null) ?? (focus ? poolFigure(focus) : null),
       body,
     }),
     'text/x-triathlon',

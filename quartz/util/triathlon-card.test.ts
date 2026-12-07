@@ -3723,6 +3723,22 @@ const analysisRanges = (): ActivityAnalysisRange[] => [
   },
 ]
 
+test('run venue illustrations use the activity setting and preserve recorded routes', () => {
+  const run = detail({ sport: 'run', route: [], distanceKm: 2.5 })
+  const card = (overrides: Partial<StravaActivityDetail>) =>
+    buildActivity(factory, { ...run, ...overrides })
+  const treadmill = byClass(card({ runEnvironment: 'treadmill' }), 'tri-run-venue')[0]
+  assert.ok(treadmill)
+  assert.equal(byTag(treadmill, 'svg').length, 1)
+  assert.equal(text(treadmill), 'treadmill')
+  const track = card({ runEnvironment: 'track', trackLengthM: 200 })
+  assert.match(text(byClass(track, 'tri-run-venue')[0]), /200 m.*12.5 laps/)
+  const gpsTrack = card({ ...analysisDetail(), sport: 'run', runEnvironment: 'track' })
+  assert.equal(byClass(gpsTrack, 'tri-route-path').length, 1)
+  assert.match(text(byClass(gpsTrack, 'tri-run-venue')[0]), /400 m.*default/)
+  assert.equal(byClass(card({}), 'tri-run-venue').length, 0)
+})
+
 const analysisDetail = (): StravaActivityDetail =>
   detail({
     analysisRanges: analysisRanges(),

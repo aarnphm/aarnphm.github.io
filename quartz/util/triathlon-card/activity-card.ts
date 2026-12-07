@@ -53,6 +53,7 @@ import {
   buildRunVerticalMetricChart,
 } from './run-mechanics-traces'
 import { buildRunStrideCadenceChart } from './run-stride-cadence-chart'
+import { buildRunVenue } from './run-venue'
 import { buildRunWalkTrace } from './run-walk-chart'
 import {
   buildCoreTemperatureTrace,
@@ -173,6 +174,8 @@ export const buildActivity = <N>(
   if (embedded && reserveFueling && !hasFueling) f.add(wrap, buildReservedFueling(f))
   const analysis = saunaSummary ? null : buildAnalysisBar(f, d)
   const analysisSelection = null
+  const runVenue = buildRunVenue(f, d)
+  if (runVenue && d.route.length >= 2) f.add(wrap, runVenue)
   if (d.route.length >= 2) {
     const secondary =
       d.sport === 'swim'
@@ -184,6 +187,12 @@ export const buildActivity = <N>(
     )
     f.add(figs, buildRoute(f, d.route))
     if (secondary) f.add(figs, secondary)
+    if (analysis) f.add(figs, analysis)
+    f.add(wrap, figs)
+    hasSummaryVisual = true
+  } else if (runVenue) {
+    const figs = f.el('div', 'tri-act-figs')
+    f.add(figs, runVenue)
     if (analysis) f.add(figs, analysis)
     f.add(wrap, figs)
     hasSummaryVisual = true

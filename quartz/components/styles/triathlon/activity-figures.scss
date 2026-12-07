@@ -228,6 +228,45 @@
   pointer-events: none;
 }
 
+.tri-run-venue {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--dark);
+
+  svg {
+    width: min(100%, 11rem);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.35;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  figcaption {
+    margin: 0;
+    color: var(--darkgray);
+    font: var(--text-meta) / 1.4 var(--codeFont);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  &--compact {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+
+    svg {
+      width: 3rem;
+    }
+
+    figcaption {
+      text-align: start;
+    }
+  }
+}
+
 .tri-pool-wrap {
   display: flex;
   flex-direction: column;

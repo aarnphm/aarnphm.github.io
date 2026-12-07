@@ -1,4 +1,7 @@
 export const en: Record<string, string> = {
+  track: 'track',
+  treadmill: 'treadmill',
+  default: 'default',
   'activity telemetry scrubber': 'activity telemetry, use left and right arrows to inspect',
   'training zone metric': 'training zone metric',
   'zone distribution': 'zone distribution',
@@ -127,6 +130,9 @@ export const en: Record<string, string> = {
 }
 
 export const fr: Record<string, string> = {
+  track: 'piste',
+  treadmill: 'tapis de course',
+  default: 'par défaut',
   'activity telemetry scrubber':
     'télémétrie des activités, utilise les flèches gauche et droite pour parcourir',
   'training zone metric': "mesure des zones d'entraînement",
