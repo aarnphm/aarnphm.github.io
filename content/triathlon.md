@@ -88,7 +88,7 @@ maintenance:
     - - type: CeramicSpeed OSPW RS 5 Spoke
       - bikeId: b18037537
       - id: ceramicspeed
-      - distance: 2792.57
+      - distance: 2874.53
       - range:
           - end: null
             start: '2026-08-10'
@@ -102,7 +102,7 @@ maintenance:
       - reason: upgrades to CeramicSpeed
     - - type: CeramicSpeed T47 BBright for Shimano
       - bikeId: b18037537
-      - distance: 1026.28
+      - distance: 1108.24
       - range:
           - end: null
             start: '2026-10-08'
@@ -117,7 +117,7 @@ maintenance:
       - reason: upgrades to BRAKCO Graphene
     - - type: BRAKCO Airpads Graphene Venting Disc Brake Pads
       - bikeId: b18037537
-      - distance: 2033.88
+      - distance: 2115.84
       - range:
           - end: null
             start: '2026-08-26'
@@ -189,11 +189,11 @@ maintenance:
       bikeId: b18037537
       chainring: carbonti
       cycles:
-        - distance: 399.80
+        - distance: 481.76
           end: null
           reasoning: waxed with cyclowax
           start: '2026-11-12'
-      distance: 399.80
+      distance: 481.76
       lubricant: null
       ospw: ceramicspeed
       range:
@@ -218,7 +218,7 @@ maintenance:
     - - type: CarbonTi 54-40T
       - bikeId: b18037537
       - id: carbonti
-      - distance: 2378.16
+      - distance: 2460.12
       - range:
           - end: null
             reason: null
@@ -234,7 +234,7 @@ maintenance:
       - reason: upgrades to Selle Italia SLR 3D Elite L3 145mm
     - - type: Selle Italia SLR 3D Elite L3 145mm
       - bikeId: b18037537
-      - distance: 966.19
+      - distance: 1048.14
       - range:
           - end: null
             start: '2026-10-09'
@@ -289,7 +289,7 @@ maintenance:
                 start: '2026-10-05'
         - - type: Pirelli P Zero Race TLR RS 700x28c
           - bikeId: b18037537
-          - distance: 607.39
+          - distance: 689.35
           - range:
               - end: null
                 reason: punctures!!
@@ -305,7 +305,7 @@ maintenance:
           - reason: punctures
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 2426.17
+          - distance: 2508.13
           - range:
               - end: null
                 reason: null
@@ -344,7 +344,7 @@ maintenance:
                 start: '2026-09-07'
         - - type: Pirelli P Zero Race TLR RS 700x28c
           - bikeId: b18037537
-          - distance: 759.22
+          - distance: 841.17
           - range:
               - end: null
                 reason: null
@@ -360,7 +360,7 @@ maintenance:
                 start: '2026-07-16'
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 2170.93
+          - distance: 2252.89
           - range:
               - end: '2026-09-03'
                 reason: slow punctures
@@ -378,7 +378,7 @@ maintenance:
             start: '2026-05-16'
     - - type: HUNT 54_58 Aerodynamicist UD Carbon Spoke
       - bikeId: b18037537
-      - distance: 759.22
+      - distance: 841.17
       - range:
           - end: null
             start: '2026-10-05'
@@ -2365,6 +2365,8 @@ The activity-card values use these ordered sources:
 4. Missing exercise load is calculated from the linked Wahoo IF, then Garmin IF, otherwise from the locally calculated IF.
 5. Garmin aerobic and anaerobic training effect scores, messages, and labels take priority when they exist. A sauna tracking block can pin the exact Garmin Connect source with `garmin: <activity ID>`.
 6. When Garmin has no training effect details, an activity with observed load uses a local estimate. An Apple Watch sauna normally uses the relative effort from its canonical Strava recording. The aerobic score uses Strava relative effort when it exists, then exercise load. The anaerobic score uses the stronger result from upper heart rate zones and short high intensity intervals. The training effect heading exposes the selected inputs on hover and keyboard focus.
+
+Set `runEnvironment: track` or `runEnvironment: treadmill` in the run’s `tracking` block to override the venue. For a track run, `trackLengthM: 200` sets a 200 m lap. The card divides the recorded distance by the lap length and marks the 400 m default when the length is omitted. Strava’s trainer flag and treadmill titles identify treadmill runs automatically. Titles beginning with “Track run”, “Track workout”, “Track session” or “Track intervals” also identify track runs, including their “Indoor track” variants.
 
 The analytics load that drives CTL, ATL, TSB, ACWR, and weekly load is separate from the exercise-load number shown on an activity card. Swim, bike, and run use grade-adjusted pace and duration. Strength and yoga use threshold-normalized heart-rate TRIMP when average exercise heart rate and resting, threshold, and maximum heart rate are available. A strength or yoga activity without valid heart-rate inputs contributes zero load. Pace and volume calibration remains scoped to swim, bike, and run.
 
