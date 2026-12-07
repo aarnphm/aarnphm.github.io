@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-12-01 08:58:26 GMT-05:00
+modified: 2026-12-07 09:00:26 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -873,6 +873,26 @@ title: are.na
 - [meta]:
   - view: list
 
+- https://x.com/paularambles/status/2119285165449187800 -- Paula jokes about keeping one data center
+  - [meta]:
+    - date: 12/07/2026
+    - tags: [ai culture, humor]
+    - later: true
+- https://x.com/w0a0i0f/status/2119237776604348593 -- w0a0i0f on finding the sacred in ordinary shared days
+  - [meta]:
+    - date: 12/06/2026
+    - tags: [relationships, everyday life]
+    - later: true
+- https://x.com/noampomsky/status/2118596942142042251 -- Ava jokes about taking self-acceptance too far
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [self acceptance, humor]
+    - later: true
+- https://x.com/w0a0i0f/status/2118929677108883708 -- w0a0i0f on ordinary dates as repeated opportunities for connection
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [relationships, shared routines]
+    - later: true
 - https://x.com/fudgeposting/status/2118181432795509093 -- Fudge jokes about overlapping social circles
   - [meta]:
     - date: 12/01/2026
@@ -5546,6 +5566,70 @@ title: are.na
     > My work had changed since you left and it is much better. I will be having a show May 4 -9 at the Daniels Gallery 17 E 64yh St (where Emmerich was), I wish you could be there. Much love to you both.
 
 ## places
+
+- https://www.google.com/maps?cid=7238914870175691724 -- Bar Brutal Barcelona
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [bar, restaurant]
+    - coord: [41.3848214, 2.1798587]
+    - address: Carrer de la Princesa, 14, Ciutat Vella, 08003 Barcelona, Spain
+    - later: true
+
+- https://www.google.com/maps?cid=8326652402259424424 -- Pepa Bar a Vins Barcelona
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [bar, restaurant]
+    - coord: [41.3877489, 2.1600041]
+    - address: Carrer d'Aribau, 41, Eixample, 08011 Barcelona, Spain
+    - later: true
+
+- https://www.google.com/maps?cid=14517900200435473023 -- Fino Bar Barcelona
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [bar, restaurant]
+    - coord: [41.4085165, 2.1578437]
+    - address: Carrer del Torrent de les Flors, 113, Gràcia, 08024 Barcelona, Spain
+    - later: true
+
+- https://www.google.com/maps?cid=196175961962352803 -- Lola Divine Barcelona
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [bar]
+    - coord: [41.4087096, 2.203089]
+    - address: Carrer de Cristóbal de Moura, 23, Sant Martí, 08019 Barcelona, Spain
+    - later: true
+
+- https://www.google.com/maps?cid=5992966642011823434 -- La Esquina Barcelona
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [bar, restaurant]
+    - coord: [41.3859208, 2.167839]
+    - address: Carrer de Bergara, 2, Eixample, 08002 Barcelona, Spain
+    - later: true
+
+- https://www.google.com/maps?cid=18284776435575628305 -- Bar La Camila Barcelona
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [bar]
+    - coord: [41.4017534, 2.1625311]
+    - address: Carrer de Banyoles, 11, Gràcia, 08012 Barcelona, Spain
+    - later: true
+
+- https://www.google.com/maps?cid=16069510415440992055 -- Bacaro Barcelona
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [bar, restaurant]
+    - coord: [41.381219, 2.171539]
+    - address: Carrer de Jerusalem, 6, Ciutat Vella, 08001 Barcelona, Spain
+    - later: true
+
+- https://www.google.com/maps?cid=2088992855986084237 -- Grasa Barcelona
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [bar]
+    - coord: [41.376902, 2.1899611]
+    - address: Carrer de Felícia Fuster I Viladecans, 69, Ciutat Vella, 08003 Barcelona, Spain
+    - later: true
 
 - https://www.google.com/maps/dir/?api=1&destination=48.866461,2.341422 -- Chez Georges (rue du Mail)
   - [meta]:
@@ -14958,6 +15042,11 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/menhguin/status/2118978944024363009 -- Minh Nhat Nguyen on wikis as a growing memory system for agents
+  - [meta]:
+    - date: 12/06/2026
+    - tags: [agent memory, knowledge management]
+    - later: true
 - https://x.com/GoodfireAI/status/2118393112737591387 -- Goodfire on mechanistic shaping and monitoring risks
   - [meta]:
     - date: 12/01/2026
@@ -18918,6 +19007,31 @@ title: are.na
 
 ## opinions
 
+- https://x.com/voooooogel/status/2119226353937707191 -- Thebes on status incentives around frontier labs and AI risk beliefs
+  - [meta]:
+    - date: 12/07/2026
+    - tags: [ai safety, status incentives]
+    - later: true
+- https://x.com/Aella_Girl/status/2119263425113272467 -- Aella on competing social incentives around assault reporting and credibility
+  - [meta]:
+    - date: 12/06/2026
+    - tags: [social incentives, sexual assault]
+    - later: true
+- https://x.com/sivori/status/2119264383549219314 -- Sivori on indirect initiative and aggressive availability in dating
+  - [meta]:
+    - date: 12/05/2026
+    - tags: [dating, social signals]
+    - later: true
+- https://x.com/noampomsky/status/2118793875678740765 -- Ava on effort and generosity in sexual dynamics
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [relationships, sexuality]
+    - later: true
+- https://x.com/xansnds/status/2118510098511503741 -- Xans endorses devotion as a source of feminine power
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [relationships, gender roles]
+    - later: true
 - https://x.com/Aella_Girl/status/2118248003870089657 -- Aella on emotional stability and casual relationships
   - [meta]:
     - date: 11/30/2026
@@ -19563,6 +19677,16 @@ title: are.na
 
 ## life is literature
 
+- https://x.com/xhfloz/status/2119158244278939828 -- XH on publishing writing while ideas are clear and still fresh
+  - [meta]:
+    - date: 12/05/2026
+    - tags: [writing practice, publishing]
+    - later: true
+- https://x.com/noampomsky/status/2118769170976534817 -- Ava shares William Gaddis on the long labor of writing a novel
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [writing practice, novels]
+    - later: true
 - https://x.com/QiaochuYuan/status/2118397688240918860 -- Qiaochu Yuan on writing as a way to develop thought
   - [meta]:
     - date: 12/01/2026
@@ -20602,6 +20726,11 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/rsms/status/2119443198699565152 -- Rasmus Andersson on programming-language design as a high-dimensional puzzle
+  - [meta]:
+    - date: 12/07/2026
+    - tags: [programming languages, compiler design]
+    - later: true
 - https://x.com/poteto/status/2112736749281759566 -- Lauren Tan on statecharts and formal verification with pstack
   - [meta]:
     - date: 11/17/2026
@@ -21618,6 +21747,36 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/TheMindScourge/status/2119228976371830821 -- The Mind Scourge on the lasting pleasure of aesthetic beauty
+  - [meta]:
+    - date: 12/07/2026
+    - tags: [aesthetics, beauty]
+    - later: true
+- https://x.com/patrickc/status/2119495828683530519 -- Patrick Collison on desirable AI futures and the moral worth of AI
+  - [meta]:
+    - date: 12/06/2026
+    - tags: [ai futures, ai moral status]
+    - later: true
+- https://x.com/desartbright/status/2119174702245851406 -- Desart Bright shares Nick Land's Hell-Baked
+  - [meta]:
+    - date: 12/05/2026
+    - tags: [nick land, evolution]
+    - later: true
+- https://x.com/TVachaW/status/2119475032317726874 -- Vacha on loving present reality rather than imagined pasts and futures
+  - [meta]:
+    - date: 12/05/2026
+    - tags: [attention, idealization]
+    - later: true
+- https://x.com/geoffreylitt/status/2118920419839557658 -- Geoffrey Litt on preinfusion before an intense research sprint
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [research practice, idea development]
+    - later: true
+- https://x.com/shedrinkswater/status/2118917698977665411 -- Smoothie shares Andy Clark on predictive processing and self-reinforcing beliefs
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [predictive processing, belief formation]
+    - later: true
 - https://x.com/xhfloz/status/2118387528910753916 -- XH on holding convictions without becoming embittered
   - [meta]:
     - date: 11/29/2026
@@ -23574,6 +23733,11 @@ title: are.na
 
 ## finances
 
+- https://x.com/WillManidis/status/2119149262751609253 -- Will Manidis on bonds as a political commitment mechanism
+  - [meta]:
+    - date: 12/04/2026
+    - tags: [government bonds, political commitment]
+    - later: true
 - https://x.com/evanjconrad/status/2113750471164985450 -- Evan Conrad on fund-owned GPUs for portfolio companies
   - [meta]:
     - date: 11/18/2026
@@ -23771,6 +23935,11 @@ title: are.na
 
 ## poetry
 
+- https://x.com/PizzazzyCalvin/status/2119329074699288649 -- Arvind pairs Having a Coke with You with Mark Leidner's response poem
+  - [meta]:
+    - date: 12/05/2026
+    - tags: [frank ohara, mark leidner]
+    - later: true
 - https://x.com/TW1NKD3STR0YER/status/2113683070653972591 -- A quantitative history of metaphors in English poetry
   - [meta]:
     - date: 11/20/2026
@@ -25434,6 +25603,11 @@ title: are.na
 
 ## tools
 
+- https://x.com/manovich/status/2119456566277767389 -- Lev Manovich introduces Text Time-lapse for visualizing draft revisions
+  - [meta]:
+    - date: 12/05/2026
+    - tags: [writing tools, text visualization]
+    - later: true
 - https://x.com/driceroland/status/2116116058549481657 -- Drice shares Blueprint tools for designers
   - [meta]:
     - date: 11/27/2026
@@ -25764,6 +25938,21 @@ title: are.na
 
 ## arts
 
+- https://x.com/jacksondahl/status/2119459037704044596 -- Jackson Dahl on slow looking during a conversational Met tour
+  - [meta]:
+    - date: 12/07/2026
+    - tags: [art appreciation, slow looking]
+    - later: true
+- https://x.com/tr_watercolor/status/2119047305685028890 -- tr_watercolor on using white paper as light in transparent watercolor
+  - [meta]:
+    - date: 12/07/2026
+    - tags: [watercolor, negative space]
+    - later: true
+- https://x.com/hollycurates/status/2119231632117039528 -- Holly Blake shares Owen Jones book illuminations
+  - [meta]:
+    - date: 12/06/2026
+    - tags: [book design, ornament]
+    - later: true
 - https://x.com/aseperatecinema/status/2118403527273783536 -- Club shy-hulud on cinematic eroticism in Revolver
   - [meta]:
     - date: 11/30/2026
@@ -30096,6 +30285,21 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/picocreator/status/2119489950576226370 -- Eugene Cheah on custom software as a local mass market
+  - [meta]:
+    - date: 12/06/2026
+    - tags: [software economics, venture capital]
+    - later: true
+- https://x.com/voooooogel/status/2119239177892209011 -- Thebes on Rust community norms and type-system invariants for coding agents
+  - [meta]:
+    - date: 12/05/2026
+    - tags: [rust, coding agents]
+    - later: true
+- https://x.com/sjgoedecke/status/2118802399452147901 -- Sean Goedecke on the just-say-no engineer after ZIRP
+  - [meta]:
+    - date: 12/05/2026
+    - tags: [engineering culture, code review]
+    - later: true
 - https://x.com/mitchellh/status/2115292243443519571 -- Mitchell Hashimoto on discarded input in terminal benchmarks
   - [meta]:
     - date: 11/22/2026
@@ -32311,6 +32515,11 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/jeffreyseely/status/2119272683653460051 -- Jeffrey Seely shares a Morse theory explanation of critical points and topology
+  - [meta]:
+    - date: 12/07/2026
+    - tags: [morse theory, topology]
+    - later: true
 - https://en.wikipedia.org/wiki/Fractional_Brownian_motion -- Fractional Brownian motion
   - [meta]:
     - date: 11/10/2026
