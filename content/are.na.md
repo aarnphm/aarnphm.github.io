@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-12-07 09:00:26 GMT-05:00
+modified: 2026-12-08 21:29:54 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -15042,6 +15042,11 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/yrechtman/status/2118720466261000395 -- Yoni Rechtman: The corpus is the economy
+  - [meta]:
+    - date: 12/08/2026
+    - tags: [training data, data markets]
+    - later: true
 - https://x.com/menhguin/status/2118978944024363009 -- Minh Nhat Nguyen on wikis as a growing memory system for agents
   - [meta]:
     - date: 12/06/2026
@@ -19007,6 +19012,21 @@ title: are.na
 
 ## opinions
 
+- https://x.com/QiaochuYuan/status/2119482226031444334 -- Qiaochu Yuan on the original audience for you can just do things
+  - [meta]:
+    - date: 12/08/2026
+    - tags: [agency, context]
+    - later: true
+- https://x.com/Aella_Girl/status/2119488744457924726 -- Aella distinguishes general neuroticism from social self-consciousness
+  - [meta]:
+    - date: 12/08/2026
+    - tags: [personality, social interaction]
+    - later: true
+- https://x.com/njsimmondsbooks/status/2119674130945413404 -- Natali Simmonds on Dutch parenting practices and autonomy
+  - [meta]:
+    - date: 12/08/2026
+    - tags: [parenting, autonomy]
+    - later: true
 - https://x.com/voooooogel/status/2119226353937707191 -- Thebes on status incentives around frontier labs and AI risk beliefs
   - [meta]:
     - date: 12/07/2026
@@ -24036,6 +24056,11 @@ title: are.na
 
 ## design
 
+- https://x.com/prathyvsh/status/2119297420765090198 -- Prathyush critiques performative visualizations made with generative AI
+  - [meta]:
+    - date: 12/08/2026
+    - tags: [generative art, data visualization]
+    - later: true
 - https://x.com/elou/status/2117310054479401127 -- Emily Campbell on human-centered design for agentic systems
   - [meta]:
     - date: 11/29/2026
@@ -26430,6 +26455,11 @@ title: are.na
 
 ## prompts
 
+- https://x.com/brian_lovin/status/2119464457935945758 -- Brian Lovin shares a prompt for auditing stale agent setups
+  - [meta]:
+    - date: 12/08/2026
+    - tags: [agent maintenance, security hygiene]
+    - later: true
 - https://x.com/karpathy/status/2105819303471976479 -- Andrej Karpathy on making LLM outputs easier to understand
   - [meta]:
     - date: 10/23/2026
@@ -28281,6 +28311,11 @@ title: are.na
 
 ## interfaces
 
+- https://x.com/bedesqui/status/2119564326352887978 -- Igor Bedesqui endorses draggable sliders and visible range affordances
+  - [meta]:
+    - date: 12/08/2026
+    - tags: [sliders, interaction design]
+    - later: true
 - https://x.com/andy_matuschak/status/2118432269283344517 -- Andy Matuschak on the difficulty of prototyping direct manipulation
   - [meta]:
     - date: 12/01/2026
@@ -30285,6 +30320,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/__venki__/status/2118744697187549460 -- Venki on user-promptable software and shared ontologies
+  - [meta]:
+    - date: 12/08/2026
+    - tags: [user programmable software, data modeling]
+    - later: true
 - https://x.com/picocreator/status/2119489950576226370 -- Eugene Cheah on custom software as a local mass market
   - [meta]:
     - date: 12/06/2026
