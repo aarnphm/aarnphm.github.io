@@ -7,7 +7,7 @@ flashcards:
   default: true
 id: word
 layout: technical
-modified: 2026-11-22 20:09:09 GMT-05:00
+modified: 2026-12-07 14:00:50 GMT-05:00
 tags:
   - evergreen
 title: lists
@@ -420,3 +420,10 @@ title: lists
   - skeleton screen
   - ease-out
   - empty state
+- defenestration
+- sobremesa
+- gormless
+- apricity
+- Draconian
+- Laconic
+- ultracrepidarian
