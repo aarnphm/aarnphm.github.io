@@ -1,33 +1,31 @@
 ---
 date: '2025-12-13'
-description: and knowledge diffusion
+description: epistemic diets, the 10-bit bottleneck, and non-delegatable acquaintance
 id: reading
-modified: 2026-10-21 00:47:33 GMT-04:00
+modified: 2026-12-09 16:50:00 GMT-05:00
 tags:
   - pattern
   - evergreen
 title: reading
 ---
 
-A lot of what you [[thoughts/writing|write]] are diffused from what you read. I pretty much spend a lot of my waking hours [[antilibrary.base|reading]] books (when I'm not working ofc) that is intellectually stimulated and I find interesting. I also do perform [close reading](https://en.wikipedia.org/wiki/Close_reading).
+Most of what I [[thoughts/writing|write]] precipitates out of what I read and how aggressively I ration intake around it. Human sensory organs drink `~10^9 bits/s`, yet conscious serial thought and deliberative reading crawl near `10 bits/s`, a `10^8:1` sifting bottleneck that caps a sixteen-hour waking day at roughly `72 KB` of committed throughput [@zheng2025unbearableslowness].
 
-I'm not yet _sure_ how I read. But this is more/less a collection of how people I follow read. Inspired by [Zvi's on writing](https://thezvi.substack.com/p/on-writing-1)
+Flooding that narrow pipe with `80,000` subword tokens a day across code diffs, internal threads, preprints, and social feeds (`~2:1` over the daily conscious budget, inspired in part by [Zvi's notes on writing](https://thezvi.substack.com/p/on-writing-1)) degrades memory sensitivity $d'$ by crowding similarity space with near-duplicate paraphrases [@schurgin2020psychophysical] while keeping basal forebrain acetylcholine high enough to suppress hippocampal sharp-wave ripples [@buzsaki2015sharpwaveripple]. Enforced zero-token intervals, such as ninety-four submerged minutes staring at a black pool stripe in [[stream#get into endurance sport will fuck up your life|get into endurance sport will fuck up your life]], drop cholinergic gating so `10:1` to `20:1` compressed neocortical replay can extract structural epiplexity from buffered inputs [@finzi2026entropyepiplexityrethinkinginformation].
 
 ![[antilibrary.base#editors]]
 
 > [!note]
 >
-> Andy Matuschak [recorded a video w/ Dwarkesh](https://www.youtube.com/watch?v=OFuu4pesKf0) that demonstrate his process of studying _hard problem_ (in this case quantum mechanics), which is a good case study of [close reading](https://en.wikipedia.org/wiki/Close_reading)
+> Andy Matuschak [recorded a study session with Dwarkesh](https://www.youtube.com/watch?v=OFuu4pesKf0) working through quantum mechanics from scratch, a live trace of [close reading](https://en.wikipedia.org/wiki/Close_reading) under active retrieval.
 
-## why books don't work
+## why books resist offloading
 
-[Matuschak](https://andymatuschak.org/books/) argues that book lacks a functioning cognitive models so that it left the readers to perform all of these metacognitive tasks, i.e annotations, reflection, essays-writing.
-
-He mentioned the model to be {{sidenotes[_transmissionism_]: according to this [article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6189484), it is a teacher-centred teaching and learning model in which the teacher's role is to design lessons aimed at predetermined goals and to present knowledge and skills in a predetermined order, and the students' tasks are to **passively** acquire teacher-specified knowledge and skills}}. verbatim:
+[Matuschak](https://andymatuschak.org/books/) observes that prose monographs ship without an explicit memory loop, leaving the reader to supply annotations, retrieval, and synthesis against passive {{sidenotes[_transmissionism_]: per [Freeman et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC6189484), a teacher-centered model where predetermined material is presented sequentially for passive student absorption}}:
 
 https://x.com/andy_matuschak/status/1081382567100600321
 
-I found that to [read more](https://borretti.me/article/how-to-read-more) requires somewhat of a concurrent model, where you will incrementally work on 5-10 books at a time. However, this approach is very much succumb to [cognitive overload](https://en.wikipedia.org/wiki/Cognitive_load)
+Working [five to ten books concurrently](https://borretti.me/article/how-to-read-more) raises throughput at the risk of [cognitive overload](https://en.wikipedia.org/wiki/Cognitive_load). Cutting discretionary reading by `3:1` under heavy training and engineering schedules creates the opposite hazard through [[thoughts/Ontology#rank collapse under high compression|ontological rank collapse]]. Because aesthetic and conceptual acquaintance transfers at `0%` through summaries [@nguyen2020], keeping slow, high-drag books open in the [[antilibrary.base|antilibrary]] protects comparative [[thoughts/taste|taste]] from shrinking into a wind-tunnel corridor.
 
 ## how rfq read
 

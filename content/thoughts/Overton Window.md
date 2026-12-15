@@ -1,17 +1,15 @@
 ---
 date: '2024-03-05'
-description: the range of policies politicians can support without losing public backing
+description: public acceptability bands and private baseline drift from uncensoring an effort tail
 id: Overton Window
-modified: 2026-10-09 09:05:00 GMT-04:00
+modified: 2026-12-09 16:50:00 GMT-05:00
 tags:
   - pattern
 title: Overton Window
 ---
 
-The Overton window describes the range of policies politicians can support without losing too much public backing. Joseph Overton developed the model at the [Mackinac Center](https://www.mackinac.org/OvertonWindow). Its boundaries depend on the society and the time.
+Joseph Overton introduced the window at the [Mackinac Center](https://www.mackinac.org/OvertonWindow) to name the band of policies a politician can endorse at a given moment without forfeiting electoral backing. Public acceptability tracks social cost and says zero by itself about whether a proposal is true or workable.
 
-A proposal outside the window can still be discussed, researched or defended. The constraint is the political cost of endorsing it. Public acceptance also says nothing by itself about whether a policy is sound.
+Extended to personal [[library/Phenomenology of Perception|perception]] and ambition, an internal Overton window shifts silently from the inside out whenever your own logs uncensor a tail your peers never sample ([[stream#get into endurance sport will fuck up your life|get into endurance sport will fuck up your life]]). Around working adults who treat `3h` a week of exercise as disciplined, logging `15h` (`5:1`) resets your working prior for an ordinary Tuesday until a six-race annual calendar sounds routine inside your head and unhinged across a soup bowl.
 
-The window can shift, widen or narrow as public beliefs and norms change. Advocacy and institutions can contribute to that change; merely stating an extreme position gives no assurance that support will follow.
-
-Applying the term to general idea [[library/Phenomenology of Perception|perception]] extends the model beyond its original policy setting. That use needs a specified audience: acceptable to whom, and with what consequence for dissent?
+Because daily repetition moves that boundary without announcing itself, catching the drift requires either an unshifted friend who still remembers the old baseline, or noticing the perceptual tax the new corridor charges when you start reading uncalibrated people around you as slack waiting for an optimization pass.
