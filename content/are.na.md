@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-12-08 21:29:54 GMT-05:00
+modified: 2026-12-12 09:06:37 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -873,6 +873,11 @@ title: are.na
 - [meta]:
   - view: list
 
+- https://x.com/ch402/status/1407002844847173632 -- Chris Olah on men wanting to become parents
+  - [meta]:
+    - date: 12/09/2026
+    - tags: [parenthood, aspirations]
+    - later: true
 - https://x.com/paularambles/status/2119285165449187800 -- Paula jokes about keeping one data center
   - [meta]:
     - date: 12/07/2026
@@ -15042,6 +15047,16 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/TheZvi/status/2120861109846528041 -- Zvi Mowshowitz collects reactions to Fable 5.2
+  - [meta]:
+    - date: 12/10/2026
+    - tags: [model evaluations, user feedback]
+    - later: true
+- https://x.com/corbtt/status/2110751285863649440 -- Kyle Corbitt on a tenfold compute-price test for AGI
+  - [meta]:
+    - date: 12/09/2026
+    - tags: [compute economics, agi]
+    - later: true
 - https://x.com/yrechtman/status/2118720466261000395 -- Yoni Rechtman: The corpus is the economy
   - [meta]:
     - date: 12/08/2026
@@ -19012,6 +19027,16 @@ title: are.na
 
 ## opinions
 
+- https://x.com/Aella_Girl/status/2120636353612501265 -- Aella on social stigma against casual sex
+  - [meta]:
+    - date: 12/11/2026
+    - tags: [sexual norms, social stigma]
+    - later: true
+- https://x.com/romy_holland/status/2120193779437281724 -- Romy disputes claims linking paternal health to pregnancy nausea
+  - [meta]:
+    - date: 12/09/2026
+    - tags: [evidence quality, causal claims]
+    - later: true
 - https://x.com/QiaochuYuan/status/2119482226031444334 -- Qiaochu Yuan on the original audience for you can just do things
   - [meta]:
     - date: 12/08/2026
@@ -21767,6 +21792,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/anshul_basia/status/2119704043681698260 -- Anshul Basia shares a reflection on tolerating uncertainty
+  - [meta]:
+    - date: 12/09/2026
+    - tags: [uncertainty, agency]
+    - later: true
 - https://x.com/TheMindScourge/status/2119228976371830821 -- The Mind Scourge on the lasting pleasure of aesthetic beauty
   - [meta]:
     - date: 12/07/2026
@@ -24056,6 +24086,11 @@ title: are.na
 
 ## design
 
+- https://x.com/raunofreiberg/status/2119856840003797178 -- Rauno Freiberg shares Mantras from Devouring Details
+  - [meta]:
+    - date: 12/09/2026
+    - tags: [design practice, creative process]
+    - later: true
 - https://x.com/prathyvsh/status/2119297420765090198 -- Prathyush critiques performative visualizations made with generative AI
   - [meta]:
     - date: 12/08/2026
@@ -25963,6 +25998,11 @@ title: are.na
 
 ## arts
 
+- https://x.com/gruffwashere/status/2119305788325781750 -- Gruff shares an interactive JavaScript flower experiment
+  - [meta]:
+    - date: 12/09/2026
+    - tags: [creative coding, generative art]
+    - later: true
 - https://x.com/jacksondahl/status/2119459037704044596 -- Jackson Dahl on slow looking during a conversational Met tour
   - [meta]:
     - date: 12/07/2026
@@ -30320,6 +30360,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/ekzhang1/status/2120686177028030841 -- Eric Zhang on bringing gVisor to Modal GPU containers
+  - [meta]:
+    - date: 12/12/2026
+    - tags: [container isolation, gvisor]
+    - later: true
 - https://x.com/__venki__/status/2118744697187549460 -- Venki on user-promptable software and shared ontologies
   - [meta]:
     - date: 12/08/2026
