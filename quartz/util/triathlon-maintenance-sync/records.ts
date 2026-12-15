@@ -1,3 +1,5 @@
+import type { MaintenanceDocument } from './document'
+import { shiftIsoDay } from '../local-date'
 import { isRecord, type UnknownRecord } from '../type-guards'
 
 export interface UsageRange {
@@ -83,35 +85,88 @@ function components(section: string, values: unknown, replacementWins = false): 
   })
 }
 
-function chains(values: unknown): DistanceRecord[] {
-  if (!isRecord(values)) throw new Error('Maintenance chains must be a mapping')
-  const result: DistanceRecord[] = []
-  for (const [id, chain] of Object.entries(values)) {
-    if (!isRecord(chain)) throw new Error(`Invalid maintenance chain ${id}`)
-    const chainBikeId = bikeId(chain.bikeId)
-    const since = localDate(chain.since)
-    const cycles: UnknownRecord[] = []
-    if (chain.cycles !== undefined) {
-      if (!Array.isArray(chain.cycles) || !chain.cycles.every(isRecord))
-        throw new Error(`Invalid cycles for chain ${id}`)
-      cycles.push(...chain.cycles)
-    }
-    const intervals = cycles.map((cycle, index) =>
-      range({
-        start: cycle.start ?? (index === 0 ? since : cycles[index - 1].end),
-        end: cycle.end,
-      }),
+function chainHistory([id, chain]: [string, unknown]) {
+  if (!isRecord(chain)) throw new Error(`Invalid maintenance chain ${id}`)
+  const chainBikeId = bikeId(chain.bikeId)
+  const since = localDate(chain.since)
+  const cycles: UnknownRecord[] = []
+  if (chain.cycles !== undefined) {
+    if (!Array.isArray(chain.cycles) || !chain.cycles.every(isRecord))
+      throw new Error(`Invalid cycles for chain ${id}`)
+    cycles.push(...chain.cycles)
+  }
+  const intervals = cycles.map((cycle, index) =>
+    range({ start: cycle.start ?? (index === 0 ? since : cycles[index - 1].end), end: cycle.end }),
+  )
+  const usage =
+    chain.range !== undefined
+      ? ranges(chain)
+      : chain.status === 'backup'
+        ? []
+        : chain.status === 'active'
+          ? [{ start: since, end: null }]
+          : intervals.length
+            ? intervals
+            : [{ start: since, end: null }]
+  const open = usage.filter(period => period.end === null)
+  const current = intervals.filter(cycle => cycle.end === null)
+  const waxStart = current.length === 1 ? current[0].start : undefined
+  return { id, chain, chainBikeId, cycles, intervals, usage, open, waxStart }
+}
+
+function reconcileRotation(
+  document: MaintenanceDocument,
+  group: ReturnType<typeof chainHistory>[],
+) {
+  const active = group.filter(entry => entry.chain.status === 'active')
+  const backups = group.filter(entry => entry.chain.status === 'backup' && entry.open.length)
+  if (active.length !== 1 || backups.length !== 1) return
+  const [incoming] = active
+  const [outgoing] = backups
+  if (outgoing.open.length !== 1 || incoming.open.length > 1) return
+
+  // Waxing a spare alone says nothing about when it went on the bike. Without
+  // an explicit installation, require a new, shared cycle on the swapped pair.
+  const installed = incoming.open[0]
+  const sharedWax = incoming.waxStart === outgoing.waxStart ? incoming.waxStart : undefined
+  const start = installed?.start ?? sharedWax
+  const [previous] = outgoing.open
+  if (
+    !start ||
+    start <= previous.start ||
+    (!installed && incoming.usage.some(period => period.end && period.end >= start))
+  ) {
+    console.warn(
+      `[maintenance] ${incoming.chainBikeId}: record the usage ranges for chain ${outgoing.id} → ${incoming.id}; no clear swap date`,
     )
-    const usage =
-      chain.range !== undefined
-        ? ranges(chain)
-        : chain.status === 'backup'
-          ? []
-          : chain.status === 'active'
-            ? [{ start: since, end: null }]
-            : intervals.length
-              ? intervals
-              : [{ start: since, end: null }]
+    return
+  }
+
+  if (!Array.isArray(outgoing.chain.range)) return
+  // The range may split start and end across mappings, or omit the open end.
+  const fields = outgoing.chain.range.filter(isRecord)
+  const openEnd =
+    fields.find(field => field.end === null) ??
+    fields.find(field => field.start === previous.start && field.end === undefined)
+  if (!openEnd) return
+  if (!installed) {
+    if (!Array.isArray(incoming.chain.range)) return
+    document.appendRange(incoming.chain.range, start)
+    incoming.usage.push({ start, end: null })
+  }
+  // Usage is inclusive. The incoming chain owns every ride on the swap day.
+  previous.end = shiftIsoDay(start, -1)
+  document.closeRange(openEnd, previous.end)
+}
+
+function chains(values: unknown, document: MaintenanceDocument): DistanceRecord[] {
+  if (!isRecord(values)) throw new Error('Maintenance chains must be a mapping')
+  const histories = Object.entries(values).map(chainHistory)
+  for (const group of Map.groupBy(histories, entry => entry.chainBikeId).values())
+    reconcileRotation(document, group)
+
+  const result: DistanceRecord[] = []
+  for (const { id, chain, chainBikeId, cycles, intervals, usage } of histories) {
     result.push({
       label: `chain.${id}`,
       bikeId: chainBikeId,
@@ -139,10 +194,11 @@ function chains(values: unknown): DistanceRecord[] {
   return result
 }
 
-export function distanceRecords(maintenance: UnknownRecord): DistanceRecord[] {
+export function distanceRecords(document: MaintenanceDocument): DistanceRecord[] {
+  const { maintenance } = document
   const records: DistanceRecord[] = []
   for (const [section, value] of Object.entries(maintenance)) {
-    if (section === 'chain') records.push(...chains(value))
+    if (section === 'chain') records.push(...chains(value, document))
     else if (section === 'tires') {
       if (!isRecord(value)) throw new Error('Maintenance tires must be a mapping')
       for (const [position, parts] of Object.entries(value)) {

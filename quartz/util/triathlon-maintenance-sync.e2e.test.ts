@@ -420,6 +420,92 @@ test('sync refresh recalculates every maintenance category and preserves chain r
     assert.equal(ambiguous.chains.find(chain => chain.id === '4')?.cycles?.[0].distanceMiles, 5)
     snapshots.push({ stage: 'ambiguous component overlap', maintenance: ambiguous })
 
+    // Both chains were waxed together. Only the statuses and cycles were edited.
+    const swap = `---
+maintenance:
+  chain:
+    '4':
+      bikeId: b18037537
+      since: '2026-11-10'
+      lubricant: null
+      waxed: true
+      status: active
+      cycles: [{ start: '2026-12-10', end: null }]
+      range:
+        - end: '2026-11-11' # first installation
+          start: '2026-11-10'
+    '5':
+      bikeId: b18037537
+      since: '2026-11-12'
+      lubricant: null
+      waxed: true
+      status: backup
+      range: [{ start: '2026-11-12', end: null }]
+      cycles:
+        - { start: '2026-11-12', end: '2026-12-10' }
+        - { start: '2026-12-10', end: null }
+    '6':
+      bikeId: b18595115
+      since: '2026-11-10'
+      lubricant: null
+      waxed: false
+      status: active
+---
+`
+    await saveRides([
+      rides[0],
+      ride('2', '2026-12-09', 2),
+      ride('3', '2026-12-10', 3, 'VirtualRide'),
+      ride('4', '2026-12-11', 4),
+      ride('5', '2026-12-11', 50, 'Ride', 'b18595115'),
+    ])
+    await writeFile(notePath, swap)
+    const swappedSource = await refresh()
+    const swapped = normalized(swappedSource)
+    const active = swapped.chains.find(chain => chain.id === '4')
+    const backup = swapped.chains.find(chain => chain.id === '5')
+    assert.equal(active?.distanceMiles, 8)
+    assert.equal(active?.cycles?.[0].distanceMiles, 7)
+    assert.deepEqual(active?.ranges, [
+      { start: '2026-11-10', end: '2026-11-11' },
+      { start: '2026-12-10', end: null },
+    ])
+    assert.equal(backup?.distanceMiles, 2)
+    assert.deepEqual(
+      backup?.cycles?.map(cycle => cycle.distanceMiles),
+      [2, 0],
+    )
+    assert.deepEqual(backup?.ranges, [{ start: '2026-11-12', end: '2026-12-09' }])
+    assert.equal(swapped.chains.find(chain => chain.id === '6')?.distanceMiles, 50)
+    assert.ok(swappedSource.includes('# first installation'))
+    assert.equal(await refresh(), swappedSource)
+    snapshots.push({ stage: 'status and wax change with stale usage ranges', maintenance: swapped })
+
+    // An omitted range end is also open.
+    await writeFile(notePath, swap.replace("start: '2026-11-12', end: null", "start: '2026-11-12'"))
+    assert.deepEqual(normalized(await refresh()), swapped)
+
+    // A fresh coat on a spare is not enough to date an installation.
+    await writeFile(notePath, swap.replace("start: '2026-12-10'", "start: '2026-11-12'"))
+    const undated = normalized(await refresh())
+    assert.equal(undated.chains.find(chain => chain.id === '4')?.cycles?.[0].distanceMiles, 0)
+    assert.deepEqual(undated.chains.find(chain => chain.id === '5')?.ranges, [
+      { start: '2026-11-12', end: null },
+    ])
+
+    // An explicit installation can also close the outgoing range without a new wax job.
+    await writeFile(
+      notePath,
+      swap.replace("    '5':", "        - { start: '2026-12-11', end: null }\n    '5':"),
+    )
+    const installed = normalized(await refresh())
+    assert.equal(installed.chains.find(chain => chain.id === '4')?.distanceMiles, 5)
+    assert.equal(installed.chains.find(chain => chain.id === '5')?.distanceMiles, 5)
+    assert.deepEqual(
+      installed.chains.find(chain => chain.id === '5')?.cycles?.map(cycle => cycle.distanceMiles),
+      [2, 3],
+    )
+
     const beforeInvalid = await readFile(notePath, 'utf8')
     await writeFile(cachePath, '{invalid')
     await assert.rejects(refresh(), /Strava cache.*invalid/)

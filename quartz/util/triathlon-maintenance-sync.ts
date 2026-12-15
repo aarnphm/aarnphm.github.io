@@ -15,7 +15,7 @@ export function reconcileMaintenanceDistances(
 ) {
   const document = maintenanceDocument(source)
   if (!document) return { source, entries: [] }
-  const records = distanceRecords(document.maintenance)
+  const records = distanceRecords(document)
   const configuredDefault = document.maintenance.defaultVirtualRideBikeId
   const defaultVirtualRideBikeId = configuredDefault == null ? undefined : bikeId(configuredDefault)
   const entries = calculateDistances(records, activities, defaultVirtualRideBikeId)
@@ -65,7 +65,7 @@ export async function syncMaintenanceDistances(notePath = 'content/triathlon.md'
       cacheSyncedAt: new Date(cache.lastSync).toISOString(),
       defaultVirtualRideBikeId: result.defaultVirtualRideBikeId ?? null,
       method:
-        'Ride and VirtualRide matched by record bikeId; unassigned virtual rides use defaultVirtualRideBikeId when configured, explicit Strava gearId wins; other unassigned rides excluded; virtual distance counts for chains, wax cycles, OSPW, bottom brackets, chainrings, saddles and service mileage on the Cog setup; tires, tubes, wheelsets and brakes use Ride only; inclusive local dates; union of recorded usage ranges; cycles inherit chain bikeId and intersect chain usage; new tire or cycle owns shared changeover dates; numeric miles to two decimals; reported virtual distance is a usage estimate',
+        'Ride and VirtualRide matched by record bikeId; unassigned virtual rides use defaultVirtualRideBikeId when configured, explicit Strava gearId wins; other unassigned rides excluded; virtual distance counts for chains, wax cycles, OSPW, bottom brackets, chainrings, saddles and service mileage on the Cog setup; tires, tubes, wheelsets and brakes use Ride only; inclusive local dates; union of recorded usage ranges; active chain takes over on installation or shared new wax date; cycles inherit chain bikeId and intersect chain usage; new tire or cycle owns shared changeover dates; numeric miles to two decimals; reported virtual distance is a usage estimate',
       entries: result.entries,
     }
     await fs.writeFile(
