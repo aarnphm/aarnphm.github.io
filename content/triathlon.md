@@ -88,7 +88,7 @@ maintenance:
     - - type: CeramicSpeed OSPW RS 5 Spoke
       - bikeId: b18037537
       - id: ceramicspeed
-      - distance: 2889.50
+      - distance: 2961.79
       - range:
           - end: null
             start: '2026-08-10'
@@ -102,7 +102,7 @@ maintenance:
       - reason: upgrades to CeramicSpeed
     - - type: CeramicSpeed T47 BBright for Shimano
       - bikeId: b18037537
-      - distance: 1123.20
+      - distance: 1195.49
       - range:
           - end: null
             start: '2026-10-08'
@@ -117,7 +117,7 @@ maintenance:
       - reason: upgrades to BRAKCO Graphene
     - - type: BRAKCO Airpads Graphene Venting Disc Brake Pads
       - bikeId: b18037537
-      - distance: 2115.84
+      - distance: 2188.13
       - range:
           - end: null
             start: '2026-08-26'
@@ -168,18 +168,20 @@ maintenance:
       bikeId: b18037537
       chainring: carbonti
       cycles:
-        - distance: 0.00
+        - distance: 72.29
           end: null
           reasoning: waxed with cyclowax
-          start: '2026-11-12'
-      distance: 1978.36
+          start: '2026-12-10'
+      distance: 2050.65
       lubricant: UFO Wax Drip-On
       ospw: ceramicspeed
       range:
         - end: '2026-11-11'
           start: '2026-08-26'
+        - end: null
+          start: '2026-12-10'
       since: '2026-08-26'
-      status: backup
+      status: active
       wax: Cyclowax Performance Tablet
       waxKit:
         name: Cyclowax Performance Wax Kit
@@ -190,17 +192,21 @@ maintenance:
       chainring: carbonti
       cycles:
         - distance: 496.73
-          end: null
+          end: '2026-12-10'
           reasoning: waxed with cyclowax
           start: '2026-11-12'
+        - distance: 0.00
+          end: null
+          reasoning: waxed with cyclowax
+          start: '2026-12-10'
       distance: 496.73
       lubricant: null
       ospw: ceramicspeed
       range:
-        - end: null
+        - end: '2026-12-09'
           start: '2026-11-12'
       since: '2026-11-12'
-      status: active
+      status: backup
       wax: Cyclowax Performance Tablet
       waxKit:
         name: Cyclowax Performance Wax Kit
@@ -218,7 +224,7 @@ maintenance:
     - - type: CarbonTi 54-40T
       - bikeId: b18037537
       - id: carbonti
-      - distance: 2475.09
+      - distance: 2547.37
       - range:
           - end: null
             reason: null
@@ -234,7 +240,7 @@ maintenance:
       - reason: upgrades to Selle Italia SLR 3D Elite L3 145mm
     - - type: Selle Italia SLR 3D Elite L3 145mm
       - bikeId: b18037537
-      - distance: 1063.11
+      - distance: 1135.40
       - range:
           - end: null
             start: '2026-10-09'
@@ -289,7 +295,7 @@ maintenance:
                 start: '2026-10-05'
         - - type: Pirelli P Zero Race TLR RS 700x28c
           - bikeId: b18037537
-          - distance: 689.35
+          - distance: 761.64
           - range:
               - end: null
                 reason: punctures!!
@@ -305,7 +311,7 @@ maintenance:
           - reason: punctures
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 2508.13
+          - distance: 2580.41
           - range:
               - end: null
                 reason: null
@@ -344,7 +350,7 @@ maintenance:
                 start: '2026-09-07'
         - - type: Pirelli P Zero Race TLR RS 700x28c
           - bikeId: b18037537
-          - distance: 841.17
+          - distance: 913.46
           - range:
               - end: null
                 reason: null
@@ -360,7 +366,7 @@ maintenance:
                 start: '2026-07-16'
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 2252.89
+          - distance: 2325.17
           - range:
               - end: '2026-09-03'
                 reason: slow punctures
@@ -378,12 +384,12 @@ maintenance:
             start: '2026-05-16'
     - - type: HUNT 54_58 Aerodynamicist UD Carbon Spoke
       - bikeId: b18037537
-      - distance: 841.17
+      - distance: 913.46
       - range:
           - end: null
             start: '2026-10-05'
       - reason: null
-modified: 2026-11-28 20:51:36 GMT-05:00
+modified: 2026-12-12 21:20:42 GMT-05:00
 race: Lanzarote
 seealso:
   - '[[thoughts/pdfs/supertri.pdf|SuperTri fuel plan]]'
@@ -2088,6 +2094,54 @@ location: Othership Adelaide
 htl: 7.7
 strava: 21157964808
 garmin: 25228982221
+```
+
+```tracking
+title: Lively Free Flow
+date: 2026-12-10
+time: 21:00
+duration: 46 mins
+activity: sauna
+temperature: 194F
+humidity: 11%
+cooldown: cold plunge
+lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break
+location: Othership Adelaide
+htl: 4.9
+strava: 21293008989
+garmin: 25348673125
+```
+
+```tracking
+title: Lively Free Flow
+date: 2026-12-11
+time: 18:45
+duration: 70 mins
+activity: sauna
+temperature: 200F
+humidity: 11%
+cooldown: cold plunge
+lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
+location: Othership Adelaide
+htl: 7.7
+strava: 21314311217
+garmin: 25367811362
+```
+
+```tracking
+title: Lively Free Flow
+date: 2026-12-12
+time: 14:45
+duration: 80 mins
+activity: sauna
+temperature: 200F
+humidity: 11%
+cooldown: cold plunge
+lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
+location: Othership Adelaide
+htl: 7.6
+strava: 21324375183
+garmin: 25376842790
 ```
 
 <!-- training plan start

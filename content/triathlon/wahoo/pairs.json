@@ -110,6 +110,17 @@
       "startDate": "2026-12-02T00:49:56.000Z",
       "elapsedTimeS": 4804,
       "distanceM": 55006.27
+    },
+    {
+      "canonicalId": "21275969802",
+      "canonicalStartDate": "2026-12-08T16:29:27Z",
+      "workoutId": 522899072,
+      "duplicateStravaId": null,
+      "fitPath": "triathlon/wahoo/26-12-08.fit",
+      "sha256": "4086a3f662738c8ea38c786ea51e9f6b5eaa264689c9e31600a5ec7e9bfad4f8",
+      "startDate": "2026-12-08T16:28:32.000Z",
+      "elapsedTimeS": 4090,
+      "distanceM": 43373.61
     }
   ]
 }
