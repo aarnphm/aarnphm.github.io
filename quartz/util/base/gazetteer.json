@@ -4,920 +4,434 @@
     {
       "id": "osm:node:13707878",
       "name": "København",
-      "aliases": [
-        "københavn"
-      ],
+      "aliases": ["københavn"],
       "kind": "city",
       "city": "København",
-      "centroid": [
-        55.6867243,
-        12.5700724
-      ],
-      "bbox": [
-        55.5267243,
-        55.8467243,
-        12.4100724,
-        12.7300724
-      ]
+      "centroid": [55.6867243, 12.5700724],
+      "bbox": [55.5267243, 55.8467243, 12.4100724, 12.7300724]
     },
     {
       "id": "osm:node:493851468",
       "name": "Muslone",
-      "aliases": [
-        "muslone"
-      ],
+      "aliases": ["muslone"],
       "kind": "city",
       "city": "Muslone",
-      "centroid": [
-        45.711586,
-        10.692163
-      ],
-      "bbox": [
-        45.691586,
-        45.731586,
-        10.672163,
-        10.712163
-      ]
+      "centroid": [45.711586, 10.692163],
+      "bbox": [45.691586, 45.731586, 10.672163, 10.712163]
     },
     {
       "id": "osm:relation:111968",
       "name": "San Francisco",
-      "aliases": [
-        "san francisco",
-        "sf"
-      ],
+      "aliases": ["san francisco", "sf"],
       "kind": "city",
       "city": "San Francisco",
-      "centroid": [
-        37.7879363,
-        -122.4075201
-      ],
-      "bbox": [
-        37.6403143,
-        37.9296678,
-        -123.173825,
-        -122.2814578
-      ]
+      "centroid": [37.7879363, -122.4075201],
+      "bbox": [37.6403143, 37.9296678, -123.173825, -122.2814578]
     },
     {
       "id": "osm:relation:11879671",
       "name": "Kensington Market",
-      "aliases": [
-        "kensington market",
-        "kensington"
-      ],
+      "aliases": ["kensington market", "kensington"],
       "kind": "neighbourhood",
       "city": "Toronto",
-      "centroid": [
-        43.6552136,
-        -79.4022604
-      ],
-      "bbox": [
-        43.6517445,
-        43.6579542,
-        -79.4077041,
-        -79.3981331
-      ]
+      "centroid": [43.6552136, -79.4022604],
+      "bbox": [43.6517445, 43.6579542, -79.4077041, -79.3981331]
     },
     {
       "id": "osm:relation:1293250",
       "name": "臺北市",
-      "aliases": [
-        "臺北市"
-      ],
+      "aliases": ["臺北市"],
       "kind": "city",
       "city": "臺北市",
-      "centroid": [
-        25.0375198,
-        121.5636796
-      ],
-      "bbox": [
-        24.9605158,
-        25.2102648,
-        121.4571436,
-        121.6659425
-      ]
+      "centroid": [25.0375198, 121.5636796],
+      "bbox": [24.9605158, 25.2102648, 121.4571436, 121.6659425]
     },
     {
       "id": "osm:relation:1376330",
       "name": "Ciudad de México",
-      "aliases": [
-        "ciudad de méxico"
-      ],
+      "aliases": ["ciudad de méxico"],
       "kind": "city",
       "city": "Ciudad de México",
-      "centroid": [
-        19.3207722,
-        -99.1514677
-      ],
-      "bbox": [
-        19.0487187,
-        19.5927573,
-        -99.3649242,
-        -98.9403028
-      ]
+      "centroid": [19.3207722, -99.1514677],
+      "bbox": [19.0487187, 19.5927573, -99.3649242, -98.9403028]
     },
     {
       "id": "osm:relation:14057705",
       "name": "Haines Falls",
-      "aliases": [
-        "haines falls"
-      ],
+      "aliases": ["haines falls"],
       "kind": "city",
       "city": "Haines Falls",
-      "centroid": [
-        42.1955284,
-        -74.1001178
-      ],
-      "bbox": [
-        42.1904784,
-        42.2029193,
-        -74.113512,
-        -74.088134
-      ]
+      "centroid": [42.1955284, -74.1001178],
+      "bbox": [42.1904784, 42.2029193, -74.113512, -74.088134]
     },
     {
       "id": "osm:relation:1634158",
       "name": "Montréal",
-      "aliases": [
-        "montréal"
-      ],
+      "aliases": ["montréal"],
       "kind": "city",
       "city": "Montréal",
-      "centroid": [
-        45.5031824,
-        -73.5698065
-      ],
-      "bbox": [
-        45.4100756,
-        45.7047897,
-        -73.9741567,
-        -73.4742952
-      ]
+      "centroid": [45.5031824, -73.5698065],
+      "bbox": [45.4100756, 45.7047897, -73.9741567, -73.4742952]
     },
     {
       "id": "osm:relation:16751345",
       "name": "Trinity Bellwoods Park",
-      "aliases": [
-        "trinity bellwoods park",
-        "trinity bellwoods"
-      ],
+      "aliases": ["trinity bellwoods park", "trinity bellwoods"],
       "kind": "park",
       "city": "Toronto",
-      "centroid": [
-        43.647644,
-        -79.4139122
-      ],
-      "bbox": [
-        43.6452101,
-        43.6502273,
-        -79.4180559,
-        -79.4115891
-      ]
+      "centroid": [43.647644, -79.4139122],
+      "bbox": [43.6452101, 43.6502273, -79.4180559, -79.4115891]
     },
     {
       "id": "osm:relation:1682493",
       "name": "Interlaken",
-      "aliases": [
-        "interlaken"
-      ],
+      "aliases": ["interlaken"],
       "kind": "city",
       "city": "Interlaken",
-      "centroid": [
-        46.6855231,
-        7.8585139
-      ],
-      "bbox": [
-        46.664589,
-        46.7040906,
-        7.8267786,
-        7.8887741
-      ]
+      "centroid": [46.6855231, 7.8585139],
+      "bbox": [46.664589, 46.7040906, 7.8267786, 7.8887741]
     },
     {
       "id": "osm:relation:1711187",
       "name": "Musanze District",
-      "aliases": [
-        "musanze district"
-      ],
+      "aliases": ["musanze district"],
       "kind": "city",
       "city": "Musanze District",
-      "centroid": [
-        -1.50405,
-        29.63631
-      ],
-      "bbox": [
-        -1.59874,
-        -1.3845769,
-        29.4503258,
-        29.7659281
-      ]
+      "centroid": [-1.50405, 29.63631],
+      "bbox": [-1.59874, -1.3845769, 29.4503258, 29.7659281]
     },
     {
       "id": "osm:relation:174904",
       "name": "City of Hudson",
-      "aliases": [
-        "city of hudson"
-      ],
+      "aliases": ["city of hudson"],
       "kind": "city",
       "city": "City of Hudson",
-      "centroid": [
-        42.2528649,
-        -73.790959
-      ],
-      "bbox": [
-        42.239337,
-        42.263549,
-        -73.809973,
-        -73.768108
-      ]
+      "centroid": [42.2528649, -73.790959],
+      "bbox": [42.239337, 42.263549, -73.809973, -73.768108]
     },
     {
       "id": "osm:relation:175342",
       "name": "Greater London",
-      "aliases": [
-        "greater london"
-      ],
+      "aliases": ["greater london"],
       "kind": "city",
       "city": "Greater London",
-      "centroid": [
-        51.5074456,
-        -0.1277653
-      ],
-      "bbox": [
-        51.2867601,
-        51.6918741,
-        -0.5103751,
-        0.3340155
-      ]
+      "centroid": [51.5074456, -0.1277653],
+      "bbox": [51.2867601, 51.6918741, -0.5103751, 0.3340155]
     },
     {
       "id": "osm:relation:175905",
       "name": "New York",
-      "aliases": [
-        "new york",
-        "new york city",
-        "nyc"
-      ],
+      "aliases": ["new york", "new york city", "nyc"],
       "kind": "city",
       "city": "New York",
-      "centroid": [
-        40.7127281,
-        -74.0060152
-      ],
-      "bbox": [
-        40.476578,
-        40.91763,
-        -74.258843,
-        -73.700233
-      ]
+      "centroid": [40.7127281, -74.0060152],
+      "bbox": [40.476578, 40.91763, -74.258843, -73.700233]
     },
     {
       "id": "osm:relation:186579",
       "name": "Portland",
-      "aliases": [
-        "portland"
-      ],
+      "aliases": ["portland"],
       "kind": "city",
       "city": "Portland",
-      "centroid": [
-        45.5202471,
-        -122.674194
-      ],
-      "bbox": [
-        45.432536,
-        45.6528812,
-        -122.8367489,
-        -122.4720252
-      ]
+      "centroid": [45.5202471, -122.674194],
+      "bbox": [45.432536, 45.6528812, -122.8367489, -122.4720252]
     },
     {
       "id": "osm:relation:1920901",
       "name": "City of Edinburgh",
-      "aliases": [
-        "city of edinburgh"
-      ],
+      "aliases": ["city of edinburgh"],
       "kind": "city",
       "city": "City of Edinburgh",
-      "centroid": [
-        55.9533456,
-        -3.1883749
-      ],
-      "bbox": [
-        55.8187919,
-        56.0040837,
-        -3.4495326,
-        -3.0749528
-      ]
+      "centroid": [55.9533456, -3.1883749],
+      "bbox": [55.8187919, 56.0040837, -3.4495326, -3.0749528]
     },
     {
       "id": "osm:relation:1933745",
       "name": "Cambridge",
-      "aliases": [
-        "cambridge"
-      ],
+      "aliases": ["cambridge"],
       "kind": "city",
       "city": "Cambridge",
-      "centroid": [
-        42.3656347,
-        -71.1040018
-      ],
-      "bbox": [
-        42.3524025,
-        42.4042593,
-        -71.1603989,
-        -71.0639844
-      ]
+      "centroid": [42.3656347, -71.1040018],
+      "bbox": [42.3524025, 42.4042593, -71.1603989, -71.0639844]
     },
     {
       "id": "osm:relation:1954127",
       "name": "Mississauga",
-      "aliases": [
-        "mississauga"
-      ],
+      "aliases": ["mississauga"],
       "kind": "city",
       "city": "Mississauga",
-      "centroid": [
-        43.5884727,
-        -79.643658
-      ],
-      "bbox": [
-        43.4789901,
-        43.7370604,
-        -79.8103184,
-        -79.5385553
-      ]
+      "centroid": [43.5884727, -79.643658],
+      "bbox": [43.4789901, 43.7370604, -79.8103184, -79.5385553]
     },
     {
       "id": "osm:relation:197239",
       "name": "Memphis",
-      "aliases": [
-        "memphis"
-      ],
+      "aliases": ["memphis"],
       "kind": "city",
       "city": "Memphis",
-      "centroid": [
-        35.146026,
-        -90.0517786
-      ],
-      "bbox": [
-        34.9941528,
-        35.263879,
-        -90.308366,
-        -89.637089
-      ]
+      "centroid": [35.146026, -90.0517786],
+      "bbox": [34.9941528, 35.263879, -90.308366, -89.637089]
     },
     {
       "id": "osm:relation:207359",
       "name": "Los Angeles",
-      "aliases": [
-        "los angeles"
-      ],
+      "aliases": ["los angeles"],
       "kind": "city",
       "city": "Los Angeles",
-      "centroid": [
-        34.0536923,
-        -118.2427676
-      ],
-      "bbox": [
-        33.659541,
-        34.337306,
-        -118.6681767,
-        -118.1552983
-      ]
+      "centroid": [34.0536923, -118.2427676],
+      "bbox": [33.659541, 34.337306, -118.6681767, -118.1552983]
     },
     {
       "id": "osm:relation:2387995",
       "name": "St. Catharines",
-      "aliases": [
-        "st catharines"
-      ],
+      "aliases": ["st catharines"],
       "kind": "city",
       "city": "St. Catharines",
-      "centroid": [
-        43.1579812,
-        -79.2441003
-      ],
-      "bbox": [
-        43.106662,
-        43.2500098,
-        -79.3209212,
-        -79.1778306
-      ]
+      "centroid": [43.1579812, -79.2441003],
+      "bbox": [43.106662, 43.2500098, -79.3209212, -79.1778306]
     },
     {
       "id": "osm:relation:2513976",
       "name": "Whitstable",
-      "aliases": [
-        "whitstable"
-      ],
+      "aliases": ["whitstable"],
       "kind": "city",
       "city": "Whitstable",
-      "centroid": [
-        51.3606286,
-        1.0240626
-      ],
-      "bbox": [
-        51.3364256,
-        51.3697384,
-        0.9858235,
-        1.0809773
-      ]
+      "centroid": [51.3606286, 1.0240626],
+      "bbox": [51.3364256, 51.3697384, 0.9858235, 1.0809773]
     },
     {
       "id": "osm:relation:271110",
       "name": "Amsterdam",
-      "aliases": [
-        "amsterdam"
-      ],
+      "aliases": ["amsterdam"],
       "kind": "city",
       "city": "Amsterdam",
-      "centroid": [
-        52.3730796,
-        4.8924534
-      ],
-      "bbox": [
-        52.2781742,
-        52.4310638,
-        4.7287776,
-        5.0791622
-      ]
+      "centroid": [52.3730796, 4.8924534],
+      "bbox": [52.2781742, 52.4310638, 4.7287776, 5.0791622]
     },
     {
       "id": "osm:relation:2799538",
       "name": "Marrakech ⵎⵕⵕⴰⴽⵯⵛ مراكش",
-      "aliases": [
-        "marrakech ⵎⵕⵕⴰⴽⵯⵛ مراكش"
-      ],
+      "aliases": ["marrakech ⵎⵕⵕⴰⴽⵯⵛ مراكش"],
       "kind": "city",
       "city": "Marrakech ⵎⵕⵕⴰⴽⵯⵛ مراكش",
-      "centroid": [
-        31.6258257,
-        -7.9891608
-      ],
-      "bbox": [
-        31.5441986,
-        31.7104265,
-        -8.0893315,
-        -7.8847385
-      ]
+      "centroid": [31.6258257, -7.9891608],
+      "bbox": [31.5441986, 31.7104265, -8.0893315, -7.8847385]
     },
     {
       "id": "osm:relation:3164357",
       "name": "Town of Catskill",
-      "aliases": [
-        "town of catskill"
-      ],
+      "aliases": ["town of catskill"],
       "kind": "city",
       "city": "Town of Catskill",
-      "centroid": [
-        42.2025458,
-        -73.9409185
-      ],
-      "bbox": [
-        42.127379,
-        42.277578,
-        -74.056561,
-        -73.842025
-      ]
+      "centroid": [42.2025458, -73.9409185],
+      "bbox": [42.127379, 42.277578, -74.056561, -73.842025]
     },
     {
       "id": "osm:relation:3173690",
       "name": "Town of Shandaken",
-      "aliases": [
-        "town of shandaken"
-      ],
+      "aliases": ["town of shandaken"],
       "kind": "city",
       "city": "Town of Shandaken",
-      "centroid": [
-        42.1200896,
-        -74.3954274
-      ],
-      "bbox": [
-        41.950461,
-        42.168947,
-        -74.547932,
-        -74.262296
-      ]
+      "centroid": [42.1200896, -74.3954274],
+      "bbox": [41.950461, 42.168947, -74.547932, -74.262296]
     },
     {
       "id": "osm:relation:3177683",
       "name": "Town of Gardiner",
-      "aliases": [
-        "town of gardiner"
-      ],
+      "aliases": ["town of gardiner"],
       "kind": "city",
       "city": "Town of Gardiner",
-      "centroid": [
-        41.6798157,
-        -74.1504231
-      ],
-      "bbox": [
-        41.641239,
-        41.75184,
-        -74.309377,
-        -74.083223
-      ]
+      "centroid": [41.6798157, -74.1504231],
+      "bbox": [41.641239, 41.75184, -74.309377, -74.083223]
     },
     {
       "id": "osm:relation:3232436",
       "name": "Town of Pine Plains",
-      "aliases": [
-        "town of pine plains"
-      ],
+      "aliases": ["town of pine plains"],
       "kind": "city",
       "city": "Town of Pine Plains",
-      "centroid": [
-        41.9797287,
-        -73.6563091
-      ],
-      "bbox": [
-        41.932094,
-        42.014747,
-        -73.733709,
-        -73.556275
-      ]
+      "centroid": [41.9797287, -73.6563091],
+      "bbox": [41.932094, 42.014747, -73.733709, -73.556275]
     },
     {
       "id": "osm:relation:3232453",
       "name": "Town of Red Hook",
-      "aliases": [
-        "town of red hook"
-      ],
+      "aliases": ["town of red hook"],
       "kind": "city",
       "city": "Town of Red Hook",
-      "centroid": [
-        42.0244285,
-        -73.8747925
-      ],
-      "bbox": [
-        41.967304,
-        42.081069,
-        -73.943829,
-        -73.811944
-      ]
+      "centroid": [42.0244285, -73.8747925],
+      "bbox": [41.967304, 42.081069, -73.943829, -73.811944]
     },
     {
       "id": "osm:relation:324211",
       "name": "Toronto",
-      "aliases": [
-        "toronto"
-      ],
+      "aliases": ["toronto"],
       "kind": "city",
       "city": "Toronto",
-      "centroid": [
-        43.6534817,
-        -79.3839347
-      ],
-      "bbox": [
-        43.5796082,
-        43.8554425,
-        -79.6392832,
-        -79.1132193
-      ]
+      "centroid": [43.6534817, -79.3839347],
+      "bbox": [43.5796082, 43.8554425, -79.6392832, -79.1132193]
     },
     {
       "id": "osm:relation:3301367",
       "name": "Town of Stamford",
-      "aliases": [
-        "town of stamford"
-      ],
+      "aliases": ["town of stamford"],
       "kind": "city",
       "city": "Town of Stamford",
-      "centroid": [
-        42.3549865,
-        -74.627387
-      ],
-      "bbox": [
-        42.285493,
-        42.424051,
-        -74.824272,
-        -74.563293
-      ]
+      "centroid": [42.3549865, -74.627387],
+      "bbox": [42.285493, 42.424051, -74.824272, -74.563293]
     },
     {
       "id": "osm:relation:347950",
       "name": "Barcelona",
-      "aliases": [
-        "barcelona"
-      ],
+      "aliases": ["barcelona"],
       "kind": "city",
       "city": "Barcelona",
-      "centroid": [
-        41.3825802,
-        2.177073
-      ],
-      "bbox": [
-        41.3170354,
-        41.4679135,
-        2.0524977,
-        2.2283555
-      ]
+      "centroid": [41.3825802, 2.177073],
+      "bbox": [41.3170354, 41.4679135, 2.0524977, 2.2283555]
     },
     {
       "id": "osm:relation:3492156",
       "name": "Malibu",
-      "aliases": [
-        "malibu"
-      ],
+      "aliases": ["malibu"],
       "kind": "city",
       "city": "Malibu",
-      "centroid": [
-        34.035591,
-        -118.689423
-      ],
-      "bbox": [
-        33.9469077,
-        34.0671676,
-        -118.9517221,
-        -118.5701008
-      ]
+      "centroid": [34.035591, -118.689423],
+      "bbox": [33.9469077, 34.0671676, -118.9517221, -118.5701008]
     },
     {
       "id": "osm:relation:4246124",
       "name": "Melbourne",
-      "aliases": [
-        "melbourne"
-      ],
+      "aliases": ["melbourne"],
       "kind": "city",
       "city": "Melbourne",
-      "centroid": [
-        -37.8142454,
-        144.9631732
-      ],
-      "bbox": [
-        -38.49937,
-        -37.369693,
-        144.44405,
-        146.1925
-      ]
+      "centroid": [-37.8142454, 144.9631732],
+      "bbox": [-38.49937, -37.369693, 144.44405, 146.1925]
     },
     {
       "id": "osm:relation:44915",
       "name": "Milano",
-      "aliases": [
-        "milano"
-      ],
+      "aliases": ["milano"],
       "kind": "city",
       "city": "Milano",
-      "centroid": [
-        45.4641943,
-        9.1896346
-      ],
-      "bbox": [
-        45.3867381,
-        45.5358482,
-        9.0408867,
-        9.2781103
-      ]
+      "centroid": [45.4641943, 9.1896346],
+      "bbox": [45.3867381, 45.5358482, 9.0408867, 9.2781103]
     },
     {
       "id": "osm:relation:5326784",
       "name": "Madrid",
-      "aliases": [
-        "madrid"
-      ],
+      "aliases": ["madrid"],
       "kind": "city",
       "city": "Madrid",
-      "centroid": [
-        40.416782,
-        -3.703507
-      ],
-      "bbox": [
-        40.3119774,
-        40.6437293,
-        -3.8889539,
-        -3.5183264
-      ]
+      "centroid": [40.416782, -3.703507],
+      "bbox": [40.3119774, 40.6437293, -3.8889539, -3.5183264]
     },
     {
       "id": "osm:relation:537967",
       "name": "Saint-Barthélemy",
-      "aliases": [
-        "saint barthélemy"
-      ],
+      "aliases": ["saint barthélemy"],
       "kind": "city",
       "city": "Saint-Barthélemy",
-      "centroid": [
-        17.8967693,
-        -62.825598
-      ],
-      "bbox": [
-        17.670931,
-        18.1375569,
-        -63.06639,
-        -62.5844019
-      ]
+      "centroid": [17.8967693, -62.825598],
+      "bbox": [17.670931, 18.1375569, -63.06639, -62.5844019]
     },
     {
       "id": "osm:relation:5400890",
       "name": "Lisboa",
-      "aliases": [
-        "lisboa"
-      ],
+      "aliases": ["lisboa"],
       "kind": "city",
       "city": "Lisboa",
-      "centroid": [
-        38.7077507,
-        -9.1365919
-      ],
-      "bbox": [
-        38.6913994,
-        38.7967584,
-        -9.2298356,
-        -9.0863328
-      ]
+      "centroid": [38.7077507, -9.1365919],
+      "bbox": [38.6913994, 38.7967584, -9.2298356, -9.0863328]
     },
     {
       "id": "osm:relation:5423198",
       "name": "Lone",
-      "aliases": [
-        "lone"
-      ],
+      "aliases": ["lone"],
       "kind": "city",
       "city": "Lone",
-      "centroid": [
-        48.5308711,
-        10.0696001
-      ],
-      "bbox": [
-        48.5101857,
-        48.5815638,
-        9.8927068,
-        10.2158037
-      ]
+      "centroid": [48.5308711, 10.0696001],
+      "bbox": [48.5101857, 48.5815638, 9.8927068, 10.2158037]
     },
     {
       "id": "osm:relation:5750005",
       "name": "Sydney",
-      "aliases": [
-        "sydney"
-      ],
+      "aliases": ["sydney"],
       "kind": "city",
       "city": "Sydney",
-      "centroid": [
-        -33.8698439,
-        151.2082848
-      ],
-      "bbox": [
-        -34.2598367,
-        -33.3641864,
-        150.260825,
-        151.3431756
-      ]
+      "centroid": [-33.8698439, 151.2082848],
+      "bbox": [-34.2598367, -33.3641864, 150.260825, 151.3431756]
     },
     {
       "id": "osm:relation:7034910",
       "name": "Hamilton",
-      "aliases": [
-        "hamilton"
-      ],
+      "aliases": ["hamilton"],
       "kind": "city",
       "city": "Hamilton",
-      "centroid": [
-        43.2560802,
-        -79.8728583
-      ],
-      "bbox": [
-        43.0505073,
-        43.4706805,
-        -80.2485579,
-        -79.6221146
-      ]
+      "centroid": [43.2560802, -79.8728583],
+      "bbox": [43.0505073, 43.4706805, -80.2485579, -79.6221146]
     },
     {
       "id": "osm:relation:71525",
       "name": "Paris",
-      "aliases": [
-        "paris"
-      ],
+      "aliases": ["paris"],
       "kind": "city",
       "city": "Paris",
-      "centroid": [
-        48.8534951,
-        2.3483915
-      ],
-      "bbox": [
-        48.8155755,
-        48.902156,
-        2.224122,
-        2.4697602
-      ]
+      "centroid": [48.8534951, 2.3483915],
+      "bbox": [48.8155755, 48.902156, 2.224122, 2.4697602]
     },
     {
       "id": "osm:relation:7252281",
       "name": "Whitby",
-      "aliases": [
-        "whitby"
-      ],
+      "aliases": ["whitby"],
       "kind": "city",
       "city": "Whitby",
-      "centroid": [
-        54.4866202,
-        -0.6135859
-      ],
-      "bbox": [
-        54.4632166,
-        54.496836,
-        -0.658681,
-        -0.5917861
-      ]
+      "centroid": [54.4866202, -0.6135859],
+      "bbox": [54.4632166, 54.496836, -0.658681, -0.5917861]
     },
     {
       "id": "osm:relation:7540518",
       "name": "Unorganized South Nipissing",
-      "aliases": [
-        "unorganized south nipissing"
-      ],
+      "aliases": ["unorganized south nipissing"],
       "kind": "city",
       "city": "Unorganized South Nipissing",
-      "centroid": [
-        45.8256394,
-        -78.3505799
-      ],
-      "bbox": [
-        45.4144787,
-        46.2342022,
-        -79.2578582,
-        -77.4978984
-      ]
+      "centroid": [45.8256394, -78.3505799],
+      "bbox": [45.4144787, 46.2342022, -79.2578582, -77.4978984]
     },
     {
       "id": "osm:relation:78857",
       "name": "Saint-Paul-de-Vence",
-      "aliases": [
-        "saint paul de vence"
-      ],
+      "aliases": ["saint paul de vence"],
       "kind": "city",
       "city": "Saint-Paul-de-Vence",
-      "centroid": [
-        43.697972,
-        7.1216304
-      ],
-      "bbox": [
-        43.6728768,
-        43.7122798,
-        7.0956397,
-        7.143548
-      ]
+      "centroid": [43.697972, 7.1216304],
+      "bbox": [43.6728768, 43.7122798, 7.0956397, 7.143548]
     },
     {
       "id": "osm:relation:962190",
       "name": "Arlington",
-      "aliases": [
-        "arlington",
-        "arlington county"
-      ],
+      "aliases": ["arlington", "arlington county"],
       "kind": "city",
       "city": "Arlington",
-      "centroid": [
-        38.8769326,
-        -77.0893094
-      ],
-      "bbox": [
-        38.8274696,
-        38.9343511,
-        -77.1722757,
-        -77.0309984
-      ]
+      "centroid": [38.8769326, -77.0893094],
+      "bbox": [38.8274696, 38.9343511, -77.1722757, -77.0309984]
     },
     {
       "id": "osm:relation:9691750",
       "name": "Brooklyn",
-      "aliases": [
-        "brooklyn"
-      ],
+      "aliases": ["brooklyn"],
       "kind": "city",
       "city": "Brooklyn",
-      "centroid": [
-        40.6526006,
-        -73.9497211
-      ],
-      "bbox": [
-        40.550339,
-        40.739434,
-        -74.056688,
-        -73.832945
-      ]
+      "centroid": [40.6526006, -73.9497211],
+      "bbox": [40.550339, 40.739434, -74.056688, -73.832945]
     },
     {
       "id": "osm:relation:970871",
       "name": "Ramatuelle",
-      "aliases": [
-        "ramatuelle"
-      ],
+      "aliases": ["ramatuelle"],
       "kind": "city",
       "city": "Ramatuelle",
-      "centroid": [
-        43.215142,
-        6.6128041
-      ],
-      "bbox": [
-        43.1680588,
-        43.2553713,
-        6.6010846,
-        6.6888784
-      ]
+      "centroid": [43.215142, 6.6128041],
+      "bbox": [43.1680588, 43.2553713, 6.6010846, 6.6888784]
     }
   ]
 }
