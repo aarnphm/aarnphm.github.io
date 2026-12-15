@@ -9,7 +9,7 @@ description: or i might be that fish in the sea, for you.
 dropcap: goudy
 id: dating
 layout: newspaper
-modified: 2026-12-02 23:25:30 GMT-05:00
+modified: 2026-12-12 17:51:44 GMT-05:00
 readonly: true
 separator: grapevine
 slides: true
@@ -20,7 +20,7 @@ tags:
 title: dating docs
 ---
 
-_epistemic status: high confidence on revealed preferences, medium confidence on my inner-world models, and actively updating on the rest. epistemic effort: ~18 months of iterating on this page plus blunt calibration from close friends and therapy. enjoyment: high, since writing out what I want beats repeating small talk on apps._
+_epistemic status: high confidence on revealed preferences, medium confidence on my inner-world models, and actively updating on the rest._
 
 > [!important] should we go on a date?
 >
@@ -91,7 +91,7 @@ I [[antilibrary.base|read]] quite a bit; my personal canon includes Simone de Be
 
     As one might notice, I didn't take the so-called _traditional pathways_ into machine learning, so _what the hell am I doing here?_ Early on, I got exposure to the topics through an internship during high school at a bank back home doing some BA stuff. I then noticed that most of [[thoughts/Machine learning|ML]]'s [technical debt](https://proceedings.neurips.cc/paper_files/paper/2015/file/86df7dcfd896fcaf2674f757a2463eba-Paper.pdf) comes down to scaling, which inherently is an _engineering_ problem. So I picked up a few things here and there, and got some luck along the way to end up here.
 
-**I'm cautiously optimistic, sometimes a bit self-deprecating.** It is easy to be a pessimist in this economy, and enough geopolitics will make one understand the reasoning for it by heart. I still consider that _we are doing alright_ as a species. We eradicated smallpox, we parked a telescope a million miles from Earth, infant mortality is at an all-time low (delivery process has never been safer), and somehow we taught sand to do math and solve protein folding! When something is broken, I like to say so plainly and then ask what the fix looks like, and I treat my own shortcomings the same way (I will make the joke about them first, so you don't have to). There is enough outrage going around already, so I'd rather spend my energy on the fixing 🙂.
+**I'm cautiously optimistic, sometimes a bit self-deprecating.** It is easy to be a pessimist in this economy, and enough geopolitics will make one understand the reasoning for it by heart. I still consider that _we are doing alright_ as a species. We eradicated smallpox, we parked a telescope a million miles from Earth, infant mortality is at an all-time low (delivery process has never been safer), and somehow we taught sand to do math and solve protein folding! When something is broken, I tend to be pretty blunt about it, including my own shortcomings (I also will make an occasional jokes about it, you know, _I'm not trying to take life all that serious all the time_). There is enough outrage going around already, so I'd rather spend my energy on the fixing 🙂.
 
 **My attachment style has always been ["securely attached"](https://en.wikipedia.org/wiki/Attachment_theory#Attachment_styles_in_adults:~:text=%5B116%5D-,Securely%20attached,-%5Bedit%5D)**. My previous partners have mostly been ["anxious-preoccupied"](https://en.wikipedia.org/wiki/Attachment_theory#Attachment_styles_in_adults:~:text=%5B118%5D-,Anxious%2Dpreoccupied,-%5Bedit%5D), so I've had a lot of practice with "words of affirmation". I'm a caregiver at heart, and I want to look after you. _I will cook for you_. You don't have to come into the kitchen, but you're more than welcome to join.[^love-language] _I will get you flowers and write you letters._
 
@@ -115,7 +115,7 @@ I [[antilibrary.base|read]] quite a bit; my personal canon includes Simone de Be
 
 **I can be a bit extreme with my hobbies and attention to partners**. I believe this comes from earlier life experience, and it is the flip side of being ambitious. I'd go so far as to say my whole model of relationships came out of my friendships[^friendship-is-all]:
 
-[^friendship-is-all]: I love my friends deeply—so much that I'd willingly take a bullet for any of them, at any moment. There are no ulterior motives here; everything I do comes from genuine intention. When I find something really cool and share it with someone, it's because they're the first person who comes to mind. Part of me wishes that one day I'll be able to give each of them the time and energy they truly deserve.
+[^friendship-is-all]: I love my friends deeply—so much that I'd willingly take a bullet for any of them, at any moment. When I find something really cool, the first thing that comes to my mind is to _send it to my friends_. Part of me wishes that one day I'll be able to give each of them the time and energy they truly deserve.
 
 ```quotes
 One cannot be a friend to many people in the sense of having friendship of the perfect type with them, just as one cannot be in love with many people at once (for love is a sort of excess of feeling, and it is the nature of such only to be felt towards one person); and it is not easy for many people at the same time to please the same person very greatly, or perhaps even to be good in his eyes.
@@ -192,7 +192,7 @@ Please reach out. Circa [Olah's estimate](https://colah.github.io/personal/micro
 
 ## core tenet
 
-There are a few priors I keep betting my time on, ideas and [[movies/tenet|_tenet_]] that excite me daily and hold up when pushed.
+There are a few priors that I've taken very seriously, which has then become core [[movies/tenet|_tenet_]] of mine. These topics feel close to who I am, which makes me feel present in the world. When I'm surrounded with people who share similar feelings, I tend to open up a lot easier.
 
 **Enjoyment is a multiplier, and excitement is usable signal.** Too many ambitious people run on guilt and backchained instrumental goals until their curiosity goes flat. I buy Neel Nanda's framing here: liking the daily loop of what you work on compounds way harder than forcing yourself down a prestigious track. If a kernel bottleneck, a pasta dough, a long bike block, or a conversation keeps me up past midnight poking at it, I trust that gradient and guard playful thinking right beside serious goals.
 
@@ -270,12 +270,10 @@ There are a few priors I keep betting my time on, ideas and [[movies/tenet|_tene
       - 3 yolks + 1 whole egg
       - water as needed to bring the dough together
     - You can use a food processor to mix the dough (I also do this when I'm short of time). _If you have time_, I prefer the traditional way, which is making a well and developing the gluten by hand.
-      - Now for gluten-free dough, we will need 1tbsp of [xanthan gum](https://en.wikipedia.org/wiki/Xanthan_gum), which is a substitute for gluten here. (You can get xanthan gum on Amazon nowadays)
+      - Now for gluten-free dough, we will need 1tbsp of [xanthan gum](https://en.wikipedia.org/wiki/Xanthan_gum), which is a substitute for gluten here (Amazon go brrr).
 
 ### things I'm not into
 
-- **Drinking.** Alcohol stopped tasting good to me a while back, and crowded bars drain my battery inside two conversations. I also had family members who are alcoholic, and that scares me.
-- Goodharting intimacy. Treating dating like a Build-A-Bear checklist or auditing a partner for what they optimize in your life kills the encounter, because models only help two people coordinate when they stay secondary to paying attention.
-- Avoidant games and indirect scorekeeping. Hot-and-cold ambiguity and expecting mind-reading erode trust fast; tell me what you want plainly, or tell me no upfront, and you will get the same directness back.
-- Cynicism as an aesthetic and mindless doomscrolling. Outrage is cheap, infinite feeds intensify misery, and acting detached to sound clever wastes a short life.
-- Sloppy software and over-optimized frictionless living. Ugly interfaces bother me even though I complain about building websites, and sanding away ordinary human friction weakens the friendships and partnerships that hold a life together.
+- **I don't drink**—now with that being said, I'm content with the occasional a glass of wine when going out with friends (not going to be a Debbie Downer). I'm very focused on my training plans, and alcohol induces [slower protein synthesis](https://pmc.ncbi.nlm.nih.gov/articles/PMC3257708/), which affects training performance. I also had extended family members who are alcoholic, which is pretty scary.
+- **I don't do substance/hard drugs, or smoke.** I have an addictive traits, which is the flip side of being obsessive with work. I'm currently on [nicotine gum](https://gwern.net/nicotine) as I found it to be a healthier substitute for smoking.
+-

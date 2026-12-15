@@ -15,6 +15,17 @@ body[data-slug='dating'][data-layout='newspaper']:not(.stack-mode)
   }
 }
 
+body[data-slug='dating'][data-layout='newspaper']:not(.stack-mode)
+  article
+  > section.collapsible-header[data-level='2']:nth-child(
+    n + 3 of section.collapsible-header[data-level='2']
+  ) {
+  .collapsible-header-content,
+  .two-cols {
+    columns: auto;
+  }
+}
+
 @container profile-page (min-width: 70rem) {
   body[data-slug='dating'][data-layout='newspaper']:not(.stack-mode) article {
     section.collapsible-header[data-level='2'] {
