@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { fitImportActivityId, fitImportPollDelay, fitImportPollLocation } from './garmin-fit-upload'
+import {
+  fitImportActivityId,
+  fitImportPollDelay,
+  fitImportPollLocation,
+  uploadGarminFit,
+} from './garmin-fit-upload'
 
 test('accepts only one successful Garmin internal activity ID', () => {
   assert.equal(
@@ -63,4 +68,37 @@ test('keeps FIT import polling on Garmin with bounded delays', () => {
   assert.equal(fitImportPollDelay('2500'), 2500)
   assert.equal(fitImportPollDelay('60000'), 10000)
   assert.equal(fitImportPollDelay('invalid'), 1000)
+})
+
+test('a lost status response after Garmin accepted a file resumes the original job', async t => {
+  // A failure before acceptance, an interrupted status GET and a rejected import have
+  // different outcomes. Only GET can be retried without risking a second upload.
+  let accepted = 0
+  let interrupted = false
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      accepted++
+      return new Response(null, {
+        status: 202,
+        headers: { Location: '/upload-service/status/123', 'Location-In-Milliseconds': '1' },
+      })
+    }
+    if (url !== 'https://connectapi.garmin.com/upload-service/status/123')
+      throw new Error('unknown job')
+    if (!interrupted) {
+      interrupted = true
+      throw new TypeError('connection reset')
+    }
+    return Response.json({
+      detailedImportResult: { successes: [{ internalId: 456 }], failures: [] },
+    })
+  })
+  const id = await uploadGarminFit(
+    { headers: {} },
+    'https://connectapi.garmin.com',
+    'ride.fit',
+    new Uint8Array([1]),
+  )
+  assert.equal(id, '456')
+  assert.equal(accepted, 1)
 })

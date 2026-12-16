@@ -11,6 +11,8 @@ const DEFAULT_POLL_DELAY_MS = 1000
 const MAX_POLL_DELAY_MS = 10_000
 const MAX_POLL_ATTEMPTS = 60
 
+export class GarminImportRejected extends Error {}
+
 function detailedImportResult(raw: UnknownRecord): UnknownRecord | null {
   if (isRecord(raw.detailedImportResult)) return raw.detailedImportResult
   if (isRecord(raw.data) && isRecord(raw.data.detailedImportResult))
@@ -24,7 +26,7 @@ export function fitImportActivityId(raw: unknown): string {
   if (!result) throw new Error('Garmin FIT import omitted detailedImportResult')
   const failures = result.failures
   if (Array.isArray(failures) && failures.length > 0)
-    throw new Error('Garmin FIT import reported a failure')
+    throw new GarminImportRejected('Garmin FIT import reported a failure')
   const successes = result.successes
   if (!Array.isArray(successes) || successes.length !== 1 || !isRecord(successes[0]))
     throw new Error('Garmin FIT import did not report exactly one success')
@@ -37,15 +39,15 @@ export function fitImportActivityId(raw: unknown): string {
 export function fitImportPollLocation(requestUrl: string, location: string | null): string {
   if (!location) throw new Error('Garmin FIT import 202 response omitted Location')
   const url = new URL(location, requestUrl)
-  if (url.protocol !== 'https:')
-    throw new Error(`Garmin FIT import returned an unsafe poll location: ${url.toString()}`)
   if (
-    url.hostname === 'connectapi.garmin.com' &&
+    url.origin === 'https://connectapi.garmin.com' &&
+    !url.username &&
+    !url.password &&
     (url.pathname.startsWith('/activity-service/activity/status/') ||
       url.pathname.startsWith('/upload-service/status/'))
   )
     return url.toString()
-  throw new Error(`Garmin FIT import returned an unsafe poll location: ${url.toString()}`)
+  throw new Error('Garmin FIT import returned an unsafe poll location')
 }
 
 export function fitImportPollDelay(value: string | null): number {
@@ -74,7 +76,7 @@ async function responseJson(res: Response, label: string): Promise<unknown> {
   }
 }
 
-async function pollFitImport(
+export async function pollFitImport(
   session: GarminConnectSession,
   requestUrl: string,
   location: string,
@@ -82,12 +84,26 @@ async function pollFitImport(
 ): Promise<string> {
   const pollUrl = fitImportPollLocation(requestUrl, location)
   let delayMs = initialDelay
+  let failures = 0
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
     await sleep(delayMs)
-    const res = await fetch(pollUrl, {
-      headers: garminConnectRequestHeaders(session),
-      redirect: 'manual',
-    })
+    // The file is already accepted. Retry only the status read, never the POST.
+    let res: Response
+    try {
+      res = await fetch(pollUrl, {
+        headers: garminConnectRequestHeaders(session),
+        redirect: 'manual',
+        signal: AbortSignal.timeout(15000),
+      })
+      if (res.status >= 500 || res.status === 429) {
+        await res.body?.cancel()
+        throw new Error(`Garmin import status unavailable: HTTP ${res.status}`)
+      }
+    } catch (error) {
+      if (++failures > 3) throw error
+      delayMs = 1000 * failures
+      continue
+    }
     assertGarminResponseAuthorized(res)
     if (res.status === 202) {
       delayMs = fitImportPollDelay(res.headers.get('Location-In-Milliseconds'))
@@ -110,6 +126,7 @@ export async function uploadGarminFit(
   base: string,
   filename: string,
   bytes: Uint8Array,
+  onAccepted?: (location: string) => Promise<void>,
 ): Promise<string> {
   const requestUrl = garminUrlFor(base, '/upload-service/upload')
   const form = new FormData()
@@ -121,11 +138,13 @@ export async function uploadGarminFit(
   const res = await fetch(requestUrl, { method: 'POST', headers, body: form, redirect: 'manual' })
   assertGarminResponseAuthorized(res)
   if (res.status === 202) {
-    await res.arrayBuffer()
+    const location = fitImportPollLocation(requestUrl, res.headers.get('Location'))
+    await onAccepted?.(location)
+    await res.body?.cancel()
     return pollFitImport(
       session,
       requestUrl,
-      fitImportPollLocation(requestUrl, res.headers.get('Location')),
+      location,
       fitImportPollDelay(res.headers.get('Location-In-Milliseconds')),
     )
   }
