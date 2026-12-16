@@ -90,6 +90,15 @@ class_name = "TrainingCalendarAccess"
 tag = "training-calendar-001"
 new_sqlite_classes = ["TrainingCalendarAccess"]
 
+# /pdf-sync/<room>/ (worker/pdf-sync.ts): vim-pdf marks relay, one object per room id.
+[[durable_objects.bindings]]
+name = "PDF_SYNC"
+class_name = "PdfSyncRoom"
+
+[[migrations]]
+tag = "pdf-sync-001"
+new_sqlite_classes = ["PdfSyncRoom"]
+
 [[d1_databases]]
 binding = "COMMENTS_ROOM"
 database_name = "COMMENTS_ROOM"

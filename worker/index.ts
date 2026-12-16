@@ -42,6 +42,7 @@ import { handleTerminalDelivery } from './index/terminal-delivery'
 import Garden from './mcp'
 import { CommentsGitHubHandler, GitHubHandler } from './oauth'
 import { handlePdfReaderRequest } from './pdf-marks'
+import { handlePdfSyncRequest, PdfSyncRoom } from './pdf-sync'
 import { problemResponse } from './problem-details'
 import { mcpRateLimitExceededResponse, mcpRateLimitKey, withMcpRateLimitPolicy } from './rate-limit'
 import {
@@ -115,6 +116,9 @@ export default {
 
     const pdfReaderResponse = await handlePdfReaderRequest(request, env)
     if (pdfReaderResponse) return pdfReaderResponse
+
+    const pdfSyncResponse = handlePdfSyncRequest(request, env)
+    if (pdfSyncResponse) return pdfSyncResponse
 
     const wahooOAuthResponse = handleWahooOAuthCallback(request)
     if (wahooOAuthResponse) return wahooOAuthResponse
@@ -435,4 +439,4 @@ export default {
   },
 } satisfies ExportedHandler<Env>
 
-export { Garden, MultiplayerComments, TrainingCalendarAccess }
+export { Garden, MultiplayerComments, PdfSyncRoom, TrainingCalendarAccess }

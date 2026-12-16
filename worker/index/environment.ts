@@ -1,4 +1,5 @@
 import type { GemmaEnv } from '../gemma'
+import type { PdfSyncEnv } from '../pdf-sync'
 import type { TrainingCalendarEnv } from '../training-calendar'
 
 export type Env = {
@@ -10,4 +11,5 @@ export type Env = {
   MCP_RATE_LIMITER: RateLimit
 } & Cloudflare.Env &
   TrainingCalendarEnv &
-  GemmaEnv
+  GemmaEnv &
+  PdfSyncEnv
