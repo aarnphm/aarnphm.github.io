@@ -20,6 +20,15 @@ If authentication or request limits prevent freshness, report that fact and
 continue available cached activities without calling the cache current.
 For a requested manual ID, use the existing cache first.
 
+During the scheduled 23:00 Toronto run, after a successful Strava refresh,
+run `pnpm wahoo:sync && pnpm garmin:backfill-cycling --write` once, even with
+an empty wind queue. This is the same [guarded cycling import](../../../quartz/scripts/garmin-cycling/README.md) as `health:all`;
+it uses the complete provider caches, independently of the wind filters below.
+Only this command may pause Garmin → TrainingPeaks Activities for an import
+and restore it. Never substitute the bidirectional bridge or a TrainingPeaks
+backfill. Report deferred rides or a failed guard, especially a failed restore,
+and continue independent wind work. Skip this step for manual wind captures.
+
 Run these local commands:
 
 ```sh
