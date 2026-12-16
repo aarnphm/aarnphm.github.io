@@ -70,13 +70,16 @@
 
 .katex-html,
 .katex-display {
-  overflow-x: auto;
-  overflow-y: hidden;
   text-transform: none !important;
 
   & > * {
     text-transform: none !important;
   }
+}
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .katex-html {
@@ -91,6 +94,12 @@
   max-inline-size: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+
+  // KaTeX cancels a 2px baseline strut with a negative margin. Reserve its overflow
+  // here so short formulas do not acquire a scrollbar.
+  & > .katex-html {
+    padding-inline-end: 2px;
+  }
 }
 
 code,
