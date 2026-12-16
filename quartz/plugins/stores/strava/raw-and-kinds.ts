@@ -271,6 +271,7 @@ export function normalizeSport(sportType: string): Sport | null {
     case 'MountainBikeRide':
     case 'GravelRide':
     case 'EBikeRide':
+    case 'EMountainBikeRide':
       return 'bike'
     case 'Swim':
     case 'OpenWaterSwim':
