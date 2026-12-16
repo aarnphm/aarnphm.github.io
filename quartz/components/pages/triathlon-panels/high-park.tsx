@@ -203,6 +203,10 @@ const LapClock = ({ data }: { data: HighParkSport }) => {
   }
   return (
     <figure class="tri-hp-clock">
+      <figcaption>
+        lap times
+        {records.length > 0 && <span>fastest so far</span>}
+      </figcaption>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
@@ -280,7 +284,7 @@ const Tally = ({ data }: { data: HighParkSport }) => {
     ])
   if (firstRide)
     rows.push([
-      'first occurence',
+      'first occurrence',
       <a class="internal" href={firstRide.href}>
         {shortDate(firstRide.date)}
       </a>,

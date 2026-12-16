@@ -137,6 +137,10 @@ export const setupLapSelect = (panel: HTMLElement) => {
   const paintPicks = (view: View) => {
     const { picks } = view
     view.el.toggleAttribute('data-picked', picks.length > 0)
+    view.el.toggleAttribute(
+      'data-best-picked',
+      picks.some(pick => pick.lap === view.best),
+    )
     view.el.toggleAttribute('data-even', view.even)
     view.mode?.setAttribute('aria-pressed', String(view.even))
     const bySlot = (slot: number) => picks.find(pick => pick.slot === slot)
@@ -145,7 +149,9 @@ export const setupLapSelect = (panel: HTMLElement) => {
       setStyle(chip.el, 'display', pick ? '' : 'none')
       if (!pick) return
       setStyle(chip.el, 'order', String(picks.indexOf(pick)))
-      setText(chip.lap, String(pick.lap + 1))
+      const label = `lap ${pick.lap + 1}${pick.lap === view.best ? ' · fastest' : ''}`
+      setText(chip.lap, label)
+      chip.el.setAttribute('aria-label', `remove ${label} from comparison`)
     })
     if (view.clear) setStyle(view.clear, 'display', picks.length ? '' : 'none')
     for (const lap of view.marked)

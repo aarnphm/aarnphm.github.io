@@ -20,7 +20,8 @@ export const lapViewModel = (ride: Pick<HighParkVisit, 'lapDetail'>) => {
 }
 
 /** The averaged-lap mode's name: grade-adjusted pace on foot, a smoothed mean on the bike. */
-export const baselineLabel = (sport: LapSport): string => (sport === 'run' ? 'GAP' : 'smoothed')
+export const baselineLabel = (sport: LapSport): string =>
+  sport === 'run' ? 'GAP' : 'smoothed mean'
 
 // Picks, the clear control and the baseline switch. The pick chips are pooled: the client shows
 // one per picked lap and writes its number in place.
@@ -32,17 +33,10 @@ const Bar = ({ href, best, sport }: { href: string; best: number; sport: LapSpor
     <span class="tri-hp-picks">
       <span class="tri-hp-pick" data-who="best">
         <i />
-        {best + 1} fastest
+        lap {best + 1} · fastest
       </span>
       {Array.from({ length: PICK_SLOTS }, (_, slot) => (
-        <button
-          key={slot}
-          class="tri-hp-pick"
-          type="button"
-          data-who={slot}
-          title="drop this lap"
-          style="display:none"
-        >
+        <button key={slot} class="tri-hp-pick" type="button" data-who={slot} style="display:none">
           <i />
           <span> </span>
         </button>
@@ -53,6 +47,7 @@ const Bar = ({ href, best, sport }: { href: string; best: number; sport: LapSpor
     </span>
     <button class="tri-hp-mode" type="button" aria-pressed="false">
       {baselineLabel(sport)}
+      <span aria-hidden="true" />
     </button>
   </div>
 )

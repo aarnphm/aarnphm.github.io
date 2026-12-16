@@ -7,11 +7,9 @@
 // Colour says who: coral is the fastest lap (as everywhere on the page), each picked lap holds
 // one of four slots, ink is the lap under the pointer and the average lap.
 .tri-hp-lapview {
-  --hp-pick-0: #a0af54;
-  --hp-pick-1: #66a0c8;
-  --hp-pick-2: #a699d0;
-  --hp-pick-3: #dfb431;
   display: grid;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.75rem;
   padding: 0 0 1.5rem;
   border-top: 1px dashed var(--ledger-line);
@@ -20,16 +18,16 @@
     --who: var(--hp-best);
   }
   [data-who='0'] {
-    --who: var(--hp-pick-0);
+    --who: var(--color-green);
   }
   [data-who='1'] {
-    --who: var(--hp-pick-1);
+    --who: var(--color-blue);
   }
   [data-who='2'] {
-    --who: var(--hp-pick-2);
+    --who: var(--tri-zone-power);
   }
   [data-who='3'] {
-    --who: var(--hp-pick-3);
+    --who: var(--color-yellow);
   }
   [data-who='hover'] {
     --who: var(--darkgray);
@@ -53,21 +51,18 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.3rem 0.5rem;
     margin-bottom: 0.35rem;
-    color: var(--gray);
+    color: var(--darkgray);
     font: 0.62rem/1.2 var(--codeFont);
     font-variant-numeric: tabular-nums;
 
     > span:first-child {
-      overflow: hidden;
-      color: var(--darkgray);
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      color: var(--dark);
     }
   }
 
   .tri-hp-lapname {
     margin-left: 0.9rem;
-    color: var(--gray);
+    color: var(--darkgray);
     font-variant-numeric: tabular-nums;
   }
 
@@ -81,20 +76,6 @@
       vector-effect: non-scaling-stroke;
     }
   }
-
-  button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--dark);
-      outline-offset: 2px;
-    }
-  }
 }
 
 // One line: the activity, who is picked, the baseline switch. It rides along while the
@@ -106,36 +87,81 @@
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem 1.5rem;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
   margin-bottom: -0.5rem;
-  padding: 0.8rem 0 0.6rem;
+  padding: 0.6rem 0;
   border-bottom: 1px solid var(--ledger-line);
   background: var(--light);
-  color: var(--gray);
+  color: var(--darkgray);
   font: 0.68rem/1.3 var(--codeFont);
   font-variant-numeric: tabular-nums;
+
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+
+  button {
+    padding: 0 0.5rem;
+    border: 1px solid var(--darkgray);
+    background: none;
+    color: var(--dark);
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: 2px;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    button:hover {
+      background: var(--ledger-surface);
+    }
+  }
 }
 
 .tri-hp-picks {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.3rem 1rem;
+  align-items: center;
+  gap: 0.4rem;
+
+  [data-who='best'] {
+    margin-right: 0.5rem;
+  }
+}
+
+// The pick itself carries the fastest label and colour once selected.
+.tri-hp-lapview[data-best-picked] {
+  .tri-hp-pick[data-who='best'],
+  .tri-hp-lapchart-best,
+  .tri-hp-fastest {
+    display: none;
+  }
 }
 
 // A swatch, then the lap's number.
 .tri-hp-pick,
 .tri-hp-val {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.4rem;
   white-space: nowrap;
 
   i {
     flex: none;
-    width: 0.45rem;
-    height: 0.45rem;
+    width: 7px;
+    height: 7px;
     background: var(--who);
   }
 
@@ -149,76 +175,67 @@
   &[data-who='base'] i {
     width: 0.7rem;
     height: 2px;
-    transform: translateY(-0.2em);
   }
 }
 
-.tri-hp-lapview button.tri-hp-pick {
-  color: var(--dark);
+.tri-hp-bar button.tri-hp-pick {
+  background: color-mix(in srgb, var(--who) 8%, var(--light));
 
   &::after {
     content: '×';
-    color: var(--gray);
   }
 
-  &:hover::after {
-    color: var(--dark);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: color-mix(in srgb, var(--who) 16%, var(--light));
+    }
   }
 }
 
 // After the picks, whatever their order.
-.tri-hp-clear {
+.tri-hp-bar .tri-hp-clear {
   order: 9;
-}
-
-.tri-hp-lapview .tri-hp-clear {
-  text-decoration: underline dotted color-mix(in srgb, var(--gray) 60%, transparent);
+  border-color: transparent;
+  text-decoration: underline var(--ledger-line);
   text-underline-offset: 3px;
-
-  &:hover {
-    color: var(--dark);
-  }
 }
 
-// The baseline switch: an outlined square off, filled on, like the row's own open mark.
-.tri-hp-lapview .tri-hp-mode {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4rem;
+.tri-hp-bar .tri-hp-mode {
   margin-left: auto;
-  color: var(--darkgray);
+  padding-right: 0;
 
-  &::before {
-    content: '';
-    box-sizing: border-box;
-    width: 0.5rem;
-    height: 0.5rem;
-    border: 1px solid var(--gray);
-  }
+  span {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    width: 5ch;
+    margin-left: 0.5rem;
+    border-inline-start: 1px solid var(--ledger-line);
 
-  &[aria-pressed='true'] {
-    color: var(--dark);
-
-    &::before {
-      border-color: var(--dark);
-      background: var(--dark);
+    &::after {
+      content: 'off';
     }
   }
 
-  &:hover {
+  &[aria-pressed='true'] span {
+    background: var(--ledger-selected);
     color: var(--dark);
+
+    &::after {
+      content: 'on';
+    }
   }
 }
 
 .tri-hp-lapcharts > div {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: 1rem 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 1.25rem 1.5rem;
 }
 
 .tri-hp-lapchart svg {
-  height: 3.4rem;
-  cursor: pointer;
+  height: 4rem;
+  cursor: crosshair;
 }
 
 .tri-hp-range {
@@ -239,7 +256,7 @@
 
 .tri-hp-lapchart-marks {
   stroke: var(--hp-ink);
-  stroke-width: 4;
+  stroke-width: 3;
   stroke-linecap: square;
 }
 
@@ -264,13 +281,14 @@
 }
 
 // A picked lap's position (sparklines) and the readout's points (profiles), in the slot's colour.
-// HTML squares placed in percent of the plot box, centred on the point.
 .tri-hp-pin,
 .tri-hp-dot {
   position: absolute;
-  width: 7px;
-  height: 7px;
-  margin: -3.5px 0 0 -3.5px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border: 1px solid var(--light);
   background: var(--who);
   pointer-events: none;
 }
@@ -298,13 +316,12 @@
 }
 
 .tri-hp-at {
-  min-width: 3.6rem;
-  color: var(--gray);
+  color: var(--darkgray);
 }
 
 .tri-hp-val {
   b {
-    color: var(--gray);
+    color: var(--darkgray);
     font-weight: 400;
   }
 
@@ -325,6 +342,11 @@
 .tri-hp-profile {
   .tri-cax-frame {
     grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .tri-cax-yt,
+  .tri-cax-xt {
+    color: var(--darkgray);
   }
 
   svg {
@@ -382,9 +404,8 @@
 
   .tri-hp-dot[data-who='hover'],
   .tri-hp-dot[data-who='base'] {
-    width: 5px;
-    height: 5px;
-    margin: -2.5px 0 0 -2.5px;
+    width: 6px;
+    height: 6px;
   }
 }
 
@@ -455,7 +476,7 @@
     top: 0;
     z-index: 1;
     background: var(--light);
-    color: var(--gray);
+    color: var(--darkgray);
     font-weight: 400;
   }
 
@@ -463,7 +484,7 @@
     position: sticky;
     left: 0;
     background: var(--light);
-    color: var(--gray);
+    color: var(--darkgray);
     font-weight: 400;
   }
 
@@ -480,9 +501,9 @@
     color: var(--dark);
   }
 
-  tr.is-best td,
   tr.is-best th {
-    color: var(--hp-best);
+    color: var(--dark);
+    font-weight: 600;
   }
 
   // The box's own border closes the table; a last-row rule would double it.
@@ -491,15 +512,23 @@
     border-bottom: 0;
   }
 
-  // A picked lap: its slot's colour down the left edge and as a wash.
+  // Match the swatch to the chart, even while the lap column is pinned.
   tr[data-who] th,
   tr[data-who] td {
-    background: color-mix(in srgb, var(--who) 16%, var(--light));
+    background: color-mix(in srgb, var(--who) 10%, var(--light));
   }
 
   tr[data-who] th {
-    box-shadow: inset 3px 0 var(--who);
     color: var(--dark);
+  }
+
+  tr:is(.is-best, [data-who]) th::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 0.5rem;
+    background: var(--who, var(--hp-best));
   }
 }
 
@@ -514,13 +543,35 @@
   .tri-hp-bar {
     position: static;
   }
+}
+
+@container (width < 48rem) {
+  .tri-hp-picks {
+    order: 1;
+    width: 100%;
+  }
 
   .tri-hp-profiles > div {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (width < 29rem) {
+  .tri-hp-picks button {
+    padding-inline: 0.3rem;
   }
 
   .tri-hp-lapcharts > div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.9rem 1rem;
+  }
+
+  .tri-hp-lapchart figcaption {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+
+  .tri-hp-range {
+    text-align: left;
   }
 }

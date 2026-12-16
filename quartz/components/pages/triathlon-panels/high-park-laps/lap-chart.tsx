@@ -45,8 +45,8 @@ export const lapMetrics = (units: HighParkUnits, sport: LapSport): LapMetric[] =
     values: [l => l.nm && units.nm(l.nm)],
     format: v => v.toFixed(1),
   },
-  { key: 'te', label: 'torque effectiveness L/R', unit: '%', values: [l => l.teL, l => l.teR] },
-  { key: 'ps', label: 'pedal smoothness L/R', unit: '%', values: [l => l.psL, l => l.psR] },
+  { key: 'te', label: 'torque eff. L/R', unit: '%', values: [l => l.teL, l => l.teR] },
+  { key: 'ps', label: 'smoothness L/R', unit: '%', values: [l => l.psL, l => l.psR] },
   { key: 'bal', label: 'balance, left', unit: '%', values: [l => l.balL] },
   { key: 'shifts', label: 'shifts', unit: '', values: [l => l.shifts] },
   {

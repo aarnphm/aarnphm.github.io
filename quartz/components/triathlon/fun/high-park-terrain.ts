@@ -191,7 +191,7 @@ export const setupHighParkTerrain = (
       probe.setAttribute('aria-hidden', 'true')
       labels = pins.map(({ id }) => {
         const node = document.createElement('span')
-        node.className = 'tri-hp-pin'
+        node.className = 'tri-hp-terrain-label'
         node.style.display = 'none'
         const text = document.createTextNode('')
         node.append(text)
