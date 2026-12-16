@@ -169,15 +169,10 @@ const extractRest = (text: string): { rest: SwimRest | null; text: string } => {
   return { rest: null, text }
 }
 
-// The parts of a split rep ("25m drill/25m swim"). With `remainder`, a first part without a
+// The parts of a split rep ("25m drill/25m swim"). With a stated rep total, a first part without a
 // distance ("catch drill / 25 swim") takes the lengths left in the rep. A timed rep keeps its
 // time: "2min hard/30sec float" is a hard piece and then a float.
-const splitParts = (
-  text: string,
-  main: Quantity,
-  unit: string | undefined,
-  remainder: boolean,
-): SwimPart[] | null => {
+const splitParts = (text: string, unit?: string, main?: Quantity): SwimPart[] | null => {
   const pieces = splitPieces(text)
   if (pieces.length < 2) return null
   const parsed = pieces.map(piece => {
@@ -189,7 +184,7 @@ const splitParts = (
   if (!split.every(part => part !== null)) return null
   const [head] = parsed
   if (head) return [head, ...split]
-  if (!remainder) return null
+  if (!main) return null
   const rest = (main.meters ?? 0) - split.reduce((sum, part) => sum + (part.meters ?? 0), 0)
   const lengths = split.every(part => part.meters !== null) && rest > 0
   return [{ ...main, ...(lengths && { meters: rest }), effort: effortOf(pieces[0]) }, ...split]
@@ -218,11 +213,23 @@ const parseStep = (line: string): SwimStep | null => {
       return ' '
     }),
   ).replace(/^as\b\s*/i, '')
-  const parts = splitParts(descriptor, main, unit, true) ?? [
-    { ...main, effort: effortOf(descriptor) },
-  ]
+  const parts = splitParts(descriptor, unit, main) ?? [{ ...main, effort: effortOf(descriptor) }]
   if (descriptor) notes.unshift(descriptor)
   return { label: repLabel(ladder ?? reps, amountLabel(amount, unit)), reps, parts, rest, notes }
+}
+
+// A standalone "4 x" can introduce a list of pieces rather than a stated rep distance.
+// In "(25m drill/25 swim)/50m swim", all three pieces belong to each 100m rep.
+const wrappedSplit = (reps: number, line: string): SwimStep | null => {
+  const group = /^\((.+)\)(\s*\/.+)?$/.exec(line)
+  if (!group) return null
+  const { text, rest } = extractRest(group[1] + (group[2] ?? ''))
+  const first = STEP.exec(text)
+  if (!first || first[1] || /^as\b/i.test(first[4])) return null
+  const parts = splitParts(text, first[3])
+  if (!parts || parts.some(part => part.meters === null)) return null
+  const meters = parts.reduce((sum, part) => sum + (part.meters ?? 0), 0)
+  return { label: repLabel(reps, `${meters}m`), reps, parts, rest, notes: [clean(text)] }
 }
 
 // Counted efforts may follow the distance inline or on the next line. Keep the rep distance
@@ -271,14 +278,17 @@ const alternate = (block: SwimBlock | undefined, line: string): SwimBlock | null
   }
 }
 
-export function parseSwimDescription(description: string): SwimStructure | null {
+function parseSection(description: string): SwimBlock[] {
   const blocks: SwimBlock[] = []
   const lastStep = (): SwimStep | undefined => {
     const block = blocks.at(-1)
     return block?.kind === 'set' ? block.steps.at(-1) : undefined
   }
-  for (const raw of joinWrapped(description.split(/\r?\n/))) {
-    const line = clean(raw.replace(/https?:\/\/\S+/g, ''))
+  const lines = joinWrapped(description.split(/\r?\n/)).map(raw =>
+    clean(raw.replace(/https?:\/\/\S+/g, '')),
+  )
+  for (let index = 0; index < lines.length; index++) {
+    let line = lines[index]
     if (!line) continue
     const roundRest = ROUND_REST.exec(line)
     const previous = blocks.at(-1)
@@ -299,6 +309,16 @@ export function parseSwimDescription(description: string): SwimStructure | null 
         rest: { min: seconds(Number(restLine[1]), unit), max, interval: false },
       })
       continue
+    }
+    const count = Number(/^(\d+)\s*[x×]$/i.exec(line)?.[1])
+    if (count > 0 && /^[(\d]/.test(lines[index + 1] ?? '')) {
+      const next = lines[++index]
+      const split = wrappedSplit(count, next)
+      if (split) {
+        blocks.push({ kind: 'set', repeat: 1, steps: [split], rest: null })
+        continue
+      }
+      line += ' ' + next
     }
     const nested = NESTED.exec(line)
     const inner = nested && parseStep(nested[2])
@@ -335,12 +355,17 @@ export function parseSwimDescription(description: string): SwimStructure | null 
     const [only] = target.parts
     const split =
       target.parts.length === 1 && only.effort === null && only.meters !== null
-        ? splitParts(note, only, undefined, false)
+        ? splitParts(note)
         : null
     if (split && split.reduce((sum, part) => sum + (part.meters ?? 0), 0) === only.meters)
       target.parts = split
   }
+  return blocks
+}
 
+export function parseSwimDescription(description: string): SwimStructure | null {
+  // Each divider ends the scope of wrapped steps, notes and rests.
+  const blocks = description.split(/^[ \t]*\*{3,}[ \t]*$/m).flatMap(parseSection)
   const parts = blocks.flatMap(block =>
     block.kind === 'set' ? block.steps.flatMap(step => step.parts) : [],
   )

@@ -115,6 +115,47 @@ test('existing split reps, timed sets and explicit per-rep rests keep their quan
   assert.equal(parseSwimDescription('technique practice'), null)
 })
 
+test('star-separated drill sets keep their wrapped repeats, split distances and rests', () => {
+  const description = `100m Kick
+***
+4 x
+(12.5m Drill/12.5 Swim/12.5m Drill/12.5 Swim)/50 m Swim
+
+Rest 20 Secs between 100s
+************
+400m Swim
+Rest 30
+**********
+4 ×
+(50m Drill/50m Swim)
+Focus on rotation
+Rest 20 Secs between 100s
+***`
+  const swim = parseSwimDescription(description)
+  assert.equal(swim?.meters, 1300)
+  const steps = swim.blocks.flatMap(block => (block.kind === 'set' ? block.steps : []))
+  assert.deepEqual(
+    steps.map(step => [step.label, step.rest?.min, step.parts.map(part => part.meters)]),
+    [
+      ['100m', undefined, [100]],
+      ['4 × 100m', 20, [12.5, 12.5, 12.5, 12.5, 50]],
+      ['400m', 30, [400]],
+      ['4 × 100m', 20, [50, 50]],
+    ],
+  )
+  const labels = buttons(description).map(bar => String(bar.properties.ariaLabel))
+  assert.ok(labels.every(label => !label.includes('***')))
+  assert.equal(labels.filter(label => label.includes('Focus on rotation')).length, 8)
+})
+
+test('a divider ends the preceding set even when the next section starts with notes', () => {
+  const description = '200m Pull *easy*\r\n  ***  \r\nMain set\r\nRest 20\r\n4 x\r\n50m Swim'
+  const labels = buttons(description).map(bar => String(bar.properties.ariaLabel))
+  assert.match(labels[0], /Pull \*easy\*$/)
+  assert.doesNotMatch(labels[0], /rest:/)
+  assert.equal(labels.length, 5)
+})
+
 test('an incomplete or unknown cycle does not invent repetitions or lose volume', () => {
   for (const description of ['7 x 25m as 3x hard, 1x easy', '8 x 25m as 3x foo, 1x bar']) {
     const swim = parseSwimDescription(description)

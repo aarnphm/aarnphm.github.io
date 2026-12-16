@@ -136,7 +136,7 @@ const swimBars = (
                   name: step.label,
                   details: [
                     swim.unit === 'meters'
-                      ? formatter.distance((part.meters ?? 0) / 1000, 'swim')
+                      ? `${formatter.number(part.meters ?? 0, 0, 2)} m`
                       : zoneClock(part.seconds ?? 0),
                     part.effort ? formatter.text(part.effort) : '',
                     step.reps > 1 ? `${rep + 1}/${step.reps} ×` : '',
