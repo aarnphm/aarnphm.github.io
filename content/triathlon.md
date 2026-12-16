@@ -169,19 +169,23 @@ maintenance:
       chainring: carbonti
       cycles:
         - distance: 90.43
-          end: null
+          end: '2026-12-14'
           reasoning: waxed with cyclowax
           start: '2026-12-10'
-      distance: 2068.80
+        - distance: 0
+          end: null
+          reasoning: waxed with cyclowax
+          start: null
+      distance: 2068.8
       lubricant: UFO Wax Drip-On
       ospw: ceramicspeed
       range:
         - end: '2026-11-11'
           start: '2026-08-26'
-        - end: null
+        - end: '2026-12-14'
           start: '2026-12-10'
       since: '2026-08-26'
-      status: active
+      status: backup
       wax: Cyclowax Performance Tablet
       waxKit:
         name: Cyclowax Performance Wax Kit
@@ -195,7 +199,7 @@ maintenance:
           end: '2026-12-10'
           reasoning: waxed with cyclowax
           start: '2026-11-12'
-        - distance: 0.00
+        - distance: 0
           end: null
           reasoning: waxed with cyclowax
           start: '2026-12-10'
@@ -205,8 +209,9 @@ maintenance:
       range:
         - end: '2026-12-09'
           start: '2026-11-12'
+        - start: '2026-12-15'
       since: '2026-11-12'
-      status: backup
+      status: active
       wax: Cyclowax Performance Tablet
       waxKit:
         name: Cyclowax Performance Wax Kit
@@ -326,7 +331,7 @@ maintenance:
           - reason: training to race tires
         - - type: Pirelli P Zero Race SL-R 700x28c
           - bikeId: b18037537
-          - distance: 1131.00
+          - distance: 1131
           - range:
               - end: '2026-08-10'
                 reason: punctures and big ruptures, but fixed
@@ -358,7 +363,7 @@ maintenance:
       tube:
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 875.40
+          - distance: 875.4
           - range:
               - end: '2026-08-17'
                 reason: big punctures, but will be the backup now.
@@ -389,7 +394,7 @@ maintenance:
           - end: null
             start: '2026-10-05'
       - reason: null
-modified: 2026-12-12 21:20:42 GMT-05:00
+modified: 2026-12-16 12:46:56 GMT-05:00
 race: Lanzarote
 seealso:
   - '[[thoughts/pdfs/supertri.pdf|SuperTri fuel plan]]'
