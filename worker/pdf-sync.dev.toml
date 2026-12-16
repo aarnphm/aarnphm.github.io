@@ -1,0 +1,15 @@
+# Offline vim-pdf sync relay (no Cloudflare login, no remote bindings):
+#   pnpm exec wrangler dev -c worker/pdf-sync.dev.toml --port 8791 --local
+name = "pdf-sync-dev"
+main = "./pdf-sync-dev.ts"
+compatibility_date = "2025-01-21"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "PDF_SYNC"
+class_name = "PdfSyncRoom"
+
+[[migrations]]
+tag = "pdf-sync-001"
+new_sqlite_classes = ["PdfSyncRoom"]
