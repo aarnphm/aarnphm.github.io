@@ -2,7 +2,7 @@ import type { QuartzComponent } from './types/component'
 import type { Argv } from './util/ctx'
 import { isDevelopmentBuild } from './util/build-mode'
 
-export const devFeatures = { arena: false, slides: false, courses: false } as const
+export const devFeatures = { arena: true, slides: false, courses: false } as const
 
 export type DevFeature = keyof typeof devFeatures
 

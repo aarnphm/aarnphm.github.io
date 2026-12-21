@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import ts from 'typescript'
+import { ts } from 'ts-morph'
 
 export async function readImageIgnorePatterns(configPath: string): Promise<string[]> {
   const source = ts.createSourceFile(
