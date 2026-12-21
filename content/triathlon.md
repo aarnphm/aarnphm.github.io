@@ -88,7 +88,7 @@ maintenance:
     - - type: CeramicSpeed OSPW RS 5 Spoke
       - bikeId: b18037537
       - id: ceramicspeed
-      - distance: 2979.93
+      - distance: 3038.00
       - range:
           - end: null
             start: '2026-08-10'
@@ -102,7 +102,7 @@ maintenance:
       - reason: upgrades to CeramicSpeed
     - - type: CeramicSpeed T47 BBright for Shimano
       - bikeId: b18037537
-      - distance: 1213.64
+      - distance: 1271.70
       - range:
           - end: null
             start: '2026-10-08'
@@ -168,15 +168,15 @@ maintenance:
       bikeId: b18037537
       chainring: carbonti
       cycles:
-        - distance: 90.43
+        - distance: 72.29
           end: '2026-12-14'
           reasoning: waxed with cyclowax
           start: '2026-12-10'
-        - distance: 0
+        - distance: 0.00
           end: null
           reasoning: waxed with cyclowax
           start: null
-      distance: 2068.8
+      distance: 2050.65
       lubricant: UFO Wax Drip-On
       ospw: ceramicspeed
       range:
@@ -199,11 +199,11 @@ maintenance:
           end: '2026-12-10'
           reasoning: waxed with cyclowax
           start: '2026-11-12'
-        - distance: 0
+        - distance: 76.21
           end: null
           reasoning: waxed with cyclowax
           start: '2026-12-10'
-      distance: 496.73
+      distance: 572.94
       lubricant: null
       ospw: ceramicspeed
       range:
@@ -229,7 +229,7 @@ maintenance:
     - - type: CarbonTi 54-40T
       - bikeId: b18037537
       - id: carbonti
-      - distance: 2565.52
+      - distance: 2623.59
       - range:
           - end: null
             reason: null
@@ -245,7 +245,7 @@ maintenance:
       - reason: upgrades to Selle Italia SLR 3D Elite L3 145mm
     - - type: Selle Italia SLR 3D Elite L3 145mm
       - bikeId: b18037537
-      - distance: 1153.55
+      - distance: 1211.61
       - range:
           - end: null
             start: '2026-10-09'
@@ -331,7 +331,7 @@ maintenance:
           - reason: training to race tires
         - - type: Pirelli P Zero Race SL-R 700x28c
           - bikeId: b18037537
-          - distance: 1131
+          - distance: 1131.00
           - range:
               - end: '2026-08-10'
                 reason: punctures and big ruptures, but fixed
@@ -363,7 +363,7 @@ maintenance:
       tube:
         - - type: Pirelli P Zero TPU
           - bikeId: b18037537
-          - distance: 875.4
+          - distance: 875.40
           - range:
               - end: '2026-08-17'
                 reason: big punctures, but will be the backup now.
@@ -394,7 +394,7 @@ maintenance:
           - end: null
             start: '2026-10-05'
       - reason: null
-modified: 2026-12-16 12:46:56 GMT-05:00
+modified: 2026-12-19 23:28:35 GMT-05:00
 race: Lanzarote
 seealso:
   - '[[thoughts/pdfs/supertri.pdf|SuperTri fuel plan]]'
@@ -1444,48 +1444,10 @@ fueling: 240
 ```
 
 ```tracking
-title: Guided Down, Self-Care Sweat
-date: 2026-09-02
-time: 17:30
-duration: 75 mins
-activity: sauna
-temperature: 160F
-humidity: 11%
-cooldown: cold plunge
-htl: 7.7
-location: Othership Adelaide
-strava: 20012367069
-```
-
-```tracking
-title: Guided All Round, Loving Kindness
-date: 2026-09-03
-time: 19:30
-duration: 75 mins
-activity: sauna
-temperature: 155F
-humidity: 10%
-cooldown: cold plunge
-htl: 6.9
-location: Othership Adelaide
-strava: 20027487559
-garmin: 24229638323
-```
-
-```tracking
-title: Free Flow
-date: 2026-09-04
-time: 16:45
-duration: 75 mins
-activity: sauna
+sauna: 20038635691
 temperature: 202F
 humidity: 10%
-cooldown: cold plunge
-htl: 7.7
-location: Othership Adelaide
 lap-phases: hot sauna | cold plunge | break | hot sauna | hot sauna | cold plunge | hot sauna | break | cold plunge | break
-strava: 20038635691
-garmin: 24239862296
 ```
 
 ```tracking
@@ -1523,19 +1485,9 @@ virtual: true
 ```
 
 ```tracking
+sauna: 20067592351
 title: Guided Down, Untangled
-date: 2026-09-06
-time: 18:00
-duration: 75 mins
-activity: sauna
-temperature: 160F
 humidity: 11%
-cooldown: cold plunge
-htl: 7.6
-lap-phases: break | hot sauna | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-strava: 20067592351
-garmin: 24265300419
 ```
 
 ```tracking
@@ -1566,19 +1518,8 @@ move: Leg Swings Sagittal | 4 reps per side
 ```
 
 ```tracking
-title: Guided All Round, Reset
 date: 2026-09-08
-time: 18:00
-duration: 75 mins
-activity: sauna
-temperature: 160F
-humidity: 11%
-cooldown: cold plunge
-htl: 7.6
-location: Othership Adelaide
-strava: 20094989479
-garmin: 24290193820
-lap-phases: hot sauna | cold plunge | hot sauna | break
+activity: 20094989479
 exercise: Glute Bridge | 30s | 30s
 exercise: Single-Leg Glute Bridge | 40s | 40s | 40s | 40s
 exercise: Single-Leg Glute Bridge to Abductor | 40s | 40s | 40s | 40s
@@ -1592,19 +1533,8 @@ virtual: true
 ```
 
 ```tracking
+sauna: 20109334842
 title: Guided Down, Self-Care Sweat
-date: 2026-09-09
-time: 17:30
-duration: 75 mins
-activity: sauna
-temperature: 167F
-humidity: 11%
-cooldown: cold plunge
-htl: 7.6
-location: Othership Adelaide
-lap-phases: hot sauna | cold plunge | hot sauna | break
-strava: 20109334842
-garmin: 24302930336
 ```
 
 ```tracking
@@ -1613,18 +1543,8 @@ wahoo: [[triathlon/wahoo/26-09-10.fit]]
 ```
 
 ```tracking
-title: Guided All Round, Reset
 date: 2026-09-10
-time: 19:30
-duration: 75 mins
-activity: sauna
-temperature: 178F
-humidity: 11%
-cooldown: cold plunge
-htl: 7.6
-location: Othership Adelaide
-strava: 20124347682
-garmin: 24316146067
+activity: 20124347682
 exercise: Glute Bridge | 30s | 30s
 exercise: Single-Leg Glute Bridge | 40s | 40s | 40s | 40s
 ```
@@ -1644,19 +1564,9 @@ garmin: 24337399565
 ```
 
 ```tracking
-title: Guided Down, Untangled
-date: 2026-09-13
-time: 18:30
-duration: 75 mins
-activity: sauna
+sauna: 20164727635
 temperature: 160F
-humidity: 11%
-cooldown: cold plunge
 lap-phases: hot sauna | hot sauna | cold plunge
-htl: 7.6
-location: Othership Adelaide
-strava: 20164727635
-garmin: 24351932641
 ```
 
 ```tracking
@@ -1669,35 +1579,13 @@ strengthReps: 60
 ```
 
 ```tracking
+sauna: 20177859808
 title: Guided All Round, Loving Kindness
-date: 2026-09-14
-time: 18:30
-duration: 75 mins
-activity: sauna
-temperature: 162F
-humidity: 11%
-cooldown: cold plunge
-htl: 7.6
-lap-phases: break | hot sauna | cold plunge | hot sauna | cold plunge | break
-location: Othership Adelaide
-strava: 20177859808
-garmin: 24364001566
 ```
 
 ```tracking
-title: Guided All Round, Self-Care Sweat
 date: 2026-09-15
-time: 18:30
-duration: 65 mins
-activity: sauna
-temperature: 162F
-humidity: 11%
-cooldown: cold plunge
-htl: 6.7
-lap-phases: break | hot sauna | cold plunge | hot sauna | break
-location: Othership Adelaide
-strava: 20192210982
-garmin: 24376937916
+activity: 20192210982
 exercise: Glute Bridge | 30s | 30s
 exercise: Figure-4 Glute Stretch | 40s | 40s | 40s | 40s
 ```
@@ -1719,35 +1607,8 @@ exercise: Figure 4 glute stretch (30s per side) | 1m
 ```
 
 ```tracking
-title: Guided Down, Reset
-date: 2026-09-16
-time: 18:25
-duration: 75 mins
-activity: sauna
-temperature: 162F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | cold plunge | hot sauna
-location: Othership Adelaide
-htl: 7.6
-strava: 20202805429
-garmin: 24386386134
-```
-
-```tracking
-title: Guided Down, Self-Care Sweat
-date: 2026-09-17
-time: 19:30
-duration: 75 mins
-activity: sauna
+sauna: 20221226052
 temperature: 168F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | cold plunge | hot sauna | break
-location: Othership Adelaide
-htl: 7.6
-strava: 20221226052
-garmin: 24402492628
 ```
 
 ```tracking
@@ -1763,51 +1624,13 @@ fueling: 1560
 ```
 
 ```tracking
-title: Socials
-date: 2026-09-19
-time: 21:00
-duration: 75 mins
-activity: sauna
-temperature: 185F
-humidity: 11%
-cooldown: cold plunge
+sauna: 20248302782
 lap-phases: break | hot sauna | cold plunge | break | hot sauna | cold plunge | break | hot sauna | cold plunge | break
-location: Othership Adelaide
-htl: 7.6
-strava: 20248302782
-garmin: 24426208601
 ```
 
 ```tracking
-title: Guilded Down, Untangled
-date: 2026-09-20
-time: 18:30
-duration: 75 mins
-activity: sauna
-temperature: 167F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: break | hot sauna | cold plunge | hot sauna | break
-location: Othership Adelaide
-htl: 7.6
-strava: 20261500024
-garmin: 24437877325
-```
-
-```tracking
+sauna: 20288845354
 title: Guided All Round, Self-Care Sweats
-date: 2026-09-22
-time: 18:30
-duration: 75 mins
-activity: sauna
-temperature: 167F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: break | hot sauna | cold plunge | break | hot sauna | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.6
-strava: 20288845354
-garmin: 24462598222
 ```
 
 ```tracking
@@ -1828,19 +1651,8 @@ exercise: Figure 4 glute stretch (30s per side) | 1m
 ```
 
 ```tracking
-title: Guided Down, Sound Immersion
-date: 2026-09-24
-time: 19:30
-duration: 75 mins
-activity: sauna
-temperature: 176F
-humidity: 11%
-cooldown: cold plunge
+sauna: 20318048837
 lap-phases: hot sauna | cold plunge | hot sauna | break
-location: Othership Adelaide
-htl: 7.6
-strava: 20318048837
-garmin: 24488234111
 ```
 
 ```tracking
@@ -1850,19 +1662,10 @@ computer: Wahoo ELEMNT BOLT 3
 ```
 
 ```tracking
+sauna: 20330424202
 title: Guided Down, Reset
-date: 2026-09-25
-time: 19:30
-duration: 75 mins
-activity: sauna
 temperature: 162F
-humidity: 11%
-cooldown: cold plunge
 lap-phases: break | hot sauna | break | cold plunge | hot sauna | break
-location: Othership Adelaide
-htl: 7.6
-strava: 20330424202
-garmin: 24499266451
 ```
 
 ```tracking
@@ -1878,54 +1681,6 @@ garmin: 24511332675
 strengthVolume: 0 lb
 strengthSets: 6
 strengthReps: 60
-```
-
-```tracking
-title: Guided All Round, Reset
-date: 2026-09-30
-time: 16:35
-duration: 75 mins
-activity: sauna
-temperature: 158F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: break | hot sauna | break | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.7
-strava: 20396023025
-garmin: 24557452349
-```
-
-```tracking
-title: Guided All Round, Reflect
-date: 2026-10-02
-time: 19:30
-duration: 75 mins
-activity: sauna
-temperature: 167F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: break | hot sauna | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.6
-strava: 20426494341
-garmin: 24584149374
-```
-
-```tracking
-title: Free Flow
-date: 2026-10-09
-time: 16:00
-duration: 45 mins
-activity: sauna
-temperature: 196F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | break | hot sauna | break
-location: Othership Adelaide
-htl: 6.6
-strava: 20519634483
-garmin: 24667016038
 ```
 
 ```tracking
@@ -1945,19 +1700,8 @@ virtual: true
 ```
 
 ```tracking
-title: Free Flow
-date: 2026-10-16
-time: 13:30
-duration: 56 mins
-activity: sauna
-temperature: 202F
-humidity: 11%
-cooldown: cold plunge
+sauna: 20611999888
 lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.7
-strava: 20611999888
-garmin: 24748304432
 ```
 
 ```tracking
@@ -1974,179 +1718,39 @@ garmin: 24851844921
 ```
 
 ```tracking
-title: Guided Down, Deep Stretch
-date: 2026-10-27
-time: 17:30
-duration: 70 mins
-activity: sauna
-temperature: 160F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: break | hot sauna | cold plunge | hot sauna | break
-location: Othership Adelaide
+sauna: 20888288131
+title: Lively Free Flow
+```
+
+```tracking
+sauna: 20991754340
 htl: 7.7
-strava: 20757815001
-garmin: 24875271878
 ```
 
 ```tracking
+sauna: 21002391054
 title: Lively Free Flow
-date: 2026-11-06
-time: 16:00
-duration: 124 mins
-activity: sauna
-temperature: 193F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: break | hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break
-location: Othership Adelaide
-htl: 7.8
-strava: 20888288131
-garmin: 24991707511
 ```
 
 ```tracking
-title: Lively Free Flow
-date: 2026-11-12
-time: 21:00
-duration: 70 mins
-activity: sauna
-temperature: 195F
+sauna: 21293008989
 humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.8
-strava: 20967510534
-garmin: 25061041631
 ```
 
 ```tracking
-title: Socials
-date: 2026-11-14
-time: 20:15
-duration: 75 mins
-activity: sauna
-temperature: 230F
+sauna: 21314311217
 humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
-location: Othership Adelaide
 htl: 7.7
-strava: 20991754340
-garmin: 25082079317
 ```
 
 ```tracking
-title: Lively Free Flow
-date: 2026-11-15
-time: 14:30
-duration: 75 mins
-activity: sauna
-temperature: 230F
+sauna: 21324375183
 humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.7
-strava: 21002391054
-garmin: 25091483008
 ```
 
 ```tracking
-title: Lively Free Flow
-date: 2026-11-21
-time: 17:30
-duration: 75 mins
-activity: sauna
-temperature: 183F
+sauna: 21404472090
 humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.7
-strava: 21077075443
-garmin: 25157252253
-```
-
-```tracking
-title: Lively Free Flow
-date: 2026-11-27
-time: 17:30
-duration: 75 mins
-activity: sauna
-temperature: 176F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.7
-strava: 21148985057
-garmin: 25220801818
-```
-
-```tracking
-title: Lively Free Flow
-date: 2026-11-28
-time: 13:30
-duration: 90 mins
-activity: sauna
-temperature: 194F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.7
-strava: 21157964808
-garmin: 25228982221
-```
-
-```tracking
-title: Lively Free Flow
-date: 2026-12-10
-time: 21:00
-duration: 46 mins
-activity: sauna
-temperature: 194F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break
-location: Othership Adelaide
-htl: 4.9
-strava: 21293008989
-garmin: 25348673125
-```
-
-```tracking
-title: Lively Free Flow
-date: 2026-12-11
-time: 18:45
-duration: 70 mins
-activity: sauna
-temperature: 200F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.7
-strava: 21314311217
-garmin: 25367811362
-```
-
-```tracking
-title: Lively Free Flow
-date: 2026-12-12
-time: 14:45
-duration: 80 mins
-activity: sauna
-temperature: 200F
-humidity: 11%
-cooldown: cold plunge
-lap-phases: hot sauna | break | cold plunge | break | hot sauna | break | cold plunge | break | hot sauna | break
-location: Othership Adelaide
-htl: 7.6
-strava: 21324375183
-garmin: 25376842790
 ```
 
 <!-- training plan start
