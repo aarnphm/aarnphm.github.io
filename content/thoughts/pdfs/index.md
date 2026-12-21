@@ -21,6 +21,7 @@ pdfTitles:
   Agnes Martin - Writings.pdf: Agnes Martin - Writings
   Algorithms in RL.pdf: Algorithms for Reinforcement Learning
   BEAUVOIR_MERLEAU_PONTY_AND_THE_PHENOMENOLOGY_OF_RELATION.pdf: Beauvoir, Merleau-Ponty, and the Phenomenology of Relation
+  beautiful_house.pdf: 'This is Not my Beautiful House: Examining the Desktop Metaphor, 1980-1995'
   Blackwell-MergingOpinionsIncreasing-1962.pdf: Merging of Opinions with Increasing Information
   Computer Architecture A Quantitative Approach (5th edition).pdf: 'Computer Architecture: A Quantitative Approach, Fifth Edition'
   Computer Organization and Design The Hardware Software Interface - ARM edition.pdf: 'Computer Organization and Design: The Hardware/Software Interface, ARM® Edition'
@@ -31,6 +32,7 @@ pdfTitles:
   Edward A. Lee, Pravin Varaiya - Structure and Interpretation of Signals and Systems-Addison-Wesley (2003).pdf: Structure and Interpretation of Signals and Systems
   Efficient Implementation of the Smalltalk-80 System.pdf: Efficient Implementation of the Smalltalk-80 System
   Fermat's Last Theorem.pdf: 'Fermat’s Last Theorem: The Story of a Riddle That Confounded the World’s Greatest Minds for 358 Years'
+  four-loves-csl.pdf: The Four Loves
   Foucault_on-the-Genealogy-of-Ethics.pdf: On the Genealogy of Ethics
   Goêtic+Common+Sense.pdf: 'Goêtic Common Sense: An Interlude for the Inveterate'
   Going Public - Boris Groys.pdf: Going Public
@@ -57,6 +59,7 @@ pdfTitles:
   Of Friendship by Montaigne.pdf: Of Friendship by Montaigne
   On a measure of the information provided by an experiment.pdf: On a Measure of the Information Provided by an Experiment
   On keeping a Notebook - Joan Didion.pdf: On Keeping a Notebook
+  ON A SUPPOSED RIGHT TO TELL LIES FROM BENEVOLENT MOTIVES - KANT.pdf: On a Supposed Right to Tell Lies from Benevolent Motives
   On-the-phenomenon-of-bullshit-jobs-A-work-rant.pdf: 'On the Phenomenon of Bullshit Jobs: A Work Rant'
   Paulo Freire, Myra Bergman Ramos, Donaldo Macedo - Pedagogy of the Oppressed, 30th Anniversary Edition (2000, Bloomsbury Academic).pdf: Pedagogy of the Oppressed
   Programme_Simone_de_Beauvoir_and_the_Lesbian_FINAL.pdf: Programme—Simone de Beauvoir and "the Lesbian"
