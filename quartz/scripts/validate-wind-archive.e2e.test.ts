@@ -295,6 +295,7 @@ test('mywindsock-browser-session operates over Helium CUA tab.playwright without
     const id = '9007199254740993'
     let selectedKey = 'power'
     let menuActive = false
+    let collapseOnLoad = true
     let pageCourseId: unknown = '83610437'
     const bigPadding = Array.from({ length: 220_000 }, (_, i) => i * 0.5)
     let maxCommandBytes = 0
@@ -419,7 +420,10 @@ test('mywindsock-browser-session operates over Helium CUA tab.playwright without
     const ctx = makeContext()
     const tab = {
       playwright: {
-        domSnapshot: async () => 'RootWebArea "test"',
+        domSnapshot: async () => {
+          if (collapseOnLoad) menuActive = false
+          return 'RootWebArea "test"'
+        },
         evaluate: async (fn: (...args: any[]) => unknown, arg?: unknown) => {
           const cmdBytes = Buffer.byteLength(String(fn) + JSON.stringify(arg ?? null))
           maxCommandBytes = Math.max(maxCommandBytes, cmdBytes)
@@ -436,6 +440,12 @@ test('mywindsock-browser-session operates over Helium CUA tab.playwright without
       },
     }
 
+    await assert.rejects(
+      () => sessionModule.startGraphCapture(tab, { checkpointDirectory: root }),
+      /collapsed/i,
+    )
+    await assert.rejects(readFile(join(root, `${id}.json`)), { code: 'ENOENT' })
+    collapseOnLoad = false
     pageCourseId = Number(id)
     await assert.rejects(
       () => sessionModule.startGraphCapture(tab, { checkpointDirectory: root }),

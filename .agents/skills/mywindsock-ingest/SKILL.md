@@ -40,7 +40,9 @@ The queue uses Strava's local date, exact IDs, and the repo's sport
 classification. It excludes virtual and trainer activities. Seed preserves
 browser evidence and manual notes. Both default to the October 3 cutoff.
 Use `--until YYYY-MM-DD` for a specified day; midnight runs cover the previous
-local day. Process at most six `due: true` entries, newest first, per daily run.
+local day. Process at most six `due: true` entries per daily run. If more than six are due,
+take the newest five and the oldest outstanding entry. Explicit manual backfills
+can include all requested incomplete IDs, including same-day deferrals.
 An entry without a description report can still have a browser analysis.
 Captured entries remain due until `ingestion.sections.allGraphs` is captured.
 Once every graph is inventoried, unresolved mappings do not require a repeat
@@ -50,9 +52,10 @@ unverified on a run.
 ## Capture one activity
 
 Read [browser capture](references/browser-capture.md) before the first page.
-Use the `cua` MCP server (`start` then `js` with the same session ID) against the
-signed-in Helium profile, opening an unfocused task window (`browser.tabs.new`)
-and closing owned tabs at the end with `await cua.finish()`. The activity URL and
+Use the signed-in local browser through `mcp__cua_repl`. Confirm a loaded
+analysis and the tab's CDP capability before starting a batch. A shared browser,
+login or adapter failure is one run-level blocker. Preserve the retry ledger
+for unvisited IDs and report the outstanding count. The activity URL and
 View on Strava link must identify the queued string ID; `ride_time` must equal the
 cached recording start. The importer enforces the timestamp and filename identity
 again.
@@ -63,7 +66,7 @@ unavailable, or failed state per entry. Preserve full native configurations,
 series, axes, categories, polar labels, bands, and non-finite evidence.
 Use the repository's versioned capture expression,
 which removes account identifiers and records non-finite number ranges before
-serialization. Keep chart pairs on their own axes. Save the exported download
+serialization. Keep chart pairs on their own axes. Save the local checkpoint
 and import it with:
 
 ```sh
@@ -91,7 +94,7 @@ If a page lacks analysis, record the actual reason:
 pnpm exec tsx quartz/scripts/ingest-mywindsock.ts attempt <strava_id> unavailable "Analysis is not available yet."
 ```
 
-Use `failed` for browser access or adapter/schema failures. Attempts are kept
+Use `failed` for an activity-specific failure after successful preflight. Attempts are kept
 in an existing archive and an ignored local retry ledger at
 `quartz/.quartz-cache/mywindsock-ingestion.json`. The queue retries on the next
 Toronto day, including delayed reports. Do not create an evidence-free content

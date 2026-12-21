@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-// Run this module inside Helium CUA (`cua` MCP `js`), passing its claimed/task `tab` handle.
+// Pass the task tab and its origin-scoped CDP capability from mcp__cua_repl.
 const graphScript = await readFile(
   new URL('./mywindsock-browser-graph.js', import.meta.url),
   'utf8',
@@ -104,11 +104,14 @@ export async function startGraphCapture(tab, cdpOrOptions, maybeOptions) {
     )
     await tab.playwright.domSnapshot()
   }
-  const menu = await tab.playwright.evaluate(() =>
-    Array.from(document.querySelectorAll('#chart_menu_ul li[data-value]'))
+  const menu = await tab.playwright.evaluate(() => {
+    // The report can finish loading and collapse the menu back to one selected chart.
+    if (!document.querySelector('#chart_menu_ul').classList.contains('ulmenu_active'))
+      throw new Error('Chart menu collapsed during loading; reopen it before capture')
+    return Array.from(document.querySelectorAll('#chart_menu_ul li[data-value]'))
       .filter(e => getComputedStyle(e).display !== 'none')
-      .map(e => ({ key: e.getAttribute('data-value'), label: e.textContent.trim() })),
-  )
+      .map(e => ({ key: e.getAttribute('data-value'), label: e.textContent.trim() }))
+  })
   const identity = JSON.parse(
     await evaluate(
       channel,

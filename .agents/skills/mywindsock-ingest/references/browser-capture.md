@@ -1,13 +1,43 @@
 # Browser capture, classic adapter v1
 
-All browser operations use the `cua` MCP server (`start` then `js` with the same
-`session` ID). Read the returned `start` documentation first. Create an unfocused
-task window with `browser.tabs.new({ url, newWindow: { left: 80, top: 80, width: 1280, height: 900 }, sessionName: 'mywindsock-ingest' })`, call `await tab.activate()`,
-and close owned task tabs when done via `await cua.finish()`. Never modify or
-close existing user tabs or groups.
+Use `mcp__cua_repl.js` in the current session. Start with
+`let browser = await cua.getBrowser({id: 'chrome'})` and read its returned
+documentation. Name the session, then use `let tab = await browser.tabs.new()`
+and `await tab.goto(url)`. Track task tab IDs from creation, even if navigation
+fails. Keep user tabs and groups untouched. In finally, close only owned tabs
+and verify their absence with `cua.listTabs({browser: browser.browserId, emit:false})`.
+Use native Helium controls for cleanup if an extension prevents tab attachment;
+verify the selected task tab and URL before closing.
+
+### Helium preflight
+
+Tab enumeration alone is insufficient. Read `await tab.playwright.domSnapshot()`.
+If Chrome reports an extension UI, inspect Helium with `cua.getApp('Helium')`
+and fresh `getAXState` output. Curius can inject an overlay-tooltip frame even
+without a visible popup. On this laptop, for the authorized wind backfill and
+scheduled syncs only, if that frame blocks attachment:
+
+1. Prepare the blank task tabs first. Use the Curius toolbar menu → Manage
+   Extension in a task-owned settings tab. Verify
+   extension name and original enabled state. Leave site permissions untouched.
+   If already off, do not toggle it. Avoid overlapping other syncs.
+2. Temporarily switch only Curius off using the native UI. Load fresh task
+   reports in a bounded batch. Wait for the View on Strava links. Previously
+   loaded pages can retain the frame. If focus changes, reacquire the settings
+   tab by name and verify its identity before interacting.
+3. In finally, immediately restore the original switch and verify it by name
+   and state, including on failure, **before** graph capture. Keep loaded
+   reports open without reloading. Close the owned settings tab. Never leave Curius disabled for a retry.
+   If restoration fails, prioritize restoring and alert the user.
+4. Confirm the report can still be read. If blocked, report the shared
+   failure once. Native screenshots cannot supply runtime or chart arrays.
 
 Open `https://mywindsock.com/activity/<id>/` in the task tab and read its DOM
-snapshot. Wait for populated Moving Time, Distance and Totals without changing
+snapshot. Use classic only. Verify the final origin is https://mywindsock.com
+and path is exactly /activity/<id>/. On a Surface redirect use the provider’s
+classic view, then reopen the canonical link. If unavailable, keep the batch
+pending. Never import Surface data as classic. Wait for populated Moving Time,
+Distance and Totals without changing
 analysis start time, profile, or weather. Check the visible View on Strava link
 and the cached exact string ID/start. On live pages, global `stravaID` is `0`
 (serialized as `"0"` in new captures and retained as `0` in historical
@@ -16,38 +46,37 @@ and `forecast[*].side_of_road` may be `null` on runs.
 
 ## Complete graph and runtime capture
 
-Read `quartz/scripts/mywindsock-browser-session.mjs` before using it. Import
-that local helper inside `cua` `js` and pass the task `tab` handle
-(`tab.playwright.evaluate` automatically slices payloads above 500 KB so large
-captures stay below Helium CUA's 1 MiB broker frame limit). It operates
-inspected chart controls, verifies selection and exact activity/course
-identities, reads the native ZingChart `getdata` configuration, and checkpoints
-each graph. Start only after the analysis is populated:
+Read `quartz/scripts/mywindsock-browser-session.mjs` before using it. Inspect
+`await tab.capabilities.list()`, then the returned CDP documentation. Use
+the tab-scoped CDP channel for the provider runtime, not read-only Playwright
+evaluation. Start only after the analysis is populated. Compare the exact
+recording start to the cached Strava start before continuing.
 
 ```js
-var session =
-  await import('file:///Users/aarnphm/workspace/garden/quartz/scripts/mywindsock-browser-session.mjs')
-var bundle = await session.startGraphCapture(tab)
-repl.write({ id: bundle.stravaId, menu: bundle.menu.length })
-// Repeat bounded batches until every menu key is represented and none failed.
-repl.write(await session.captureGraphBatch(tab, bundle, 6))
-repl.write(await session.captureInlineGraphs(tab, bundle))
+let cdp = await tab.capabilities.get('cdp')
+let session = await import('file:///Users/aarnphm/workspace/garden/quartz/scripts/mywindsock-browser-session.mjs')
+let bundle = await session.startGraphCapture(tab, cdp)
+nodeRepl.write([bundle.stravaId, bundle.rideTimestamp, bundle.menu.length])
+// Repeat bounded batches until all menu keys are accounted for. Inspect failures.
+let results = await session.captureGraphBatch(tab, cdp, bundle, 6)
+nodeRepl.write(results.map(({key, state}) => [key, state]))
+await session.captureInlineGraphs(tab, cdp, bundle)
 // Only when the canonical file lacks a runtime capture:
-repl.write(await session.exportRuntimeCapture(tab, bundle))
+nodeRepl.write(await session.exportRuntimeCapture(tab, cdp, bundle))
 ```
 
 Each batch saves `docs/verification/mywindsock-ingestion/artifacts/checkpoints/<id>.json`.
-Runtime export saves `<id>.runtime.json` beside it via chunked page evaluation
-and local filesystem writes, without printing the payload or relying on native
-browser downloads (unsupported in Helium CUA 0.4). Import runtime first, then
+Runtime export saves `<id>.runtime.json` beside it without printing the payload or relying on browser downloads. Import runtime first, then
 use `ingest-mywindsock.ts graphs` for the graph bundle. Existing runtime
 captures need only the `graphs` command. After an interruption, load the
 checkpoint from disk, verify its ID/course/start against the current page, and
 resume batches. Do not call `startGraphCapture` over that partial checkpoint.
-Keep each `cua` `js` call well under its 60-second limit; never wait on
+Keep batches within the current call timeout; never wait on
 background `requestAnimationFrame`, which remains suspended on hidden tabs.
 
-The observed menu has 33 entries. The two Gradient labels use distinct keys:
+If the menu collapses during initial load, check readiness and retry
+`startGraphCapture` before any graph checkpoint. A single selected chart is
+not a complete inventory. The observed menu has 33 entries. The two Gradient labels use distinct keys:
 `virt_grade` is wind adjusted and `grade` is actual. Capture **every visible
 entry**, even an empty distribution. Capture inline weather ranking and wind
 rose charts. Preserve all graphsets, native axes, category labels, series and
