@@ -65,7 +65,7 @@ metadata:
     letter         = "a".."z" ;
     digit          = "0".."9" ;
     character      = ? any printable ascii except newline ? ;
-modified: 2026-12-12 09:06:37 GMT-05:00
+modified: 2026-12-21 08:59:41 GMT-05:00
 permalinks:
   - /website
   - /tweets
@@ -82,6 +82,26 @@ title: are.na
 
 ## discourse
 
+- https://x.com/i/trending/2132374705948577968 -- Developers Shift to Structured AI Agent Workflows
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [specifications, coding agents]
+    - later: true
+- https://x.com/kelseytuoc/status/2130038528604299431 -- Kelsey Piper on Anthropic’s policy decisions and readiness for rapid AI progress
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [AI governance, organizational competence]
+    - later: true
+- https://substack.com/@dannyjli/note/c-383125312 -- Danny Li on the Taoist meaning of “omw”
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [humor, language]
+    - later: true
+- https://substack.com/@sproutstack/note/c-395950683 -- Russell Sprout satirizes life as an Anthropic employee
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [satire, tech culture]
+    - later: true
 - https://sfstandard.com/2026/11/20/nasa-space-academy-presidio/ -- Starfleet, but real? The Presidio pitched as HQ for U.S. Space Academy
   - [meta]:
     - date: 11/20/2026
@@ -873,6 +893,166 @@ title: are.na
 - [meta]:
   - view: list
 
+- https://x.com/tylerangert/status/2132378544210628658 -- Tyler Angert on xQc designing game animations with motion capture
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [game design, motion capture]
+    - later: true
+- https://x.com/_emilyliu_/status/2132550643575578859 -- Emily Liu compares Riley Walz’s AI college experiment to Nathan Fielder’s comedy
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [AI agents, comedy]
+    - later: true
+- https://x.com/embw_l0x/status/2132213298238030239 -- The software engineering degree versus Claude tokens joke
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [programming, education]
+    - later: true
+- https://x.com/vishalvinjapuri/status/2132360215660220769 -- Vishal shares GIFs for Monday’s Slack conversations
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [Slack, reaction GIFs]
+    - later: true
+- https://x.com/SchrodingrsBrat/status/2132494807888957668 -- Sherry on taste as a defense against mediocre content
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [aesthetics, creative standards]
+    - later: true
+- https://x.com/evisdrenova/status/2132505556950954087 -- Evis Drenova on xQc turning a webcam dodge roll into a game animation
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [prototyping, Codex]
+    - later: true
+- https://x.com/RezAIT00/status/2132280036535214427 -- Rez recounts xQc’s Promptvengers Discord call
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [streaming, coding agents]
+    - later: true
+- https://x.com/mckaywrigley/status/2132542267714060732 -- Mckay Wrigley imagines a rage prompt from the agent’s perspective
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [humor, multi-agent systems]
+    - later: true
+- https://x.com/palis/status/2132248247028850727 -- Palis revisits xQc’s 2021 reaction to streamer apologies
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [online culture, streaming]
+    - later: true
+- https://x.com/willdepue/status/2132282242487709881 -- Will Depue suggests using xQc’s stream to find Codex usability issues
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [user research, developer tools]
+    - later: true
+- https://x.com/beffjezos/status/2132198422811918351 -- Beff jokes about catching up on software engineering through xQc streams
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [developer culture, humor]
+    - later: true
+- https://x.com/wirelyss/status/2132268710236766616 -- Wirelyss on xQc building a translator for technical prompts
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [terminology, prompting]
+    - later: true
+- https://x.com/jacksondahl/status/2131834710011810240 -- Jackson Dahl questions whether introversion depends on the conversation
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [personality, social interaction]
+    - later: true
+- https://x.com/alexmichael/status/2132193618060599367 -- Alex on a possible Codex guest appearance on xQc’s stream
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [Codex, livestreams]
+    - later: true
+- https://x.com/minhnguyen/status/2132026225627742665 -- Minh Nhat Nguyen on technical precision in xQc’s prompts
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [prompting, design]
+    - later: true
+- https://x.com/hannahsgao/status/2132015876933328989 -- Hannah on appreciating morning coffee after losing the sense of taste
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [everyday life, gratitude]
+    - later: true
+- https://x.com/orph_/status/2130017579213201510 -- Orph shares Clare Birch’s lessons on making collaboration easier
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [teamwork, communication]
+    - later: true
+- https://x.com/tenderizzation/status/2130076280431448103 -- A KV cache engineer’s reaction to nonuniform token storage
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [KV cache, looped transformers]
+    - later: true
+- https://x.com/ctjlewis/status/2129645079497445628 -- Lewis responds with a GIF to a dark microwave joke
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [physics humor, reaction GIFs]
+    - later: true
+- https://x.com/nodotinc/status/2129640855807959278 -- No Inc. suggests another press photo for Emily Sundberg
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [newsletter industry, photography]
+    - later: true
+- https://x.com/WillManidis/status/2127087655976316967 -- Will Manidis proposes AI researchers isolated from online consensus
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [independent thinking, research culture]
+    - later: true
+- https://x.com/nxthompson/status/2127139108334272889 -- Nicholas Thompson shares Kai-Fu Lee’s advice on learning new skills
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [careers, adaptability]
+    - later: true
+- https://x.com/sonyasupposedly/status/2126779348070076676 -- Sonya shares Mary Orton’s reflections on career timing and parenthood
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [parenthood, careers]
+    - later: true
+- https://x.com/sheonhan/status/2126355079263654182 -- Sheon Han on writing about the Stanford Encyclopedia of Philosophy for The New Yorker
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [philosophy, reference works]
+    - later: true
+- https://x.com/nabla_theta/status/2132255769039122721 -- Leo Gao on research as a series of uncertain bets
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [research strategy, risk]
+    - later: true
+- https://x.com/Greynxgga69/status/2132459808091693309 -- Black Internationalist reacts to AI-generated drawing timelapses
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [art provenance, generative AI]
+    - later: true
+- https://x.com/fulligin/status/2132277695300174088 -- Vincent Woo on a text exchange at 1% battery
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [humor, texting]
+    - later: true
+- https://x.com/AvimanyuRoy3/status/2132411062603681827 -- AvimanyuRoy3 jokes about xQc’s fundraising pitch
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [startup culture, satire]
+    - later: true
+- https://x.com/SchrodingrsBrat/status/2132481693974167907 -- Sherry on Shrek, unmasking and falling in love
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [film criticism, vulnerability]
+    - later: true
+- https://x.com/DoWCTO/status/2132626676517347392 -- Department of War CTO announces Swarm Forge
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [autonomy, drones]
+    - later: true
+- https://x.com/patrickc/status/2132661951864115575 -- Patrick Collison recommends Ross Douthat’s Toronto Society talk
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [Ross Douthat, cultural criticism]
+    - later: true
+- https://x.com/noampomsky/status/2132686611901292920 -- Ava on replaying Justin Bieber’s live performance of Stay
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [music, memory]
+    - later: true
 - https://x.com/ch402/status/1407002844847173632 -- Chris Olah on men wanting to become parents
   - [meta]:
     - date: 12/09/2026
@@ -3178,6 +3358,11 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://www.avabear.xyz/ -- bookbear express by Ava
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [personal essays, self-help]
+    - later: true
 - https://www.lemonde.fr -- Le Monde
   - [meta]:
     - date: 10/22/2026
@@ -4179,6 +4364,41 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/lilianweng -- Lilian Weng, author of Lil’Log
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [machine learning, research]
+    - later: true
+- https://x.com/baoteching -- Bao on X
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [personal writing, online culture]
+    - later: true
+- https://forum.effectivealtruism.org/users/jack -- Jack on the EA Forum
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [global health, career advising]
+    - later: true
+- https://en.wikipedia.org/wiki/Yuri_Milner -- Yuri Milner
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [venture capital, science philanthropy]
+    - later: true
+- https://en.wikipedia.org/wiki/Thomas_Nagel -- Thomas Nagel
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [philosophy of mind, ethics]
+    - later: true
+- https://en.wikipedia.org/wiki/Gregory_Winter -- Gregory Winter
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [antibodies, biochemistry]
+    - later: true
+- https://en.wikipedia.org/wiki/Leon_Festinger -- Leon Festinger
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [social psychology, cognitive dissonance]
+    - later: true
 - https://x.com/who_intheworld/status/2118143159884513663 -- Katherine Hu shares her personal website
   - [meta]:
     - date: 11/29/2026
@@ -11068,6 +11288,116 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/satyanadella/status/2129601701812592963 -- Satya Nadella on The Two Frontiers of Intelligence
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [AI infrastructure, AI adoption]
+    - later: true
+- https://epicgaming.substack.com/p/caffeine-and-creativity -- caffeine and creativity
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [creative work, self-discipline]
+    - later: true
+- https://aadillpickle.substack.com/p/to-feel-it-a-little-extra -- to feel it a little extra
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [live music, Porter Robinson]
+    - later: true
+- https://mylenesmind.substack.com/p/the-instant-regret-of-commitment -- the instant regret of commitment
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [decision making, regret]
+    - later: true
+- https://aadillpickle.substack.com/p/belief-capital -- belief capital
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [mentorship, generosity]
+    - later: true
+- https://aadillpickle.substack.com/p/and-nothing-hurts-anymore-i-feel -- and nothing hurts anymore I feel kinda free
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [writing, career uncertainty]
+    - later: true
+- https://www.astralcodexten.com/p/contra-everyone-on-taste -- Contra Everyone On Taste
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [aesthetics, taste]
+    - later: true
+- https://sublimeinternet.substack.com/p/constellate-mode -- Constellate Mode
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [career paths, serendipity]
+    - later: true
+- https://www.lesswrong.com/posts/cQkSh9b48WbTaiu2a/sadly-the-whispering-earring -- Sadly, The Whispering Earring
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [agency, delegation]
+    - later: true
+- https://www.lesswrong.com/posts/57sq9qA3wurjres4K/ruling-out-everything-else -- Ruling Out Everything Else
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [communication, ambiguity]
+    - later: true
+- https://www.lesswrong.com/posts/dBEDh2WeZfhuiDnJ5/pacing-ai-via-compute-reallocation -- Pacing AI via Compute Reallocation
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [AI governance, compute allocation]
+    - later: true
+- https://www.lesswrong.com/posts/oL7aFoRmRXGwEMhCm/microdosing-the-spirit-of-anthropic#Collective_epistemic_shifts -- Microdosing the spirit of Anthropic
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [group epistemics, AI labs]
+    - later: true
+- https://forum.effectivealtruism.org/posts/znFgboZ62NM7Cnsx9/a-personal-take-on-why-you-should-work-at-forethought-maybe -- A personal take on why you should work at Forethought (maybe)
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [research careers, organizational culture]
+    - later: true
+- https://thingofthings.substack.com/p/polyamory-is-sticky -- Polyamory is sticky
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [relationships, polyamory]
+    - later: true
+- https://the6thspence.substack.com/p/in-defense-of-im-just-a-girl -- In defense of “I’m just a girl”
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [gender, internet culture]
+    - later: true
+- https://micheljusten.substack.com/p/a-guide-to-the-ai-tribes -- A guide to the AI tribes
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [AI discourse, journalism]
+    - later: true
+- https://nathancgy.substack.com/p/going-down-the-ai-alignment-rabbit -- Going Down the AI Alignment Rabbit Hole
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [AI alignment, research agendas]
+    - later: true
+- https://www.personalcanon.com/p/the-life-of-the-mind-in-the-21st -- the life of the mind in the 21st century
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [independent research, self-directed learning]
+    - later: true
+- https://infinitesimal.substack.com/p/fantastical-thinking -- fantastical thinking
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [personal narratives, therapy]
+    - later: true
+- https://www.noahpinion.blog/p/bumbition -- Bumbition
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [intrinsic motivation, ambition]
+    - later: true
+- https://lydianottingham.substack.com/p/my-bayesian-chaplain -- My Bayesian Chaplain
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [decision making, ChatGPT]
+    - later: true
+- https://github.com/okhat/blog/blob/main/2024.09.impact.md -- Omar Khattab on choosing research problems with lasting impact
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [research strategy, academic writing]
+    - later: true
 - https://x.com/josefchen/status/2117749992420946241 -- Agentic Robotics Flips the Build Order
   - [meta]:
     - date: 11/29/2026
@@ -15047,6 +15377,31 @@ title: are.na
   - view: list
   - json: true
 
+- https://x.com/andrew_ilyas/status/2132573759831732546 -- Andrew Ilyas on programming language models with synthetic training data
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [metagradients, training data]
+    - later: true
+- https://x.com/neelnanda5/status/2130111423124590796 -- Neel Nanda on the blurry line between ambitious and pragmatic interpretability
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [interpretability, research strategy]
+    - later: true
+- https://www.lesswrong.com/posts/k4i6AibKLT54h5Syr/a-genealogy-of-ai-safety-how-directions-are-born-and-how -- A genealogy of AI safety: how directions are born, and how they die (2005-2026)
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [AI safety, research history]
+    - later: true
+- https://www.lesswrong.com/posts/xud7Mti9jS4tbWqQE/hierarchical-agency-a-missing-piece-in-ai-alignment -- Hierarchical Agency: A Missing Piece in AI Alignment
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [agent foundations, subagents]
+    - later: true
+- https://lydianottingham.substack.com/p/the-bitter-lesson-eats-system-prompt -- The Bitter Lesson Eats 'System Prompt Optimization with Meta-Learning'
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [prompt optimization, meta-learning]
+    - later: true
 - https://x.com/TheZvi/status/2120861109846528041 -- Zvi Mowshowitz collects reactions to Fable 5.2
   - [meta]:
     - date: 12/10/2026
@@ -19027,6 +19382,26 @@ title: are.na
 
 ## opinions
 
+- https://x.com/kaseyklimes/status/2132168931880153304 -- Kasey Klimes on attachment to abstract ideas in business
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [entrepreneurship, decision making]
+    - later: true
+- https://x.com/moorehn/status/2132162065326379090 -- Heidi N. Moore on idealism in relationships
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [relationships, expectations]
+    - later: true
+- https://www.lesswrong.com/posts/WCutvyr9rr3cpF6hx/forecasting-is-way-overrated-and-we-should-stop-funding-it -- Forecasting is Way Overrated, and We Should Stop Funding It
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [prediction markets, effective altruism]
+    - later: true
+- https://brackishwatersbarrensoil.substack.com/p/creating-a-tier-list-out-of-your -- Ranking your stupid profile pictures
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [online identity, humor]
+    - later: true
 - https://x.com/Aella_Girl/status/2120636353612501265 -- Aella on social stigma against casual sex
   - [meta]:
     - date: 12/11/2026
@@ -19722,6 +20097,21 @@ title: are.na
 
 ## life is literature
 
+- https://www.avabear.xyz/p/less-than-you-think -- less than you think
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [relationships, personal essays]
+    - later: true
+- https://www.lesswrong.com/posts/TmLSELruftgknLafm/to-read-sam-kriss-is-to-hurt-sam-kriss -- To Read Sam Kriss is to Hurt Sam Kriss
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [literary criticism, readership]
+    - later: true
+- https://en.wikipedia.org/wiki/Non_sequitur_(literary_device) -- Non sequitur as a literary device
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [humor, rhetoric]
+    - later: true
 - https://x.com/xhfloz/status/2119158244278939828 -- XH on publishing writing while ideas are clear and still fresh
   - [meta]:
     - date: 12/05/2026
@@ -20771,6 +21161,31 @@ title: are.na
   - view: list
   - json: true
 
+- https://en.wikipedia.org/wiki/Karmarkar%E2%80%93Karp_bin_packing_algorithms -- Karmarkar–Karp bin packing algorithms
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [approximation algorithms, bin packing]
+    - later: true
+- https://en.wikipedia.org/wiki/Buddy_memory_allocation -- Buddy memory allocation
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [memory management, allocators]
+    - later: true
+- https://en.wikipedia.org/wiki/First-fit_bin_packing#refined -- Refined first-fit bin packing
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [online algorithms, bin packing]
+    - later: true
+- https://en.wikipedia.org/wiki/Harmonic_bin_packing -- Harmonic bin packing
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [online algorithms, bin packing]
+    - later: true
+- https://en.wikipedia.org/wiki/Satisfiability_modulo_theories?useskin=vector -- Satisfiability modulo theories
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [mathematical logic, SMT solvers]
+    - later: true
 - https://x.com/rsms/status/2119443198699565152 -- Rasmus Andersson on programming-language design as a high-dimensional puzzle
   - [meta]:
     - date: 12/07/2026
@@ -21792,6 +22207,16 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://plato.stanford.edu/entries/value-pluralism/ -- Value Pluralism
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [ethics, value theory]
+    - later: true
+- https://plato.stanford.edu/entries/whitehead/ -- Alfred North Whitehead
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [process philosophy, mathematical logic]
+    - later: true
 - https://x.com/anshul_basia/status/2119704043681698260 -- Anshul Basia shares a reflection on tolerating uncertainty
   - [meta]:
     - date: 12/09/2026
@@ -23783,6 +24208,16 @@ title: are.na
 
 ## finances
 
+- https://x.com/aadilpickle/status/2129520040336883997 -- How to live like a cheap bastard in San Francisco
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [cost of living, budgeting]
+    - later: true
+- https://www.noahpinion.blog/p/ai-people-are-very-very-very-very -- AI people are very, very, very, very rich
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [Anthropic, equity compensation]
+    - later: true
 - https://x.com/WillManidis/status/2119149262751609253 -- Will Manidis on bonds as a political commitment mechanism
   - [meta]:
     - date: 12/04/2026
@@ -24086,6 +24521,21 @@ title: are.na
 
 ## design
 
+- https://x.com/ibelick/status/2128766346716500384 -- Ibelick’s extract-taste skill turns visual references into design studies
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [typography, motion design]
+    - later: true
+- https://x.com/gavmn/status/2129364744058667014 -- Gavin Nelson on the care behind a small piece of wood
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [craftsmanship, attention to detail]
+    - later: true
+- https://x.com/NYMag/status/2132460613951709548 -- New York Magazine’s cover of famous neighbors
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [cover design, New York City]
+    - later: true
 - https://x.com/raunofreiberg/status/2119856840003797178 -- Rauno Freiberg shares Mantras from Devouring Details
   - [meta]:
     - date: 12/09/2026
@@ -24843,6 +25293,101 @@ title: are.na
 
 ## video
 
+- https://x.com/HDPbilly/status/2132359684673949829 -- HDP shares Trustworthy’s animated clip of a streamer and a robot
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [animation, streaming]
+    - later: true
+- https://x.com/alexmichael/status/2132146276053688422 -- Interstellar reimagined with xQc coding as Cooper’s son
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [parody, vibe coding]
+    - later: true
+- https://www.youtube.com/watch?v=hr44J7WjToQ -- What is the alignment problem?
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [AI safety, capabilities]
+    - later: true
+- https://www.youtube.com/watch?v=s_lGhOD8uN4 -- Jordan Ellenberg on Being Dispensable
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [mathematics, 3Blue1Brown]
+    - later: true
+- https://www.youtube.com/watch?v=SyHM5hNPAEo -- AIs might overthrow the government within a year: Paul Christiano
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [AI risk, governance]
+    - later: true
+- https://www.youtube.com/watch?v=TbKkN1cesTo -- An honest conversation about what's happening in AI
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [Ege Erdil, Daniel Kokotajlo]
+    - later: true
+- https://www.youtube.com/watch?v=k3auj-hJ5o0 -- A Week in the Life of a PE Teacher & Hyrox Athlete
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [HYROX, training routine]
+    - later: true
+- https://www.youtube.com/watch?v=dCfUfYRzxZE -- How To Change Or Upgrade Your Wheel Bearings
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [cycling, bicycle maintenance]
+    - later: true
+- https://www.youtube.com/watch?v=68SuC_kqg_Y -- My 8 Tips to Drop Body Fat as an Athlete!!!
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [sports nutrition, athletic performance]
+    - later: true
+- https://www.youtube.com/watch?v=Ea6ajW5hcCY -- Demis Hassabis on Why He Sold DeepMind to Google for $650M
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [DeepMind, acquisitions]
+    - later: true
+- https://www.youtube.com/watch?v=ncnvDZDYSyM -- We rode 640km from Toronto to Montreal
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [endurance cycling, bike touring]
+    - later: true
+- https://www.youtube.com/watch?v=LukcCaW9rLU&t=2s -- Have Super Shoes Gone Too Far? GTN Show 487
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [running shoes, triathlon]
+    - later: true
+- https://www.youtube.com/watch?v=qxVwXikLpDc -- somehow it's december
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [vlog, winter]
+    - later: true
+- https://www.youtube.com/watch?v=n8lXPhr68wU -- Craig Mod Keeps Saying No
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [Craig Mod, interviews]
+    - later: true
+- https://www.youtube.com/watch?v=rF50NzSIpik -- Why the Ghostty Creator Stopped Using Ghostty with Mitchell Hashimoto
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [terminals, developer tools]
+    - later: true
+- https://www.youtube.com/watch?v=Ycf89ZEXGww -- These Books Will Change Your Life in 2027
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [reading lists, books]
+    - later: true
+- https://www.youtube.com/watch?v=uMrZxpr8gWE -- Reading the negative answer to the invariant subspace problem
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [operator theory, functional analysis]
+    - later: true
+- https://www.youtube.com/watch?v=ivoLGbfgwlc -- This 1994 essay foreshadowed the math conversation today, with Toby Hendy
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [William Thurston, mathematical proof]
+    - later: true
+- https://www.youtube.com/watch?v=eCq75tXiH0s -- WTCS Podium to T100 Win within 24 Hours in Abu Dhabi and Dubai
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [triathlon, race report]
+    - later: true
 - https://x.com/Trail_Cams/status/2118402975718940851 -- Trail-camera footage of an orangutan at a forest tree
   - [meta]:
     - date: 11/30/2026
@@ -25663,6 +26208,11 @@ title: are.na
 
 ## tools
 
+- https://maxxyung.substack.com/p/automating-memory -- Building a free, zero-effort system to automate knowledge retention
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [Obsidian, Anki, spaced repetition]
+    - later: true
 - https://x.com/manovich/status/2119456566277767389 -- Lev Manovich introduces Text Time-lapse for visualizing draft revisions
   - [meta]:
     - date: 12/05/2026
@@ -25998,6 +26548,26 @@ title: are.na
 
 ## arts
 
+- https://x.com/x1kron/status/2132365380706267155 -- Carrie Chen pairs model-generated watercolor and crayon paintings with poetry
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [vision language models, haiku]
+    - later: true
+- https://x.com/noireservoir/status/2129418770888507481 -- Noire shares a time-lapse of sculpting a virtual island
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [terrain editing, procedural environments]
+    - later: true
+- https://x.com/solisolsoli/status/2131947226989805756 -- Shou Xin’s cats trying to keep up with themselves
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [illustration, cats]
+    - later: true
+- https://mattdesl.substack.com/p/serac -- Serac
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [generative art, screen printing]
+    - later: true
 - https://x.com/gruffwashere/status/2119305788325781750 -- Gruff shares an interactive JavaScript flower experiment
   - [meta]:
     - date: 12/09/2026
@@ -26495,6 +27065,26 @@ title: are.na
 
 ## prompts
 
+- https://x.com/poteto/status/2131783153215766591 -- Lauren Tan on running five game prototypes in parallel and keeping the best
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [parallel agents, game development]
+    - later: true
+- https://x.com/melodyskim/status/2129716771104198678 -- Melody Kim on learning a minimum viable ontology for prompting
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [domain knowledge, vocabulary]
+    - later: true
+- https://x.com/ericzakariasson/status/2132605256504955043 -- Eric Zakariasson’s prompt for adapting software development to coding agents
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [coding agents, software delivery]
+    - later: true
+- https://github.com/docwriter-org/plain-writing-skill/blob/main/skills/plain-writing/SKILL.md?plain=1 -- Plain writing skill for drafting and editing prose
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [plain language, editing]
+    - later: true
 - https://x.com/brian_lovin/status/2119464457935945758 -- Brian Lovin shares a prompt for auditing stale agent setups
   - [meta]:
     - date: 12/08/2026
@@ -26613,6 +27203,31 @@ title: are.na
 
 ## resources
 
+- https://x.com/WillManidis/status/2127155721964056743 -- Will Manidis’s reading picks on Mediterranean history and nonurban architecture
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [reading lists, architecture]
+    - later: true
+- https://en.wikipedia.org/wiki/Frequency_illusion -- Frequency illusion
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [cognitive bias, selective attention]
+    - later: true
+- https://en.wikipedia.org/wiki/Etendue -- Étendue in optical systems
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [optics, radiometry]
+    - later: true
+- https://en.wikipedia.org/wiki/1992_Los_Angeles_riots -- 1992 Los Angeles riots
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [Los Angeles, civil unrest]
+    - later: true
+- https://en.wikipedia.org/wiki/Mazu -- Mazu, Chinese sea goddess
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [Chinese religion, maritime folklore]
+    - later: true
 - https://x.com/rachcorrine/status/2118336567274045606 -- Rachel shares a free gift guide
   - [meta]:
     - date: 12/01/2026
@@ -28351,6 +28966,21 @@ title: are.na
 
 ## interfaces
 
+- https://x.com/justalexoki/status/2131875571533861066 -- A live wall for watching xQc’s Claude agents at work
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [agent monitoring, visualization]
+    - later: true
+- https://x.com/itsjessyin/status/2130001129480057259 -- Jess Yin turns errands into GTA-style missions
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [gamification, app design]
+    - later: true
+- https://x.com/andy_matuschak/status/2132613774347530364 -- Andy Matuschak’s spatial canvas linking physical and digital reading
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [reading tools, bidirectional links]
+    - later: true
 - https://x.com/bedesqui/status/2119564326352887978 -- Igor Bedesqui endorses draggable sliders and visible range affordances
   - [meta]:
     - date: 12/08/2026
@@ -28729,6 +29359,36 @@ title: are.na
 
 ## lecture
 
+- https://www.youtube.com/watch?v=AKMuA_TVz3A -- An Observation on Generalization
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [Ilya Sutskever, learning theory]
+    - later: true
+- https://www.youtube.com/watch?v=z6atNBhItBs -- The Alignment Problem: Machine Learning and Human Values with Brian Christian
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [AI alignment, human values]
+    - later: true
+- https://www.youtube.com/watch?v=bDtAO5fRuGE -- A preliminary overview of Alpöge/Claude's proof of GRH with Robin Zhang
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [number theory, generalized Riemann hypothesis]
+    - later: true
+- https://www.youtube.com/watch?v=O_zcc6Xl12g -- All Code Is Slop (Except Mine) with Lauren Tan
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [code review, pull requests]
+    - later: true
+- https://www.youtube.com/watch?v=438fSpJ-FjE -- Ontologies as Guardrails for Agents with Frank Coyle
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [ontologies, tool use]
+    - later: true
+- https://www.youtube.com/watch?v=Ud4sQz-5TOk -- Today's Most Impactful Post-Training Research Directions
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [post-training, open research]
+    - later: true
 - https://www.youtube.com/watch?v=AXlif6z9a2A&t=1022s -- Terence Tao: Reflections on the Foundations of Interpretability workshop
   - [meta]:
     - date: 11/14/2026
@@ -28866,6 +29526,46 @@ title: are.na
   - view: list
   - json: true
 
+- https://github.com/siliconjungle/shapeshift-labs-ink-studio -- Shapeshift Labs Ink Studio
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [animation, WebGPU]
+    - later: true
+- https://github.com/jessfraz/dotfiles -- Jess Frazelle’s dotfiles
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [shell configuration, dotfiles]
+    - later: true
+- https://github.com/earendil-works/pi -- Pi: an extensible coding agent harness
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [coding agents, developer tools]
+    - later: true
+- https://github.com/jessfraz/global-nix/blob/main/flake.nix -- Jess Frazelle’s Nix flake for NixOS and macOS
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [Nix, system configuration]
+    - later: true
+- https://github.com/jessfraz/switchboard -- Switchboard: a local CLI for managing agent authority
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [Rust, access control]
+    - later: true
+- https://github.com/google/go-attestation -- Go libraries for TPM attestation
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [Go, hardware attestation]
+    - later: true
+- https://github.com/MiniMax-AI/MFlashKV -- MFlashKV: direct NVMe access from accelerator kernels
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [storage, accelerator kernels]
+    - later: true
+- https://github.com/jessfraz/global-nix/blob/2a96ec436fb739082633ecfd556adbc153f6d46a/README.md -- Global Nix setup and service configuration guide
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [Home Manager, macOS]
+    - later: true
 - https://github.com/Microsoft/ms-tpm-20-ref -- Official TPM 2.0 Reference Implementation
   - [meta]:
     - date: 11/13/2026
@@ -30360,6 +31060,41 @@ title: are.na
 - [meta]:
   - json: true
 
+- https://x.com/poteto/status/2131840674303738211 -- Lauren Tan on expressing performance requirements in ordinary language
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [software requirements, prompting]
+    - later: true
+- https://x.com/gao_wenyao/status/2132020084352663977 -- The Shrinking Half-Life of an Inference Advantage
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [inference optimization, vLLM, SGLang]
+    - later: true
+- https://x.com/_chenglou/status/2130973776070508986 -- Cheng Lou on the limits of incremental refactoring
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [software design, refactoring]
+    - later: true
+- https://x.com/poteto/status/2130046873268334977 -- Lauren Tan on the fading meaning of software factory
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [software development, terminology]
+    - later: true
+- https://rocm.blogs.amd.com/software-tools-optimization/vllm-moe-guide/README.html -- The vLLM MoE Playbook: A Practical Guide to TP, DP, PP and Expert Parallelism
+  - [meta]:
+    - date: 12/20/2026
+    - tags: [vLLM, mixture of experts, distributed inference]
+    - later: true
+- https://gist.github.com/copyconstruct/0630d812ecb316eca9bdf0aeb8ef4231 -- My agentic performance analysis workflow
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [benchmarking, coding agents]
+    - later: true
+- https://github.com/jessfraz/dotfiles/commit/33b52e896a2c93ea0ae3338bd6c327b596eda285 -- Cleaning up saved Chrome tab groups after browser work
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [browser automation, tab management]
+    - later: true
 - https://x.com/ekzhang1/status/2120686177028030841 -- Eric Zhang on bringing gVisor to Modal GPU containers
   - [meta]:
     - date: 12/12/2026
@@ -31757,6 +32492,11 @@ title: are.na
 
 ## organizations
 
+- https://x.com/stupidhackathon -- Stupid Hackathon
+  - [meta]:
+    - date: 12/21/2026
+    - tags: [hackathons, creative coding]
+    - later: true
 - https://x.com/ohabryka/status/2080365171420332117 -- Oliver Habryka announces Lightcone Commons
   - [meta]:
     - date: 11/16/2026
@@ -32600,6 +33340,26 @@ title: are.na
   - view: list
   - json: true
 
+- https://erikamilktea.substack.com/p/axiom-math -- startup review: axiom math
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [proof assistants, automated reasoning]
+    - later: true
+- https://en.wikipedia.org/wiki/Fr%C3%A9chet_distribution -- Fréchet distribution
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [extreme value theory, probability]
+    - later: true
+- https://en.wikipedia.org/wiki/Beck%E2%80%93Fiala_theorem -- Beck–Fiala theorem
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [discrepancy theory, combinatorics]
+    - later: true
+- https://github.com/anthropics/formal-math/tree/main/vp-vnp -- VP ≠ VNP over every field: paper and Lean formalization
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [algebraic complexity, Lean]
+    - later: true
 - https://x.com/jeffreyseely/status/2119272683653460051 -- Jeffrey Seely shares a Morse theory explanation of critical points and topology
   - [meta]:
     - date: 12/07/2026
@@ -33566,6 +34326,41 @@ title: are.na
   - view: list
   - json: true
 
+- https://arxiv.org/abs/2604.15100 -- Presenting Neural Networks via Coherent Functors
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [category theory, neural networks]
+    - later: true
+- https://arxiv.org/abs/2611.24830 -- A Foundation Model to Measure and Predict Human Behaviour
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [behavioral science, foundation models]
+    - later: true
+- https://arxiv.org/abs/2602.19362 -- LLMs Can Learn to Reason Via Off-Policy RL
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [off-policy learning, reasoning]
+    - later: true
+- https://arxiv.org/abs/math/9404236 -- On proof and progress in mathematics
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [mathematical practice, proof]
+    - later: true
+- https://arxiv.org/abs/2607.01083 -- Scaling Laws for Collapse in Asynchronous GRPO
+  - [meta]:
+    - date: 12/19/2026
+    - tags: [reinforcement learning, policy lag]
+    - later: true
+- https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf -- The matrix multiplication exponent is nine fourths
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [matrix multiplication, computational complexity]
+    - later: true
+- https://github.com/google-research/google-research/tree/4a7bc8ab0bc7/cogentic_research_papers -- Cogentic Research Papers
+  - [meta]:
+    - date: 12/18/2026
+    - tags: [AI research, automated discovery]
+    - later: true
 - https://arxiv.org/pdf/2602.15029 -- Symmetry in language statistics shapes the geometry of model representations
   - [meta]:
     - date: 11/20/2026
