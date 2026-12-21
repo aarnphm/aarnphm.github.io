@@ -1827,3 +1827,124 @@ test('builds recovery estimates after Apple HR enrichment', () => {
   assert.equal(recovery.heartRatePhysiology?.source, 'garden-estimate')
   assert.ok((recovery.heartRatePhysiology?.points.at(-1)?.performanceCondition ?? 0) > 0)
 })
+
+test('projects tagged sauna recordings once with CORE fields and a unique Garmin link', () => {
+  const date = '2026-11-13'
+  const startDate = date + 'T22:00:00Z'
+  const startDateLocal = date + 'T17:00:00Z'
+  const workout: RawStravaActivity = {
+    id: '1',
+    name: 'Socials',
+    sportType: 'Workout',
+    distance: 0,
+    movingTime: 3600,
+    elapsedTime: 3600,
+    totalElevationGain: 0,
+    startDate,
+    startDateLocal,
+    averageSpeed: 0,
+    deviceWatts: false,
+  }
+  const recording = {
+    id: 'connect:42',
+    name: 'Cardio',
+    sport: null,
+    startDate,
+    startDateLocal,
+    distanceM: null,
+    movingTimeS: 3600,
+    elapsedTimeS: 3601,
+    sourceDevice: null,
+    sourceFile: null,
+    metrics: emptyGarminMetrics(),
+    fueling: emptyGarminFueling(),
+  }
+  const garmin: GarminCache = {
+    version: 12,
+    lastSync: 1,
+    activities: { [recording.id]: recording },
+  }
+  const sources: StravaDataSources = {
+    strava: {
+      athleteId: '1',
+      auth: { refreshToken: '', obtainedAt: 0 },
+      lastSync: Date.parse(startDate),
+      lastActivityStart: 0,
+      activities: {
+        '1': workout,
+        '2': { ...workout, id: '2', name: 'Avec Othership', sportType: 'Walk' },
+        '3': {
+          ...workout,
+          id: '3',
+          name: 'Lively Free Flow',
+          startDate: date + 'T13:00:00Z',
+          startDateLocal: date + 'T08:00:00Z',
+        },
+      },
+      activityDetails: {
+        '1': {
+          description:
+            "Avec @ Othership Yorkville. HTL: 0\r\n• 98.6 °F Température corporelle initiale\n• 194 °F Température de l'air\n• 14% Humidité relative\n• Bain froid ou douche Refroidissement",
+          calories: null,
+          laps: [],
+          segmentEfforts: [],
+          splitsMetric: [],
+          splitsStandard: [],
+        },
+      },
+      zones: { hr: [], power: [], ftp: null },
+    },
+    garmin,
+    oura: null,
+    apple: null,
+    core: null,
+    wahoo: null,
+    weather: null,
+  }
+  const { payload } = buildStravaData(sources, date, null)
+  const detail = payload.details['1']
+  assert.equal(detail.sport, 'sauna')
+  assert.equal(detail.garmin?.activityId, recording.id)
+  assert.equal(detail.sauna?.location?.name, 'Othership Yorkville')
+  assert.equal(detail.sauna?.temperatureC, 90)
+  assert.equal(detail.sauna?.humidityPct, 14)
+  assert.equal(detail.sauna?.cooldown, 'cold plunge')
+  assert.equal(detail.sauna?.heatTrainingLoad, 0)
+  assert.equal(detail.sauna?.source, 'strava')
+  assert.equal(payload.details['2'].sport, 'walk')
+  assert.equal(payload.details['3'].sauna?.location?.name, 'Othership Adelaide')
+  assert.equal(payload.details['3'].sauna?.heatTrainingLoad, null)
+  assert.equal(
+    payload.days.flatMap(day => day.items).filter(item => item.sport === 'sauna').length,
+    2,
+  )
+  const patch = parseTrackingBlock(null, 'sauna: 1\nhumidity: 11%')?.sauna
+  const htl = parseTrackingBlock(null, 'sauna: 3\nhtl: 0\ntitle: Free Flow')?.sauna
+  const missing = parseTrackingBlock(null, 'sauna: 999\nhtl: 8')?.sauna
+  assert.ok(patch && htl && missing)
+  const revised = buildStravaData(sources, date, {
+    activities: [],
+    fueling: [],
+    strength: [],
+    sauna: [patch, htl, missing],
+  }).payload
+  assert.deepEqual(revised.days, payload.days)
+  assert.deepEqual(revised.details['1'].garmin, detail.garmin)
+  assert.equal(revised.details['1'].sauna?.humidityPct, 11)
+  assert.equal(revised.details['1'].sauna?.temperatureC, 90)
+  assert.equal(revised.details['1'].sauna?.heatTrainingLoad, 0)
+  assert.equal(revised.details['1'].sauna?.source, 'strava')
+  assert.equal(revised.details['3'].sauna?.heatTrainingLoad, 0)
+  assert.equal(revised.details['3'].sauna?.source, 'manual')
+  assert.equal(revised.details['3'].name, 'Free Flow')
+  assert.equal(revised.details['999'], undefined)
+  for (const invalid of [
+    'sauna: 0\nhtl: 6',
+    'sauna: 1\nhumidity: 101%',
+    'sauna: 1\nlap-phases: steam',
+    'sauna: 1\nhtl: -1',
+  ])
+    assert.equal(parseTrackingBlock(null, invalid), null)
+  garmin.activities['connect:43'] = { ...recording, id: 'connect:43' }
+  assert.equal(buildStravaData(sources, date, null).payload.details['1'].garmin, null)
+})

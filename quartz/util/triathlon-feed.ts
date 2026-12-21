@@ -137,8 +137,8 @@ function renderActivityMarkdown(
     sauna
       ? [
           hms(a.movingTimeS),
-          `${Math.round(sauna.temperatureC)} °C`,
-          `${sauna.humidityPct}% RH`,
+          sauna.temperatureC == null ? null : `${Math.round(sauna.temperatureC)} °C`,
+          sauna.humidityPct == null ? null : `${sauna.humidityPct}% RH`,
           sauna.cooldown,
           sauna.heatTrainingLoad != null ? `HTL ${sauna.heatTrainingLoad}` : null,
           a.avgHr != null ? `hr ${a.avgHr}` : null,

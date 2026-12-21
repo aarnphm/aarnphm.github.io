@@ -429,6 +429,18 @@ export function matchGarminActivity(
     if (!Number.isFinite(garminStart)) continue
     const startDiff = Math.abs(garminStart - stravaStart)
     if (startDiff > START_TOLERANCE_MS) continue
+    // Stationary recordings have no distance signal. Require one matching clock and duration.
+    if (sport === 'sauna') {
+      const duration = positive(activity.elapsedTimeS) ?? positive(activity.movingTimeS)
+      if (
+        startDiff > 60_000 ||
+        !duration ||
+        Math.abs(duration - strava.elapsedTime) > 60 ||
+        (activity.distanceM ?? 0) > 100
+      )
+        continue
+      if (best) return null
+    }
 
     const dScore = distanceScore(strava.distance, activity.distanceM)
     if (dScore == null) continue
@@ -475,7 +487,7 @@ export function matchGarminTrainingEffectActivity(
   primary: GarminActivityMatch | null,
 ): GarminActivityMatch | null {
   if (!cache) return null
-  if (primary && hasTrainingEffect(primary.activity.metrics)) return primary
+  if (sport === 'sauna' || (primary && hasTrainingEffect(primary.activity.metrics))) return primary
   const stravaStart = Date.parse(strava.startDate)
   if (!Number.isFinite(stravaStart)) return null
 

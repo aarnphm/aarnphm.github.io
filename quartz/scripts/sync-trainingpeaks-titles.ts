@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { visit } from 'unist-util-visit'
-import { parseTrackingBlock, type ManualSaunaEntry } from '../plugins/stores/tracking'
+import { parseTrackingBlock, type SaunaTrackingEntry } from '../plugins/stores/tracking'
 import { readStravaCacheFile } from '../util/strava-cache-file'
 import { requireStravaId } from '../util/strava-id'
 import { TrainingPeaksApi } from '../util/trainingpeaks-api'
@@ -74,8 +74,8 @@ export function parseTrainingPeaksTitleArgs(argv: readonly string[]): Args {
   return args
 }
 
-export function trainingPeaksSaunaTracking(markdown: string): ManualSaunaEntry[] {
-  const entries: ManualSaunaEntry[] = []
+export function trainingPeaksSaunaTracking(markdown: string): SaunaTrackingEntry[] {
+  const entries: SaunaTrackingEntry[] = []
   visit(fromMarkdown(markdown), 'code', node => {
     if (node.lang !== 'tracking') return
     const sauna = parseTrackingBlock(node.meta, node.value)?.sauna

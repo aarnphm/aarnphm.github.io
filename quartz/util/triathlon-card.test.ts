@@ -3300,7 +3300,7 @@ test('renders parsed sauna location maps in compact, expanded, and embedded card
         `location: ${name}`,
       ].join('\n'),
     )
-    assert.ok(parsed?.sauna?.location)
+    assert.ok(parsed?.sauna?.location && 'time' in parsed.sauna)
     const location = parsed.sauna.location
     const sauna = detail({
       sport: 'sauna',
@@ -8349,7 +8349,7 @@ test('renders authored sauna phases on chronological laps in cards and timelines
       'lap-phases: hot sauna | cold plunge | hot sauna | break',
     ].join('\n'),
   )
-  assert.ok(parsed?.sauna)
+  assert.ok(parsed?.sauna && 'time' in parsed.sauna)
   const durations = [2_482, 356, 1_634, 265]
   const lap = analysisRanges().find(range => range.kind === 'lap')
   assert.ok(lap)

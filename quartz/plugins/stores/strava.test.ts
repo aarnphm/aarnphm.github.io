@@ -5097,3 +5097,73 @@ test('builds cycling averages from original Strava device power and preserves mi
     assert.equal(unsupported.cyclingPowerTrace ?? null, null)
   }
 })
+
+test('infers sauna cycles from watch laps, including a skipped break and a final cooldown', () => {
+  const durations = [900, 120, 120, 180, 900, 120, 180, 720, 600]
+  const boundaries = [0]
+  for (const duration of durations) boundaries.push(boundaries.at(-1)! + duration)
+  const elapsedTime = boundaries.at(-1)!
+  const cache: StravaRawCache = {
+    athleteId: '1',
+    auth: { refreshToken: '', obtainedAt: 0 },
+    lastSync: Date.parse('2026-06-08T00:00:00Z'),
+    lastActivityStart: 0,
+    activities: {
+      101: ride({
+        name: 'Lively Free Flow',
+        sportType: 'Workout',
+        distance: 0,
+        movingTime: elapsedTime,
+        elapsedTime,
+      }),
+    },
+    activityDetails: {
+      101: {
+        calories: null,
+        segmentEfforts: [],
+        splitsMetric: [],
+        splitsStandard: [],
+        laps: durations.map((duration, index) =>
+          analysisRange(String(index), 'Lap ' + index, {
+            elapsedTime: duration,
+            movingTime: duration,
+            distance: 0,
+            startIndex: index,
+            endIndex: index + 1,
+          }),
+        ),
+      },
+    },
+    streams: {
+      101: {
+        time: boundaries,
+        heartrate: [80, 110, 133, 70, 98, 128, 74, 90, 114, 85],
+        distance: [],
+        latlng: [],
+        altitude: [],
+      },
+    },
+  }
+  const payload = buildPayload(cache, null, null, '2026-06-01')
+  const sauna = payload.details['101'].sauna
+  assert.equal(sauna?.lapPhaseSource, 'inferred')
+  assert.deepEqual(sauna?.lapPhases, [
+    'hot sauna',
+    'break',
+    'cold plunge',
+    'break',
+    'hot sauna',
+    'cold plunge',
+    'break',
+    'hot sauna',
+    'break',
+  ])
+  const entry = parseTrackingBlock(
+    null,
+    'activity: sauna\ndate: 2026-06-07\ntime: 07:30\nduration: 60 mins\ntemperature: 90C\nhumidity: 10%\ncooldown: cold plunge\nstrava: 101\nhtl: 7',
+  )
+  assert.ok(entry?.sauna)
+  applyManualSauna(payload, [entry.sauna], [])
+  assert.deepEqual(payload.details['101'].sauna?.lapPhases, sauna?.lapPhases)
+  assert.equal(payload.details['101'].sauna?.heatTrainingLoad, 7)
+})

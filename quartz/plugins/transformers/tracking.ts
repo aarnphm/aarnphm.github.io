@@ -6,7 +6,7 @@ import {
   ActivityTrackingEntry,
   ManualFuelingEntry,
   ManualMovesEntry,
-  ManualSaunaEntry,
+  SaunaTrackingEntry,
   ManualStrengthEntry,
   parseTrackingBlock,
   RaceEvent,
@@ -25,7 +25,7 @@ export const Tracking: QuartzTransformerPlugin = () => ({
         const fueling: ManualFuelingEntry[] = []
         const strength: ManualStrengthEntry[] = []
         const moves: ManualMovesEntry[] = []
-        const sauna: ManualSaunaEntry[] = []
+        const sauna: SaunaTrackingEntry[] = []
         const trainingExclusions: TrainingExclusion[] = []
         visit(tree, 'code', (node: Code) => {
           if (node.lang !== 'tracking') return
@@ -39,7 +39,7 @@ export const Tracking: QuartzTransformerPlugin = () => ({
           if (entry.sauna) sauna.push(entry.sauna)
           if (entry.trainingExclusion) trainingExclusions.push(entry.trainingExclusion)
         })
-        if (days.length === 0 && activities.length === 0) return
+        if (days.length === 0 && activities.length === 0 && sauna.length === 0) return
         days.sort((a, b) => a.date.localeCompare(b.date))
         const races: RaceEvent[] = days
           .filter(d => d.race || d.event != null)

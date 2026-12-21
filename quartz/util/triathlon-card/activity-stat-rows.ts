@@ -144,14 +144,16 @@ export const activityStatRows = (
     const rows: [string, string][] = [
       ['time', d.sauna.time],
       ['duration', dur(d.movingTimeS)],
-      ['temperature', formatTemperature(presentation, d.sauna.temperatureC)],
-      [
+    ]
+    if (d.sauna.temperatureC != null)
+      rows.push(['temperature', formatTemperature(presentation, d.sauna.temperatureC)])
+    if (d.sauna.humidityPct != null)
+      rows.push([
         'humidity',
         `${d.sauna.humidityPct.toLocaleString(presentation.locale === 'fr' ? 'fr-CA' : 'en-US', {
           maximumFractionDigits: 1,
         })}%`,
-      ],
-    ]
+      ])
     if (d.avgHr)
       rows.push(['avg hr', `${d.avgHr} bpm${d.sauna.heartRateSource === 'oura' ? ' · Oura' : ''}`])
     if (d.sauna.heatTrainingLoad != null)
@@ -162,7 +164,7 @@ export const activityStatRows = (
         }),
       ])
     rows.push(...activityTrainingRows(presentation, d))
-    rows.push(['cooldown', d.sauna.cooldown])
+    if (d.sauna.cooldown) rows.push(['cooldown', d.sauna.cooldown])
     if (includeAnalyses) rows.push(...activityAnalysisStatRows(presentation, d))
     return rows
   }

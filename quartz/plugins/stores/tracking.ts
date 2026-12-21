@@ -1,3 +1,14 @@
+import { parseSauna, type SaunaTrackingEntry } from './sauna-tracking'
+export {
+  manualSaunaActivityId,
+  parseSaunaTemperatureC,
+  SAUNA_LOCATIONS,
+  type SaunaLocation,
+  type SaunaPhase,
+  type SaunaCooldown,
+  type SaunaTrackingEntry,
+  type ManualSaunaEntry,
+} from './sauna-tracking'
 import { stravaId } from '../../util/strava-id'
 export interface TrackEntry {
   date: string
@@ -76,36 +87,6 @@ export interface ActivityTrackingEntry {
   virtual: boolean
 }
 
-export type SaunaCooldown = 'natural' | 'cold plunge'
-export type SaunaPhase = 'hot sauna' | 'cold plunge' | 'break'
-
-import { SAUNA_LOCATIONS, type SaunaLocation } from '../../util/sauna-locations'
-
-export { SAUNA_LOCATIONS, type SaunaLocation }
-
-const parseSaunaLocation = (value: string | undefined): SaunaLocation | null => {
-  const name = value?.trim().replace(/\s+/g, ' ')
-  if (!name) return null
-  const known = SAUNA_LOCATIONS.find(location => location.name.toLowerCase() === name.toLowerCase())
-  return known ? { ...known } : { name, latitude: null, longitude: null }
-}
-
-export interface ManualSaunaEntry {
-  id: string
-  stravaActivityId: string | null
-  garminActivityId: number | null
-  title: string | null
-  location?: SaunaLocation | null
-  date: string
-  time: string
-  durationS: number
-  temperatureC: number
-  humidityPct: number
-  cooldown: SaunaCooldown
-  lapPhases?: SaunaPhase[]
-  heatTrainingLoad: number | null
-}
-
 export interface TrackingData {
   activities: ActivityTrackingEntry[]
   days: TrackEntry[]
@@ -113,7 +94,7 @@ export interface TrackingData {
   fueling: ManualFuelingEntry[]
   strength: ManualStrengthEntry[]
   moves: ManualMovesEntry[]
-  sauna: ManualSaunaEntry[]
+  sauna: SaunaTrackingEntry[]
   trainingExclusions: TrainingExclusion[]
 }
 
@@ -123,12 +104,11 @@ export interface ParsedTrackingBlock {
   fueling: ManualFuelingEntry | null
   strength: ManualStrengthEntry | null
   moves: ManualMovesEntry | null
-  sauna: ManualSaunaEntry | null
+  sauna: SaunaTrackingEntry | null
   trainingExclusion: TrainingExclusion | null
 }
 
 const LB_TO_KG = 0.45359237
-const MANUAL_ACTIVITY_ID_OFFSET = 8_000_000_000_000
 
 const massKg = (value: number, unit: string): number =>
   Math.round(value * (unit.toLowerCase().startsWith('lb') ? LB_TO_KG : 1) * 1_000) / 1_000
@@ -199,25 +179,6 @@ const parseActivityMove = (value: string): ActivityMove | null => {
   return sets.length === rawSets.length ? { name: rawName, sets } : null
 }
 
-const parseSaunaDuration = (value: string): number | null => {
-  const match = /^(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes)$/i.exec(value.trim())
-  if (!match) return null
-  const seconds = Number(match[1]) * 60
-  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null
-}
-
-const parseSaunaTemperatureC = (value: string): number | null => {
-  const match = /^(-?\d+(?:\.\d+)?)\s*°?\s*([fc])$/i.exec(value.trim())
-  if (!match) return null
-  const temperature = Number(match[1])
-  if (!Number.isFinite(temperature)) return null
-  const celsius = match[2].toLowerCase() === 'f' ? ((temperature - 32) * 5) / 9 : temperature
-  return Math.round(celsius * 1_000) / 1_000
-}
-
-export const manualSaunaActivityId = (date: string, time: string): string =>
-  String(MANUAL_ACTIVITY_ID_OFFSET + Number(`${date.replaceAll('-', '')}${time.replace(':', '')}`))
-
 const parseOptionalActivityId = (value: string | undefined): number | null | undefined => {
   if (value == null || value === '') return null
   if (!/^\d+$/.test(value)) return undefined
@@ -227,58 +188,6 @@ const parseOptionalActivityId = (value: string | undefined): number | null | und
 
 const parseOptionalStravaId = (value: string | undefined): string | null | undefined =>
   value == null || value === '' ? null : (stravaId(value) ?? undefined)
-
-const parseManualSauna = (body: Readonly<Record<string, string>>): ManualSaunaEntry | null => {
-  if (body.activity?.toLowerCase() !== 'sauna') return null
-  const stravaActivityId = parseOptionalStravaId(body.strava)
-  const garminActivityId = parseOptionalActivityId(body.garmin)
-  const title = body.title?.trim() || null
-  const date = body.date?.slice(0, 10)
-  const time = body.time
-  const durationS = parseSaunaDuration(body.duration ?? '')
-  const temperatureC = parseSaunaTemperatureC(body.temperature ?? '')
-  const humidity = /^(\d+(?:\.\d+)?)\s*%$/.exec(body.humidity ?? '')
-  const humidityPct = humidity ? Number(humidity[1]) : NaN
-  const cooldown = body.cooldown?.toLowerCase()
-  const lapPhases: SaunaPhase[] = []
-  for (const value of body['lap-phases']?.split('|') ?? []) {
-    const phase = value.trim().toLowerCase()
-    if (phase !== 'hot sauna' && phase !== 'cold plunge' && phase !== 'break') return null
-    lapPhases.push(phase)
-  }
-  const heatTrainingLoad = body.htl == null || body.htl === '' ? null : Number(body.htl)
-  if (
-    !date ||
-    !/^\d{2}:\d{2}$/.test(time ?? '') ||
-    Number(time.slice(0, 2)) > 23 ||
-    Number(time.slice(3, 5)) > 59 ||
-    durationS == null ||
-    temperatureC == null ||
-    !Number.isFinite(humidityPct) ||
-    humidityPct < 0 ||
-    humidityPct > 100 ||
-    (cooldown !== 'natural' && cooldown !== 'cold plunge') ||
-    (heatTrainingLoad != null && (!Number.isFinite(heatTrainingLoad) || heatTrainingLoad < 0)) ||
-    stravaActivityId === undefined ||
-    garminActivityId === undefined
-  )
-    return null
-  return {
-    id: manualSaunaActivityId(date, time),
-    stravaActivityId,
-    garminActivityId,
-    title,
-    location: parseSaunaLocation(body.location),
-    date,
-    time,
-    durationS,
-    temperatureC,
-    humidityPct,
-    cooldown,
-    ...(lapPhases.length > 0 ? { lapPhases } : {}),
-    heatTrainingLoad,
-  }
-}
 
 export function parseTrackingMeta(meta: string | null | undefined): {
   race: boolean
@@ -348,16 +257,18 @@ export function parseTrackingBlock(
           virtual: virtual === 'true',
         }
       : null
+  const sauna = parseSauna(body, parseOptionalStravaId(body.sauna ?? body.strava), garminActivityId)
+  if (body.sauna != null && !sauna) return null
   const date = body.date
   if (!date)
-    return activity
+    return activity || sauna
       ? {
           day: null,
           activity,
           fueling: null,
           strength: null,
           moves: null,
-          sauna: null,
+          sauna,
           trainingExclusion: null,
         }
       : null
@@ -381,7 +292,6 @@ export function parseTrackingBlock(
     activityId !== null && Number.isFinite(caloriesConsumed) && caloriesConsumed >= 0
       ? { date: day.date, activityId, caloriesConsumed }
       : null
-  const sauna = parseManualSauna(body)
   const strengthActivityId = sauna?.stravaActivityId ?? sauna?.id ?? activityId
   const strengthVolume = /^(\d+(?:\.\d+)?)\s*(kg|lbs?)$/i.exec(body.strengthvolume ?? '')
   const totalSets = Number(body.strengthsets)

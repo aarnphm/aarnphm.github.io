@@ -59,6 +59,8 @@ import {
   type StravaRawCache,
   type StravaStreams,
 } from './raw-and-kinds'
+import { stravaSauna } from './sauna'
+import { inferSaunaPhases } from './sauna-phases'
 import { deriveHrBounds, derivePowerBounds, inferRouteHome, round } from './stream-primitives'
 import {
   applyActivityTracking,
@@ -100,14 +102,15 @@ export function buildPayload(
   const generatedAt = latestProviderSync(inputGeneratedAt, cache, oura, garmin, weather, wahoo)
 
   const sinceDay = since && /^\d{4}-\d{2}-\d{2}$/.test(since) ? since : null
-  const allActivities = Object.values(cache.activities)
-    .map(a => ({
-      a,
-      sport: isTreatment(a.sportType, a.name)
-        ? ('treatment' as ActivityKind)
-        : normalizeKind(a.sportType),
-    }))
-    .filter((x): x is { a: RawStravaActivity; sport: ActivityKind } => x.sport !== null)
+  const allActivities = Object.values(cache.activities).flatMap(a => {
+    const sauna = stravaSauna(a, originalCache.activityDetails?.[a.id]?.description ?? '')
+    const sport: ActivityKind | null = sauna
+      ? 'sauna'
+      : isTreatment(a.sportType, a.name)
+        ? 'treatment'
+        : normalizeKind(a.sportType)
+    return sport ? [{ a, sport, sauna }] : []
+  })
   const activities = allActivities
     .filter(x => !sinceDay || x.a.startDateLocal.slice(0, 10) >= sinceDay)
     .sort((p, q) => p.a.startDateLocal.localeCompare(q.a.startDateLocal))
@@ -188,7 +191,7 @@ export function buildPayload(
       id: a.id,
       sport,
       ...(a.sportType === 'EBikeRide' && { electric: true }),
-      distanceKm: round(a.distance / 1000, 1),
+      distanceKm: sport === 'sauna' ? 0 : round(a.distance / 1000, 1),
       durationS: a.movingTime,
     })
     byDate.set(date, items)
@@ -407,8 +410,17 @@ export function buildPayload(
     torqueHistory,
   }
   const details: Record<string, StravaActivityDetail> = {}
-  for (const { a, sport } of projectedActivities)
-    details[String(a.id)] = projectActivityDetail(scope, a, sport)
+  for (const { a, sport, sauna } of projectedActivities) {
+    const detail = projectActivityDetail(scope, a, sport)
+    if (sauna) {
+      detail.sauna = sauna
+      inferSaunaPhases(detail, garmin)
+      detail.distanceKm = 0
+      detail.computer = null
+      detail.device = null
+    }
+    details[String(a.id)] = detail
+  }
 
   const health: Record<string, ActivityHealth> = {}
   if (oura) for (const [date, o] of Object.entries(oura.days)) health[date] = toHealth(o)

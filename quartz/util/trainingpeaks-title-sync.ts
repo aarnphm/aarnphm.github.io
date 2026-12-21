@@ -1,5 +1,6 @@
 import type { StravaRawCache } from '../plugins/stores/strava'
-import type { ManualSaunaEntry } from '../plugins/stores/tracking'
+import type { SaunaTrackingEntry } from '../plugins/stores/tracking'
+import { stravaSauna } from '../plugins/stores/strava/sauna'
 import {
   TRAININGPEAKS_PLANNED_FIELDS,
   type TrainingPeaksStrengthWorkout,
@@ -85,7 +86,7 @@ export function trainingPeaksStrengthTitleProtection(
 
 export function selectTrainingPeaksTitleSources(
   cache: StravaRawCache,
-  sauna: readonly ManualSaunaEntry[],
+  sauna: readonly SaunaTrackingEntry[],
 ): TrainingPeaksTitleSource[] {
   const linked = new Map(sauna.map(entry => [entry.stravaActivityId, entry]))
   return Object.values(cache.activities)
@@ -93,15 +94,10 @@ export function selectTrainingPeaksTitleSources(
       const entry = linked.get(activity.id)
       const description =
         cache.activityDetails?.[activity.id]?.description?.replace(/\r\n?/g, '\n').trim() ?? ''
-      const text = `${activity.name}\n${description}`
-      const stationary = ['Workout', 'PhysicalTherapy', 'Yoga'].includes(activity.sportType)
-      const explicitSauna = /\bsauna\b|\bpassive heat\b/i.test(text)
-      const othershipHeat = /\bothership\b/i.test(text) && /\bHTL\s+\d/i.test(text)
-      const isSauna =
-        entry || (stationary && activity.distance <= 100 && (explicitSauna || othershipHeat))
+      const isSauna = entry || stravaSauna(activity, description)
       const start = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/.exec(activity.startDateLocal)
       if (!start || !Number.isFinite(activity.elapsedTime) || activity.elapsedTime <= 0) return []
-      const details = description || (entry ? saunaDescription(entry) : '')
+      const details = description || (entry ? saunaDescription(entry, activity.elapsedTime) : '')
       if (!activity.name.trim()) return []
       return [
         {
@@ -130,13 +126,13 @@ export function selectTrainingPeaksTitleSources(
     .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
 }
 
-function saunaDescription(entry: ManualSaunaEntry): string {
+function saunaDescription(entry: SaunaTrackingEntry, elapsedTime: number): string {
   return [
     entry.location?.name,
-    `Sauna temperature: ${entry.temperatureC} °C`,
-    `Relative humidity: ${entry.humidityPct}%`,
-    `Session duration: ${entry.durationS / 60} min`,
-    `Cool-down: ${entry.cooldown}`,
+    entry.temperatureC == null ? null : `Sauna temperature: ${entry.temperatureC} °C`,
+    entry.humidityPct == null ? null : `Relative humidity: ${entry.humidityPct}%`,
+    `Session duration: ${('durationS' in entry ? entry.durationS : elapsedTime) / 60} min`,
+    entry.cooldown == null ? null : `Cool-down: ${entry.cooldown}`,
     entry.heatTrainingLoad == null ? null : `HTL: ${entry.heatTrainingLoad}`,
   ]
     .filter(Boolean)

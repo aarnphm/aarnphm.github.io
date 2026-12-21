@@ -3,6 +3,7 @@ import type {
   ManualFuelingEntry,
   ManualMovesEntry,
   ManualSaunaEntry,
+  SaunaTrackingEntry,
   ManualStrengthEntry,
 } from '../tracking'
 import type { WeatherCache } from '../weather'
@@ -16,6 +17,7 @@ import {
   type StravaPayload,
 } from './activity-types'
 import { nearestSameDayWeatherAt, type GarminVerification } from './provider-metadata'
+import { inferSaunaPhases } from './sauna-phases'
 import { delta, deltaFloat, round } from './stream-primitives'
 
 export function applyManualFueling(
@@ -133,7 +135,7 @@ const applySaunaWeather = (
 }
 
 const manualSaunaGarminActivity = (
-  entry: ManualSaunaEntry,
+  entry: Pick<ManualSaunaEntry, 'date' | 'garminActivityId'>,
   garmin: GarminCache | null | undefined,
 ): GarminActivity | null => {
   if (entry.garminActivityId == null || !garmin) return null
@@ -195,13 +197,67 @@ const manualSaunaGarminVerification = (
 
 export function applyManualSauna(
   payload: StravaPayload,
-  entries: readonly ManualSaunaEntry[],
+  entries: readonly SaunaTrackingEntry[],
   heartRateSamples: readonly OuraHeartRateSample[],
   timeZone?: string,
   weather?: WeatherCache | null,
   garmin?: GarminCache | null,
 ): void {
-  for (const entry of entries) {
+  if (!entries.length) return
+  const pinned = new Set(entries.map(entry => entry.stravaActivityId))
+  const recordings = Object.values(payload.details).filter(
+    detail => detail.sauna?.source === 'strava' && !pinned.has(detail.id),
+  )
+  for (const manual of entries) {
+    if (!('date' in manual)) {
+      const detail = payload.details[manual.stravaActivityId]
+      if (!detail?.sauna) continue
+      const { id: _id, stravaActivityId: _stravaId, garminActivityId, title, ...fields } = manual
+      if (title) detail.name = title
+      const pinnedGarmin = manualSaunaGarminActivity(
+        { date: detail.date, garminActivityId },
+        garmin,
+      )
+      if (pinnedGarmin) {
+        detail.garmin = manualSaunaGarminVerification(detail, pinnedGarmin)
+        detail.calculatedTrainingEffect = null
+      }
+      Object.assign(detail.sauna, fields)
+      detail.sauna.overriddenFields = Object.keys(fields)
+      if (title) detail.sauna.overriddenFields.push('title')
+      if (fields.heatTrainingLoad != null) detail.sauna.source = 'manual'
+      if (fields.lapPhases) delete detail.sauna.lapPhaseSource
+      else if (fields.cooldown || pinnedGarmin) {
+        delete detail.sauna.lapPhases
+        delete detail.sauna.lapPhaseSource
+        inferSaunaPhases(detail, garmin ?? null)
+      }
+      continue
+    }
+    // A watch can stop early. Use the local start rather than requiring equal durations.
+    const candidates = manual.stravaActivityId
+      ? []
+      : recordings.filter(
+          detail =>
+            detail.date === manual.date &&
+            detail.sauna?.source === 'strava' &&
+            Math.abs(
+              localDateTimeUtcMs(detail.date, detail.sauna.time, timeZone) -
+                localDateTimeUtcMs(manual.date, manual.time, timeZone),
+            ) <=
+              30 * 60_000,
+        )
+    const idToLink = manual.stravaActivityId ?? (candidates.length === 1 ? candidates[0].id : null)
+    const recorded = idToLink ? payload.details[idToLink] : null
+    const entry =
+      recorded?.sauna?.source === 'strava'
+        ? {
+            ...manual,
+            stravaActivityId: recorded.id,
+            date: recorded.date,
+            location: manual.location ?? recorded.sauna.location,
+          }
+        : manual
     const heartRate = saunaHeartRate(entry, heartRateSamples, timeZone)
     const sauna: ActivitySauna = {
       time: entry.time,
@@ -258,6 +314,7 @@ export function applyManualSauna(
       }
       detail.strength = null
       detail.sauna = hasActivityHeartRate ? { ...sauna, heartRateSource: null } : sauna
+      inferSaunaPhases(detail, garmin ?? null)
       applySaunaWeather(detail, entry, weather)
       item.sport = 'sauna'
       item.distanceKm = 0

@@ -7,7 +7,7 @@ import type {
   ActivityTrackingEntry,
   ManualFuelingEntry,
   ManualMovesEntry,
-  ManualSaunaEntry,
+  SaunaTrackingEntry,
   ManualStrengthEntry,
 } from '../plugins/stores/tracking'
 import {
@@ -128,7 +128,7 @@ interface ManualActivityTracking {
   readonly fueling: readonly ManualFuelingEntry[]
   readonly strength: readonly ManualStrengthEntry[]
   readonly moves?: readonly ManualMovesEntry[]
-  readonly sauna: readonly ManualSaunaEntry[]
+  readonly sauna: readonly SaunaTrackingEntry[]
 }
 
 export function applyManualActivityTracking(

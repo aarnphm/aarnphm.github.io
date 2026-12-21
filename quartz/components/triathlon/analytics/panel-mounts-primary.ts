@@ -221,7 +221,7 @@ export const mountPrimaryPanel = (
                 ? context.formatter.text('manual sauna')
                 : 'Strava'
         const exposure = activity.sauna
-          ? `${context.formatter.text('room temperature')} ${temperature} · ${activity.sauna.humidityPct}% ${context.formatter.text('humidity')} · ${activity.sauna.durationMinutes.toFixed(0)} ${context.formatter.text('sauna min')} · HTL ${activity.sauna.heatTrainingLoad?.toFixed(1) ?? '—'} · ${context.formatter.text('cooldown')}: ${context.formatter.text(activity.sauna.cooldown)}`
+          ? `${context.formatter.text('room temperature')} ${temperature} · ${activity.sauna.humidityPct == null ? '–' : activity.sauna.humidityPct + '%'} ${context.formatter.text('humidity')} · ${activity.sauna.durationMinutes.toFixed(0)} ${context.formatter.text('sauna min')} · HTL ${activity.sauna.heatTrainingLoad?.toFixed(1) ?? '—'} · ${context.formatter.text('cooldown')}: ${activity.sauna.cooldown ? context.formatter.text(activity.sauna.cooldown) : '–'}`
           : `${temperature}${heatStrain} · ${activity.hotMinutes} ${context.formatter.text('hot min')}`
         const cx = (nearest.fraction * ANA_W).toFixed(2)
         heatCursor.setAttribute('x1', cx)

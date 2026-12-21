@@ -21,9 +21,18 @@ const buildSaunaLapAnalysis = <N>(
   if (laps.length < (layout === 'legend' ? 1 : 2)) return null
   const lapPhases = d.sauna?.lapPhases?.length === laps.length ? d.sauna.lapPhases : undefined
   const text = (value: string): string => triText(f.presentation.locale, value)
+  const inferred = lapPhases && d.sauna?.lapPhaseSource === 'inferred'
   const wrap = f.el('div', `tri-sauna-laps tri-sauna-laps--${layout}`, undefined, {
-    'data-sauna-phase-source': lapPhases ? 'manual' : 'lap-order',
+    'data-sauna-phase-source': lapPhases ? (d.sauna?.lapPhaseSource ?? 'manual') : 'lap-order',
     'aria-label': text('sauna phases'),
+    ...(inferred
+      ? {
+          title:
+            f.presentation.locale === 'fr'
+              ? 'Phases estimées à partir des tours et de la fréquence cardiaque'
+              : 'Phases estimated from lap timing and heart rate',
+        }
+      : {}),
   })
   const head = f.el('div', 'tri-sauna-laps-head')
   const legend = f.el('div', 'tri-sauna-laps-legend')
@@ -56,7 +65,7 @@ const buildSaunaLapAnalysis = <N>(
       lapPhases?.[index] ??
       (index < 2 || index === 3
         ? 'hot sauna'
-        : index === 2 && d.sauna?.cooldown !== 'natural'
+        : index === 2 && (!d.sauna || d.sauna.cooldown === 'cold plunge')
           ? 'cold plunge'
           : 'break')
     const label = `${text('lap')} ${index + 1} · ${text(phase)}`

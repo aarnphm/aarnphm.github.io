@@ -73,7 +73,7 @@ const heatMethod = (): HeatMethod => ({
   coverageDays: HEAT_COVERAGE_DAYS,
   htlPerExposure: HEAT_HTL_PER_EXPOSURE,
   passiveHtlCapPerDay: HEAT_PASSIVE_HTL_CAP,
-  note: 'Runs prefer CORE recorded in Garmin FIT, with CORE app onboard data filling missing thermal metrics. Rides prefer CORE app onboard data, followed by Garmin FIT. WeatherKit ambient temperature fills activities without complete CORE heat data, then Strava device temperature fills remaining gaps. Manual sauna HTL contributes HTL / 10 to the Garden proxy, capped at 8 passive HTL per day and one combined daily exposure. Missing HTL earns no inferred credit. Sauna room conditions remain separate from measured HSI and workout temperature. This proxy is not the CORE Heat Adaptation Score.',
+  note: 'Runs prefer CORE recorded in Garmin FIT, with CORE app onboard data filling missing thermal metrics. Rides prefer CORE app onboard data, followed by Garmin FIT. WeatherKit ambient temperature fills activities without complete CORE heat data, then Strava device temperature fills remaining gaps. Recorded sauna HTL contributes HTL / 10 to the Garden proxy, capped at 8 passive HTL per day and one combined daily exposure. Missing HTL earns no inferred credit. Sauna room conditions remain separate from measured HSI and workout temperature. This proxy is not the CORE Heat Adaptation Score.',
 })
 
 const emptyHeatSourceCounts = (): Record<HeatTemperatureSource, number> => ({
@@ -194,7 +194,8 @@ export function buildHeat(
     const heatTrainingLoad =
       rawHtl != null && Number.isFinite(rawHtl) && rawHtl >= 0 ? rawHtl : null
     eligible.push({ date: detail.date, durationS })
-    sourceCounts['manual-sauna'] += 1
+    const source = detail.sauna.source === 'strava' ? 'strava' : 'manual-sauna'
+    sourceCounts[source] += 1
     observed.push({
       id: detail.id,
       date: detail.date,
@@ -206,7 +207,7 @@ export function buildHeat(
       heatStrainIndex: null,
       sauna: { ...detail.sauna, heatTrainingLoad, durationMinutes: durationS / 60 },
       hotS: 0,
-      source: 'manual-sauna',
+      source,
       coreOrigin: null,
     })
   }

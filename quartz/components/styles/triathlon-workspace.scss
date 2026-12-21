@@ -62,6 +62,14 @@
     --tri-act-control-size: 44px;
   }
 
+  > .tri-sauna-garmin {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tri-act-control-size);
+    font: 12px var(--codeFont);
+    color: var(--darkgray);
+  }
+
   > .tri-activity-analyze,
   > .tri-activity-share {
     display: inline-flex;

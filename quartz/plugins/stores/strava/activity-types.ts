@@ -120,13 +120,15 @@ export interface ActivityMoveList {
 export interface ActivitySauna {
   time: string
   location?: ManualSaunaEntry['location']
-  temperatureC: number
-  humidityPct: number
-  cooldown: ManualSaunaEntry['cooldown']
+  temperatureC: number | null
+  humidityPct: number | null
+  cooldown: ManualSaunaEntry['cooldown'] | null
   lapPhases?: ManualSaunaEntry['lapPhases']
+  lapPhaseSource?: 'inferred'
+  overriddenFields?: string[]
   heatTrainingLoad: number | null
   heartRateSource: 'oura' | null
-  source: 'manual'
+  source: 'manual' | 'strava'
 }
 
 export interface ActivityPowerWithoutZeros {

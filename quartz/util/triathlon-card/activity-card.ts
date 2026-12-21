@@ -103,6 +103,23 @@ export const buildActivity = <N>(
   f.add(head, buildActivityIcon(f, d))
   const headActions = f.el('div', 'tri-act-head-actions')
   const share = buildActivityShareButton(f, d, fillMissingRunPower, ctx)
+  const garminId =
+    d.sport === 'sauna'
+      ? /^(?:connect:)?([1-9]\d*)$/.exec(
+          d.garmin?.trainingEffectActivityId ?? d.garmin?.activityId ?? '',
+        )?.[1]
+      : null
+  if (garminId)
+    f.add(
+      headActions,
+      f.el('a', 'tri-sauna-garmin', 'Garmin', {
+        href: 'https://connect.garmin.com/modern/activity/' + garminId,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        'aria-label': d.name + ' · Garmin Connect',
+        'data-no-popover': 'true',
+      }),
+    )
   if (d.commute === true)
     f.add(
       headActions,
