@@ -7,7 +7,7 @@ flashcards:
   default: true
 id: word
 layout: technical
-modified: 2026-12-07 14:00:50 GMT-05:00
+modified: 2026-12-21 14:47:01 GMT-05:00
 tags:
   - evergreen
 title: lists
@@ -427,3 +427,4 @@ title: lists
 - Draconian
 - Laconic
 - ultracrepidarian
+- venerate
