@@ -36,6 +36,7 @@ import {
 import { parseWahooCache, type WahooCache, type WahooData } from '../plugins/stores/wahoo'
 import { parseWeatherCache, type WeatherCache } from '../plugins/stores/weather'
 import { activityProvenanceStamp, readActivityProvenance } from './activity-provenance'
+import { reconcileGarminMultisport } from './garmin-multisport'
 import { applyHeartRatePhysiology } from './heart-rate-physiology'
 import { joinSegments, QUARTZ } from './path'
 import { latestProviderSync } from './provider-sync'
@@ -290,7 +291,11 @@ export function buildStravaData(
     activityTracking,
     contentDirectory,
   )
-  const strava = withoutPairedWahooDuplicates(sources.strava, pairs, activityTracking, wahoo)
+  const { strava, sessions } = reconcileGarminMultisport(
+    withoutPairedWahooDuplicates(sources.strava, pairs, activityTracking, wahoo),
+    garmin,
+    since,
+  )
   const generatedAt = latestProviderSync(strava, oura, garmin, sources.wahoo, apple, core, weather)
   const labs = parseVo2Lab(analyticsInputs.vo2labs)
   const latestLab = labs.at(-1)
@@ -311,6 +316,12 @@ export function buildStravaData(
   )
   enrichTrainingPeaksStrength(payload, strava, sources.trainingPeaks)
   applyManualActivityTracking(payload, manualTracking, oura, weather, garmin)
+  for (const date of sessions.keys()) {
+    const day = payload.days.find(day => day.date === date)
+    if (day) day.hasMultisport = true
+    else payload.days.push({ date, durationS: 0, items: [], dominant: null, hasMultisport: true })
+  }
+  if (sessions.size) payload.days.sort((a, b) => a.date.localeCompare(b.date))
   for (const day of analyticsInputs.weights ?? []) {
     if (day.windKph != null) {
       const health = payload.health[day.date] ?? emptyHealth()
@@ -391,7 +402,7 @@ export function buildStravaData(
   const ouraDetails = oura?.details ?? {}
   const loaded: LoadedStravaPayload = {
     ...payload,
-    dailyAnalytics: buildTriathlonDailyAnalytics(analytics, ouraDetails, payload.details),
+    dailyAnalytics: buildTriathlonDailyAnalytics(analytics, ouraDetails, payload.details, sessions),
   }
   const compactStrava = strava ? { ...strava, geo: undefined, activityDetails: undefined } : null
   const compactTrackedCache = trackedCache

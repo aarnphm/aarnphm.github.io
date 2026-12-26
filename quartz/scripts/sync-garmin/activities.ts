@@ -5,6 +5,7 @@ import type {
   GarminCyclingDynamics,
   GarminFitTrainingEffect,
   GarminGearShift,
+  GarminMultisportLeg,
   GarminRunWalkData,
   GarminStreams,
   GarminSwimData,
@@ -141,6 +142,60 @@ async function fetchActivityDetail(
   return isRecord(raw) ? raw : null
 }
 
+async function fetchMultisportLegs(
+  session: GarminConnectSession,
+  base: string,
+  parentId: string,
+  metadata: unknown,
+  previous: GarminMultisportLeg[] = [],
+  delayMs: number,
+): Promise<GarminMultisportLeg[]> {
+  if (!isRecord(metadata) || !Array.isArray(metadata.childIds)) return previous
+  const types = Array.isArray(metadata.childActivityTypes) ? metadata.childActivityTypes : []
+  const legs: GarminMultisportLeg[] = []
+  for (const [index, value] of metadata.childIds.entries()) {
+    const childId = String(value)
+    const id = 'connect:' + childId
+    if (!/^[1-9]\d*$/.test(childId) || childId === parentId || legs.some(leg => leg.id === id))
+      continue
+    const listedType = types[index]
+    const typeKey = typeof listedType === 'string' ? listedType : 'other'
+    if (delayMs > 0) await sleep(delayMs)
+    try {
+      const detail = await fetchActivityDetail(session, base, childId)
+      if (
+        !detail ||
+        String(detail.activityId) !== childId ||
+        (detail.parentId != null && String(detail.parentId) !== parentId)
+      )
+        throw new Error('unexpected multisport child')
+      const child = garminConnectActivity(detail, {}, index)
+      if (!child) throw new Error('missing split summary')
+      const type = detail.activityTypeDTO
+      legs.push({
+        id,
+        typeKey: isRecord(type) && typeof type.typeKey === 'string' ? type.typeKey : typeKey,
+        startDate: child.startDate,
+        elapsedTimeS: child.elapsedTimeS,
+        distanceM: child.distanceM,
+      })
+    } catch (err) {
+      console.warn(`[garmin] split ${childId} failed: ${err instanceof Error ? err.message : err}`)
+      // Preserve the position (including T1/T2 numbering) without inventing a split time.
+      legs.push(
+        previous.find(leg => leg.id === id) ?? {
+          id,
+          typeKey,
+          startDate: null,
+          elapsedTimeS: null,
+          distanceM: null,
+        },
+      )
+    }
+  }
+  return legs
+}
+
 async function fetchActivityStreamDetail(
   session: GarminConnectSession,
   base: string,
@@ -242,6 +297,15 @@ export async function syncGarminActivities(
       if (detail) {
         details++
         const activity = garminConnectActivity(detail, item.record, i) ?? listedActivity
+        if (activity?.multisport)
+          activity.multisport = await fetchMultisportLegs(
+            session,
+            base,
+            item.id,
+            detail.metadataDTO,
+            previous?.activities[cacheId]?.multisport,
+            delayMs,
+          )
         activityOutcome = activity ? { ok: true, value: activity } : { ok: true }
       }
     } catch (err) {

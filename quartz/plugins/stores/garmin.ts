@@ -56,10 +56,20 @@ export interface GarminRunningDynamicsSummary {
   impactLoadM: number | null
 }
 
+export interface GarminMultisportLeg {
+  id: string
+  typeKey: string
+  startDate: string | null
+  elapsedTimeS: number | null
+  distanceM: number | null
+}
+
 export interface GarminActivity {
   id: string
   name: string | null
   sport: ActivityKind | null
+  /** Connect reports cumulative load on child summaries. Keep them inside the session. */
+  multisport?: GarminMultisportLeg[]
   startDate: string
   startDateLocal: string
   distanceM: number | null
@@ -399,7 +409,7 @@ export function matchGarminActivity(
   if (activityId != null) {
     const activity =
       cache.activities[`connect:${activityId}`] ?? cache.activities[String(activityId)]
-    if (!activity || !matchesGarminSport(activity.sport, sport)) return null
+    if (!activity || activity.multisport || !matchesGarminSport(activity.sport, sport)) return null
     const garminStart = Date.parse(activity.startDate)
     const startDiffMs = Math.abs(garminStart - stravaStart)
     if (!Number.isFinite(startDiffMs)) return null
@@ -423,7 +433,7 @@ export function matchGarminActivity(
 
   let best: { score: number; activity: GarminActivity } | null = null
   for (const activity of Object.values(cache.activities)) {
-    if (!matchesGarminSport(activity.sport, sport)) continue
+    if (activity.multisport || !matchesGarminSport(activity.sport, sport)) continue
     if (sport === 'strength' && positive(activity.distanceM) != null) continue
     const garminStart = Date.parse(activity.startDate)
     if (!Number.isFinite(garminStart)) continue
@@ -493,7 +503,7 @@ export function matchGarminTrainingEffectActivity(
 
   let best: { score: number; activity: GarminActivity } | null = null
   for (const activity of Object.values(cache.activities)) {
-    if (activity.sport != null && activity.sport !== sport) continue
+    if (activity.multisport || (activity.sport != null && activity.sport !== sport)) continue
     if (!hasTrainingEffect(activity.metrics)) continue
     if (!matchingActivityName(strava.name, activity.name)) continue
     const garminStart = Date.parse(activity.startDate)

@@ -62,6 +62,7 @@ export interface StravaDayItem {
 
 export interface StravaDay {
   date: string
+  hasMultisport?: boolean
   durationS: number
   items: StravaDayItem[]
   dominant: ActivityKind | null

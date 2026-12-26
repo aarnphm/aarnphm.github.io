@@ -11,6 +11,7 @@ import type { GarminHealthDay } from '../plugins/stores/garmin-health'
 import type { OuraDayDetail, OuraHealthDay } from '../plugins/stores/oura'
 import type { StravaActivityDetail } from '../plugins/stores/strava'
 import { isGarminHealthDay } from './garmin-health'
+import { isGarminMultisportSession, type GarminMultisportSession } from './garmin-multisport'
 import {
   isOuraHealthDay,
   ouraRestorationBaseline,
@@ -70,6 +71,7 @@ export interface TriathlonDayTraining {
 
 export interface TriathlonDayAnalytics {
   date: string
+  multisport?: GarminMultisportSession[]
   body: BodyCompositionDay | null
   recovery: TriathlonDayRecovery | null
   sleep: TriathlonDaySleep | null
@@ -185,6 +187,9 @@ export const isTriathlonDailyAnalytics = (value: unknown): value is TriathlonDai
       /^\d{4}-\d{2}-\d{2}$/.test(date) &&
       isRecord(summary) &&
       summary.date === date &&
+      (summary.multisport === undefined ||
+        (Array.isArray(summary.multisport) &&
+          summary.multisport.every(isGarminMultisportSession))) &&
       (summary.garminHealth == null || isGarminHealthDay(summary.garminHealth, date)) &&
       (summary.ouraHealth == null || isOuraHealthDay(summary.ouraHealth, date)) &&
       (summary.restorationBaseline == null ||
@@ -273,6 +278,7 @@ export function buildTriathlonDailyAnalytics(
   analytics: Analytics,
   ouraDetails: Readonly<Record<string, OuraDayDetail>> = {},
   activityDetails: Readonly<Record<string, StravaActivityDetail>> = {},
+  multisport: ReadonlyMap<string, GarminMultisportSession[]> = new Map(),
 ): TriathlonDailyAnalytics {
   const bodyByDate = new Map(analytics.body.composition.map(day => [day.date, day]))
   const weightByDate = new Map<string, number>()
@@ -306,6 +312,7 @@ export function buildTriathlonDailyAnalytics(
     ...heatByDate.keys(),
     ...Object.keys(ouraDetails),
     ...activityDetailsByDate.keys(),
+    ...multisport.keys(),
   ])
   const dailyByDate = new Map(analytics.daily.map(day => [day.date, day]))
   const result: TriathlonDailyAnalytics = {}
@@ -329,6 +336,7 @@ export function buildTriathlonDailyAnalytics(
     )
     result[date] = {
       date,
+      ...(multisport.has(date) && { multisport: multisport.get(date) }),
       body:
         body ??
         (weight != null

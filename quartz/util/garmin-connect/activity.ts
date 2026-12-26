@@ -360,10 +360,14 @@ export function garminConnectActivity(
   )
   fueling.sweatLossMl = ml(records, SWEAT_ML_KEYS, SWEAT_L_KEYS, SWEAT_OZ_KEYS)
 
+  const sport = firstSport(records)
+  const parent =
+    detail?.isMultiSportParent === true || sport === 'multi_sport' || sport === 'multisport'
   const activity: GarminActivity = {
     id: `connect:${firstString(records, ID_KEYS) ?? `${startDate}:${index}`}`,
     name: firstString(records, NAME_KEYS),
-    sport: normalizeGarminSport(firstSport(records)),
+    sport: parent ? null : normalizeGarminSport(sport),
+    ...(parent && { multisport: [] }),
     startDate,
     startDateLocal: normalizeLocalDate(localRaw, startDate),
     distanceM,
