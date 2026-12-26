@@ -31,6 +31,12 @@ transclude:
   title: false
 ---
 
+> The one in love always win.
+> It doesn’t matter if you get your heart broken; you’re living. When you’re feeling, you’re alive.
+> The sun doesn’t care whether the grass appreciates its rays, right? It just keeps on shining. That’s you.
+>
+> Ethan Hawkes
+
 > She was December 31 and I was January 01. I had to take 364 steps to reach her, while she could have reached me in just one.
 > i once loved a flower so much that instead of picking it, i let it be. and since it was never meant to bloom beside me, l chose not to pull it from the ground.
 > Just as the Moon reflects from the Pond, all I can do is touch the water.
