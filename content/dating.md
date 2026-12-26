@@ -9,7 +9,7 @@ description: or i might be that fish in the sea, for you.
 dropcap: goudy
 id: dating
 layout: newspaper
-modified: 2026-12-12 17:51:44 GMT-05:00
+modified: 2026-12-26 18:35:06 GMT-05:00
 readonly: true
 separator: grapevine
 slides: true
@@ -145,11 +145,11 @@ Aristotle, _Nicomachean Ethics, VIII_
 
 ## oh you should also know that...
 
-**I'm agnostic.** I don't hold to any one religion, but I enjoy reading theology as a philosophical exercise: Islamic scriptures, Protestant era, and moral theology (_think Thomas Aquinas, Thomas More_).
+**I'm agnostic.** I don't hold to any one religion, but I enjoy reading theology more as a philosophical exercise: Islamic scriptures, Protestant era, and moral theology (_think Thomas Aquinas, Thomas More_).
 
 **I'm politically moderate.** I've been a socialist liberal since reading J.S. Mill (actually quite a bit alongside with Wittgenstein and Ramsey) during undergrad, which by the standards of modern-day politics makes me pretty moderate. I think more about global welfare than US/Canada lool.
 
-**I'm attracted to many gender representations**. I really want to have a biological child of my own. Beyond that, I'm equally attracted to people who present androgynously and people who exhibit more feminine traits.
+**I'm attracted to heterosexual**. I really want to have a biological child of my own, which limit the choice with orientation of partners I want to be with.
 
 **I'm also flexible with living styles**. Growing up in Vietnam and moving abroad young for school makes you rather adventurous. I'm comfortable living in a big city, a small rural town, or some remote corner of Norway.
 
@@ -169,11 +169,11 @@ Steven Weinberg
 
 **si tu parles français, fantastique, je t'aime.** Je me débrouille en français, mais je continue toujours à apprendre pour m'améliorer. J’apprécie la littérature et les arts français, et j’aspire à lire Sartre en français un jour.
 
-**you are a spontaneous and adventurous soul.** I travel for races and stay to explore, so a start line is often my excuse to see a new place.
+**you are spontaneous and adventurous.** I travel for races and stay to explore, so a start line is often my excuse to see a new place.
 
 ## if this sounds like _you_
 
-Please reach out. Circa [Olah's estimate](https://colah.github.io/personal/micromarriages/), the average American is exposed to around 50,000 micromarriages a year, which is roughly a 5% chance of getting married in any given year. I would still like to raise my number, and I would love to hear from you! If you think we are a fit, or you are just curious to explore, you can either [email me](mailto:contact@aarnphm.xyz) or hop on a call to chat about anything interesting. If you are local to Toronto, then I'd love to:
+Please reach out. I would love to hear from you! If you think we are a fit, or you are just curious to explore, you can either [email me](mailto:contact@aarnphm.xyz) or hop on a call to chat about anything interesting. If you are local to Toronto, then I'd love to:
 
 1. take you on a picnic date where we rent a VHS and eat strawberries, or
 2. check out #places around Toronto, or
@@ -192,28 +192,54 @@ Please reach out. Circa [Olah's estimate](https://colah.github.io/personal/micro
 
 ## core tenet
 
-There are a few priors that I've taken very seriously, which has then become core [[movies/tenet|_tenet_]] of mine. These topics feel close to who I am, which makes me feel present in the world. When I'm surrounded with people who share similar feelings, I tend to open up a lot easier.
+It’s kinda funny that in this doc where I’m writing to my future wife, I’ve already said what country I plan to move to in 5-7 years and still have no idea where you’d want to live. I grew up in Vietnam, but I came to Canada to attend high school and had to start taking care of many aspects of my life early on. I enjoy the independence I gained from it.
 
-**Enjoyment is a multiplier, and excitement is usable signal.** Too many ambitious people run on guilt and backchained instrumental goals until their curiosity goes flat. I buy Neel Nanda's framing here: liking the daily loop of what you work on compounds way harder than forcing yourself down a prestigious track. If a kernel bottleneck, a pasta dough, a long bike block, or a conversation keeps me up past midnight poking at it, I trust that gradient and guard playful thinking right beside serious goals.
+Maybe my only [[movies/tenet|_tenet_]] is that we decide together and one of the options is _actually, I'd quite like to stay_.
 
-**Attention is the primitive, and a model of someone is a promise to update.** [[thoughts/love|Love]] and clear [[thoughts/Epistemology|epistemology]] both decompose into sustained attention that stays answerable to reality. Learning what tires a partner, what makes them laugh, and which silences mean thinking versus withdrawing builds expensive interpretive capital inside a [[thoughts/hermeneutics|hermeneutic circle]], specific to the two of you and impossible to transfer. The common failure mode is treating "I know you" as a finished [[thoughts/Compression|compression]] and defending an old prior against the person standing in front of you. Good relationships run a live Bayesian loop: state what I think I heard, let you correct it, look for the change implied by the correction, and check later whether it helped.
+```quotes
+Perhaps the greatest privilege of loving someone is not the ability to be able to keep them forever but to know a different side of them and meet a different side of them that the world would never meet.
 
-**Belief is a map drawn mostly in water.** Frank Ramsey called belief "a map of neighbouring space by which we steer," and most of that map is ocean. Hold strong views loosely, track incentives before trusting claims, and ask dumb questions in public.
+the internet
+```
 
-**High [[thoughts/Agency|agency]] needs [[thoughts/taste|taste]] sitting next to it.** Seeing extra degrees of freedom and acting on them (cold-emailing people you admire, building weird tools, fixing whatever annoys you) takes you absurdly far. Taste keeps that momentum aimed well: knowing what you find beautiful and why stops you from outsourcing judgment to the local [[thoughts/Overton Window|Overton window]].
+### companionship
 
-**Meliorism over cynicism, and embodied life over disembodied optimization.** Doomerism as a posture bores me, and cosmic spreadsheets that treat present human lives as rounding errors leave me cold. Scaling compute and building [[thoughts/Alignment|aligned]] systems should buy more room for embodied life: cooking for people you love, training your body, reading slowly, showing up when a friend calls. Progress stays contingent on human effort, so building the damn thing is the coherent move.
+In high school, one of my friends T committed suicide. The aftershock lasted a long time for me—I was devastated. I loved him deeply, and the truth is that it’s lonely to care about someone as much as I did T and have no way to ever let anyone know.
 
-**[[thoughts/friendship|Friendship]] is the base layer, and friction is part of the product.** Romantic partnership builds on _philia_, adding higher stakes and shared logistics onto the same circuitry of care. Modern software sands away ordinary interpersonal friction, yet bringing over soup when someone gets sick and repairing after a hard fight are where trust forms.
+Albert Camus opens [[library/The Myth of Sisyphus|_The Myth of Sisyphus_]] by posing the question: is life worth living? For a long time I’ve tried to figure out how to answer this question with _yes_ and avoid what he calls committing [[thoughts/Camus#Analysis|_philosophical suicide_]] by making the jump from our desire for a higher purpose to taking it on faith that there is one. I may never know why we’re here, but we can hopefully agree on some of [[thoughts/ethics#normative ethics|_what we owe one another_]] while we are alive.
+
+One of those things is **companionship**. It has always been very easy for me to offer up that you can call me at 3am. I enjoy being that friend. It makes me feel needed and doesn’t take much effort. The bigger challenge is admitting I too want to make the call at 3am sometimes. This imbalance between always being the one to listen and never the one wanting to be heard lies at the heart of most of my loneliness. I’m just beginning to find the words to describe it. Caring for other people is considered a virtue, but I’ve come to realize it can also be a way to hide from others—a way to practice generosity while avoiding vulnerability.
+
+What I’m hoping for is to be able to talk to you about stories involving T. Often enough and casually enough that maybe someday you will be able to finish a story about T for me. This doesn’t happen because the details of the story are terribly important, but rather because it means my mourning is no longer a personal endeavor. It means my grief is now being shared to some small imperfect extent and carried by someone else. I’ll never be able to answer Camus’s question about whether life is worth living, but I believe having a person who can recite my stories from memory comes pretty close.
+
+### whimsical-maxxing
+
+I’m a professional dedicated to finding ways to speed up computers, and then I put on my carbon-plated running shoes after work to find ways to speed myself up lol. A run I would have celebrated six months ago can easily become an average run in my mind now. I don’t want to live on that hedonic treadmill. Even something like _do something meaningful with your life_ makes for a depressingly bad Sunday afternoon KPI. I want to spend a Sunday afternoon making tortellini with you for our friends.
+
+And for each friend, I want us to typeset a menu with one dish and a poem on the back that is different for each friend.[^breadcrumbs] I want to take inspiration from Henrik Karlsson’s essay [A constellation of lookers](https://www.henrikkarlsson.xyz/p/a-constellation-of-lookers), where a farmhand looked at a field in 1943, and Karlsson’s runs some eighty years later are affected by the new way Karlsson looks at the field because of the painting. I want to go on walks in High Park, each carrying a camera, and swap pictures with you over dinner. I wonder how much of the walk I’ll miss while walking next to you.[^photos]
+
+[^breadcrumbs]: In [Breadcrumbs](https://map.simonsarris.com/p/breadcrumbs), Simon Sarris makes the case that you’ll get more insight about someone through the things they choose to create and share online than by reading their dating doc. In my defense, I have a pasta recipe in the footnotes.
+
+[^photos]: Susan Sontag noted in [[library/On Photography|_On Photography_]] that photography offers workaholics a work-like activity when on vacation. I somehow made our walk into a deliverable 😸. I also like Gilles Deleuze’s note in [_On Painting_](https://deleuze.cla.purdue.edu/wp-content/uploads/2017/11/2a-Painting-07-April-1981-English-Revised-2024-1.pdf#page=20) that the painter is always confronted with a canvas that is already filled with clichés. I can already see the picture I will take of the cherry blossoms.
+
+### building a family together
+
+I adore my nephews, but I do get to give them back to their parents when I get tired. I understand that having kids is a lot. I want to be a dad.[^genes] I want us both to be equally committed to the ridiculous adventure of raising someone to go out into the world and live a life. I’ve experienced moving halfway across the world as a kid. I want to feel what it’s like from my parents’ perspective.
+
+I find it hardest to picture what it would be like to let go of your kid. My mom taught me how to cook. I wonder what we’ll end up cooking often enough that years later one of our kids, halfway around the world, calls us to ask how to cook it.
+
+[^genes]: The other, fairly egotistical reason is that I have a nice set of genes I want to pass down.
 
 ## more about me
 
 ### random facts
 
 - Sometimes I sit under the rain just to feel the warmth of my late grand mama's embrace. I don't know why, but it just reminds me of her.
-- I sold my FX3 two years ago to buy [[uses#cookware|cookware]] because I couldn't let it collecting dust while it can be better used somewhere else (not that I was short of capital or anything)
-- My two favorite colors are beige and rosé, and I judge people based on how they cook their eggs.
-- I don't like to, but have always been showing up to [TheLotRadio](https://www.youtube.com/@TheLotRadio) for his set every December.
+- I sold my FX3 two years ago to buy [[uses#cookware|cookware]] because I couldn't let it collecting dust while it can be better used somewhere else (not that I was short of capital or anything).
+- My two favorite colors are beige and rosé.
+- I judge people based on how they cook their eggs.
+- I don't like to go to festival, but have always been showing up to [TheLotRadio](https://www.youtube.com/@TheLotRadio) for Four Tet's set every December.
+- I like sky-diving, and will need to finish my solo certificate at some point 😺
 
 ### what my friends say about me
 
@@ -276,4 +302,11 @@ There are a few priors that I've taken very seriously, which has then become cor
 
 - **I don't drink**—now with that being said, I'm content with the occasional a glass of wine when going out with friends (not going to be a Debbie Downer). I'm very focused on my training plans, and alcohol induces [slower protein synthesis](https://pmc.ncbi.nlm.nih.gov/articles/PMC3257708/), which affects training performance. I also had extended family members who are alcoholic, which is pretty scary.
 - **I don't do substance/hard drugs, or smoke.** I have an addictive traits, which is the flip side of being obsessive with work. I'm currently on [nicotine gum](https://gwern.net/nicotine) as I found it to be a healthier substitute for smoking.
--
+
+### why past relationship didn't work out
+
+A few factors that I can pin point for why past relationship didn't work out, so that it can help us avoid incompatibilities:
+
+- We were poly, but I have to moved back to Canada, and they didn't want to leave Cali
+- I wanted kids, but she did not think that she can give me that
+- We just weren't compatible in areas that they thought too little of themselves
