@@ -54,12 +54,13 @@ recording start to the cached Strava start before continuing.
 
 ```js
 let cdp = await tab.capabilities.get('cdp')
-let session = await import('file:///Users/aarnphm/workspace/garden/quartz/scripts/mywindsock-browser-session.mjs')
+let session =
+  await import('file:///Users/aarnphm/workspace/garden/quartz/scripts/mywindsock-browser-session.mjs')
 let bundle = await session.startGraphCapture(tab, cdp)
 nodeRepl.write([bundle.stravaId, bundle.rideTimestamp, bundle.menu.length])
 // Repeat bounded batches until all menu keys are accounted for. Inspect failures.
 let results = await session.captureGraphBatch(tab, cdp, bundle, 6)
-nodeRepl.write(results.map(({key, state}) => [key, state]))
+nodeRepl.write(results.map(({ key, state }) => [key, state]))
 await session.captureInlineGraphs(tab, cdp, bundle)
 // Only when the canonical file lacks a runtime capture:
 nodeRepl.write(await session.exportRuntimeCapture(tab, cdp, bundle))
