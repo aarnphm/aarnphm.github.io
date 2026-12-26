@@ -394,6 +394,34 @@
   white-space: nowrap;
 }
 
+.tri-tree-multisport {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9em;
+  color: var(--darkgray);
+  vertical-align: middle;
+
+  .tri-ico path {
+    stroke: currentColor;
+  }
+
+  .tri-tree-day:is(:hover, :focus-visible) & {
+    color: inherit;
+  }
+
+  @media (max-width: 24rem) {
+    gap: 0.2rem;
+
+    .tri-ico {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+  }
+}
+
 .tri-tree-day:hover .tri-tree-day-sports,
 .tri-tree-day:focus-visible .tri-tree-day-sports {
   color: inherit;

@@ -72,9 +72,119 @@
 }
 
 .tri-day-analytics,
+.tri-multisport,
 .tri-day-activities-title {
   grid-column: 1 / -1;
   min-width: 0;
+}
+
+.tri-multisport {
+  flex: 0 0 100%;
+  font-family: var(--codeFont);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--darkgray);
+
+  a {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 24px;
+    color: inherit;
+    background: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--dark);
+        background: var(--control-surface);
+      }
+    }
+  }
+}
+
+.tri-multisport-head,
+.tri-multisport-total {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tri-multisport-head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+
+  .tri-ana-block-title {
+    margin: 0;
+    color: inherit;
+  }
+
+  a {
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+}
+
+.tri-multisport-total .tri-ico {
+  width: 0.95rem;
+  height: 0.95rem;
+
+  path {
+    stroke: currentColor;
+  }
+}
+
+.tri-multisport-legs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(max(44px, 7ch), 100%), 1fr));
+  padding-block: 0.2rem 0.45rem;
+  border-bottom: 1px solid var(--lightgray);
+}
+
+.tri-multisport a.tri-multisport-leg {
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-block: 0.25rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tri-multisport-mark {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 1.2rem;
+  font-size: 0.9em;
+
+  &::before,
+  &::after {
+    content: '';
+    height: 1px;
+    background: var(--lightgray);
+  }
+
+  .tri-multisport-leg:first-child &::before,
+  .tri-multisport-leg:last-child &::after {
+    visibility: hidden;
+  }
+}
+
+.tri-multisport-time {
+  color: var(--dark);
+  white-space: nowrap;
 }
 
 .tri-day-analytics {

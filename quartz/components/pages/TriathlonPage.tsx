@@ -100,6 +100,15 @@ export default (() => {
     })
 
     const dayBars = payload.days.map(d => {
+      if (d.hasMultisport && !d.items.length) {
+        const sessions = fileData.stravaPayload?.dailyAnalytics[d.date]?.multisport ?? []
+        const elapsed = sessions.reduce((sum, session) => sum + (session.elapsedTimeS ?? 0), 0)
+        return {
+          segRaw: [],
+          scalable: Math.max(MIN_SEG, (elapsed / 60) * NORMALIZED_PX_PER_MIN),
+          gaps: 0,
+        }
+      }
       const segRaw = d.items.map(it =>
         isRestKind(it.sport)
           ? REST_SEG
@@ -169,7 +178,7 @@ export default (() => {
                     aria-label={`${payload.totalCount} sessions, bar height by duration with cycling, running, walking, hiking, and sauna on the same scale, long days compressed`}
                   >
                     {payload.days.map((d, dayIndex) => {
-                      const rest = d.items.length === 0
+                      const rest = !d.hasMultisport && d.items.length === 0
                       const track = trackByDate.get(d.date)
                       const daySlug = triathlonDaySlug(d.date)
                       const { segRaw, scalable, gaps } = dayBars[dayIndex]
@@ -178,9 +187,10 @@ export default (() => {
                         <a
                           class={`tri-bar${rest ? '' : ' tri-bar--day'}${raceDates.has(d.date) ? ' tri-bar--race' : ''}`}
                           href={daySlug ? resolveRelative(fileData.slug!, daySlug) : undefined}
-                          aria-label={d.date}
+                          aria-label={d.hasMultisport ? d.date + ' · Garmin multisport' : d.date}
+                          data-multisport={d.hasMultisport}
                           data-no-popover
-                          data-ids={rest ? undefined : d.items.map(i => i.id).join(',')}
+                          data-ids={d.items.length ? d.items.map(i => i.id).join(',') : undefined}
                           data-date-iso={d.date}
                           data-timeline-activities={JSON.stringify(
                             d.items.flatMap(item => {
@@ -198,8 +208,11 @@ export default (() => {
                           )}
                           data-event={track?.event ?? (track?.race ? 'race' : undefined)}
                         >
-                          {rest ? (
-                            <span class="tri-seg" style={`height:${REST_SEG}px`} />
+                          {!d.items.length ? (
+                            <span
+                              class="tri-seg"
+                              style={`height:${rest ? REST_SEG : compress(scalable)}px`}
+                            />
                           ) : (
                             d.items.map((it, i) => (
                               <span

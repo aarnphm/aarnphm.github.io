@@ -98,9 +98,21 @@ export const triathlonEmbedAnchor = (
 
 export const resolveTriathlonEmbedDate = (
   anchor: TriathlonEmbedAnchor,
-  payload: { details: Readonly<Record<string, { date: string }>> },
-): string | null =>
-  'date' in anchor ? anchor.date : (payload.details[anchor.activityId]?.date ?? null)
+  payload: Pick<DayCardPayload, 'dailyAnalytics'> & {
+    details: Readonly<Record<string, { date: string }>>
+  },
+): string | null => {
+  if ('date' in anchor) return anchor.date
+  const date = payload.details[anchor.activityId]?.date
+  if (date) return date
+  // Matched transitions retain their Strava anchors inside the Garmin session.
+  for (const day of Object.values(payload.dailyAnalytics ?? {}))
+    if (
+      day.multisport?.some(session => session.legs.some(leg => leg.stravaId === anchor.activityId))
+    )
+      return day.date
+  return null
+}
 
 export const triathlonEmbedDayHref = (
   root: string,

@@ -1,4 +1,5 @@
 import type { TriathlonTreeYear } from '../../../util/triathlon-date-route'
+import { activityIcon, isActivityKind } from '../../../plugins/stores/strava'
 import { distCombined } from '../../../util/triathlon-card'
 import { DEFAULT_TRIATHLON_PRESENTATION } from '../../../util/triathlon-presentation'
 import { ShortcutHint } from '../../triathlon/shell/ShortcutHint'
@@ -18,6 +19,27 @@ const TreeSum = ({ count, km, timeS }: { count: number; km: number; timeS: numbe
     <span class="tri-tree-c tri-tree-c--t">{treeDur(timeS)}</span>
   </span>
 )
+
+const DaySports = ({ sports }: { sports: string[] }) => {
+  if (sports[0] !== 'multisport') return sports.length ? sports.join(' · ') : 'rest'
+  const label = sports.join(' · ')
+  return (
+    <span class="tri-tree-multisport" role="img" aria-label={label} title={label}>
+      multisport
+      {sports.slice(1).map(sport => {
+        const kind = sport === 'ebike' ? 'bike' : sport
+        if (!isActivityKind(kind)) return sport
+        return (
+          <svg class="tri-ico tri-leg-ico" viewBox="0 0 24 24" aria-hidden="true">
+            {activityIcon(kind, sport === 'ebike').map(d => (
+              <path d={d} />
+            ))}
+          </svg>
+        )
+      })}
+    </span>
+  )
+}
 
 const OnModeSwitch = () => (
   <div class="tri-on-modes" role="group" aria-label="view" data-i18n-aria-label="view">
@@ -82,7 +104,7 @@ export const OnTreePanel = ({ tree, root }: { tree: TriathlonTreeYear[]; root: s
                       class="tri-tree-day-sports"
                       data-i18n={day.sports.length === 0 ? 'rest' : undefined}
                     >
-                      {day.sports.length === 0 ? 'rest' : day.sports.join(' · ')}
+                      <DaySports sports={day.sports} />
                     </span>
                     <TreeSum count={day.count} km={day.km} timeS={day.timeS} />
                   </a>

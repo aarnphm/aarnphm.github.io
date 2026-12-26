@@ -155,7 +155,7 @@ export interface TriathlonTreeYear {
   months: TriathlonTreeMonth[]
 }
 
-const SPORT_ORDER = ['swim', 'bike', 'ebike', 'run', 'walk', 'hike']
+const SPORT_ORDER = ['multisport', 'swim', 'bike', 'ebike', 'run', 'walk', 'hike']
 
 // The log names an e-bike ride apart from a bike ride.
 const treeSport = (row: { sport: string; electric?: boolean }): string =>
@@ -174,7 +174,7 @@ type TriathlonDateTreeDetail = Pick<
   StravaActivityDetail,
   'date' | 'sport' | 'electric' | 'distanceKm' | 'movingTimeS'
 >
-type TriathlonDateTreeDay = Pick<StravaDay, 'date' | 'durationS' | 'items'>
+type TriathlonDateTreeDay = Pick<StravaDay, 'date' | 'durationS' | 'items' | 'hasMultisport'>
 
 type TriathlonDateTreeInput = TriathlonDateTreeDetail | TriathlonDateTreeDay
 
@@ -197,6 +197,7 @@ export const triathlonDateTree = (
     if (!detail.date.startsWith(prefix) || triathlonDaySlug(detail.date) === null) continue
     const entry = byDate.get(detail.date) ?? { count: 0, sports: new Set(), km: 0, timeS: 0 }
     if (isDay(detail)) {
+      if (detail.hasMultisport) entry.sports.add('multisport')
       if (detail.items.length === 0) {
         entry.timeS += detail.durationS
       } else {

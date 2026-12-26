@@ -29,7 +29,7 @@ export default (() => {
       ...(monthSlug ? { dateHref: joinSegments(root, monthSlug) } : {}),
     }
     const detailPath = joinSegments(root, 'static/strava-detail.json')
-    const card = triathlonDayCard(date, payload.totalCount > 0 ? payload : null, extras, {
+    const card = triathlonDayCard(date, payload.days.length ? payload : null, extras, {
       zones: payload.zones,
       curveRef: payload.powerCurveRef,
       curveYearRef: payload.powerCurveYearRef,

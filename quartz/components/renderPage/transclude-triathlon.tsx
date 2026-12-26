@@ -180,7 +180,7 @@ export function transcludeTriathlonCard(
         [
           triathlonDayCard(
             triathlonDate,
-            payload.totalCount > 0 || extras.analytics ? payload : null,
+            payload.days.length || extras.analytics ? payload : null,
             extras,
             {
               zones: payload.zones,

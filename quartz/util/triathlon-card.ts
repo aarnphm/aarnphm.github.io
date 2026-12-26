@@ -14,6 +14,7 @@ import {
 import { buildDayAnalytics, buildDaySleepSection } from './triathlon-card/day-analytics'
 import { buildDayTrackPager } from './triathlon-card/day-track'
 import { prettyDate } from './triathlon-card/metric-text'
+import { buildMultisport } from './triathlon-card/multisport'
 import { triText } from './triathlon-i18n'
 export {
   dayCardActivitiesExpanded,
@@ -335,6 +336,20 @@ export const buildDayCard = <N>(
       (!extras.sport || d.sport === extras.sport) &&
       (!extras.settings?.focused || d.sport === 'bike' || d.sport === 'run' || d.sport === 'swim'),
   )
+  const dailyAnalytics = payload?.dailyAnalytics?.[dateIso]
+  const sessions =
+    extras.sport || excludedActivityIds.size || (extras.activityId && day.length)
+      ? []
+      : (dailyAnalytics?.multisport ?? []).filter(
+          session =>
+            !extras.activityId || session.legs.some(leg => leg.stravaId === extras.activityId),
+        )
+  if (sessions.length) {
+    const order = new Map<string, number>()
+    for (const session of sessions)
+      for (const leg of session.legs) if (leg.stravaId) order.set(leg.stravaId, order.size)
+    day.sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size))
+  }
   const summaryRows =
     extras.embedded === true && day.length > 1
       ? Math.max(
@@ -395,20 +410,18 @@ export const buildDayCard = <N>(
     f.add(head, track)
   }
   f.add(card, head)
-  const dailyAnalytics = payload?.dailyAnalytics?.[dateIso]
-  if (extras.analytics && dailyAnalytics) {
-    f.add(card, buildDayAnalytics(f, dailyAnalytics))
-    if (day.length > 0)
-      f.add(
-        card,
-        f.el(
-          'h2',
-          'tri-ana-block-title tri-day-activities-title',
-          triText(f.presentation.locale, 'activities'),
-          { 'data-i18n': 'activities' },
-        ),
-      )
-  }
+  if (extras.analytics && dailyAnalytics) f.add(card, buildDayAnalytics(f, dailyAnalytics))
+  for (const session of sessions) f.add(card, buildMultisport(f, session, day, extras.activityId))
+  if (extras.analytics && dailyAnalytics && day.length > 0)
+    f.add(
+      card,
+      f.el(
+        'h2',
+        'tri-ana-block-title tri-day-activities-title',
+        triText(f.presentation.locale, 'activities'),
+        { 'data-i18n': 'activities' },
+      ),
+    )
   if (!payload) {
     f.add(card, f.el('div', 'tri-pop-rest', '·'))
   } else if (day.length === 0) {
@@ -416,7 +429,7 @@ export const buildDayCard = <N>(
       const rest = f.el('div', 'tri-pop-rest')
       f.add(rest, f.el('span', 'tri-pop-rest-label', `no ${extras.sport}`))
       f.add(card, rest)
-    } else {
+    } else if (!sessions.length) {
       f.add(card, buildRestStatus(f))
     }
   } else if (extras.embedded === true && day.length > 1) {

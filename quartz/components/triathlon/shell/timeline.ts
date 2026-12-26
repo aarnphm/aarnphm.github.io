@@ -157,6 +157,7 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
   const maxDayActivities = Math.max(1, ...Array.from(activities.values(), list => list.length))
   const cardEl = el('div', 'tri-timeline-card')
   const dateEl = el('span', 'tri-pop-date')
+  const multisportEl = el('span', 'tri-timeline-value', 'Garmin multisport')
   const restEl = el('span', 'tri-timeline-row tri-timeline-rest', undefined, { role: 'group' })
   const restValEl = el('span', 'tri-timeline-value', undefined, { 'data-i18n': 'rest' })
   restEl.append(buildBattery(domF), restValEl)
@@ -181,7 +182,7 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
     listEl.appendChild(item)
     return { item, entry, icon, paths, val }
   })
-  cardEl.append(dateEl, restEl, listEl)
+  cardEl.append(dateEl, multisportEl, restEl, listEl)
   scroller.appendChild(cardEl)
 
   const iconSpecs = new Map<string, { cls: string; paths: string[] }>()
@@ -205,7 +206,9 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
   const replaceCard = (bar: HTMLElement): void => {
     setText(dateEl, prettyDate(bar.dataset.dateIso ?? ''))
     const day = activities.get(bar) ?? []
-    if (day.length === 0) {
+    const multisport = bar.hasAttribute('data-multisport')
+    multisportEl.hidden = !multisport
+    if (day.length === 0 && !multisport) {
       const label = triText(context.presentation.locale, 'rest')
       restEl.setAttribute('aria-label', label)
       setText(restValEl, label)
