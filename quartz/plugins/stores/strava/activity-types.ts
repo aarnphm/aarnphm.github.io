@@ -56,6 +56,7 @@ export interface StravaDayItem {
   id: string
   sport: ActivityKind
   electric?: boolean
+  raceSource?: 'strava' | 'multisport'
   distanceKm: number
   durationS: number
 }
@@ -63,6 +64,7 @@ export interface StravaDayItem {
 export interface StravaDay {
   date: string
   hasMultisport?: boolean
+  hasMultisportRace?: true
   durationS: number
   items: StravaDayItem[]
   dominant: ActivityKind | null
@@ -183,6 +185,7 @@ export interface ActivityAnalyses {
 
 export interface StravaActivityDetail {
   id: string
+  raceSource?: StravaDayItem['raceSource']
   runEnvironment?: 'track' | 'treadmill'
   trackLengthM?: number
   equipment?: ActivityEquipment

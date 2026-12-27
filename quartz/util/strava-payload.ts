@@ -316,12 +316,30 @@ export function buildStravaData(
   )
   enrichTrainingPeaksStrength(payload, strava, sources.trainingPeaks)
   applyManualActivityTracking(payload, manualTracking, oura, weather, garmin)
-  for (const date of sessions.keys()) {
-    const day = payload.days.find(day => day.date === date)
-    if (day) day.hasMultisport = true
-    else payload.days.push({ date, durationS: 0, items: [], dominant: null, hasMultisport: true })
+  for (const [date, groups] of sessions) {
+    let day = payload.days.find(day => day.date === date)
+    if (!day) {
+      day = { date, durationS: 0, items: [], dominant: null }
+      payload.days.push(day)
+    }
+    day.hasMultisport = true
+    for (const session of groups) {
+      if (!session.race) continue
+      day.hasMultisportRace = true
+      for (const { stravaId } of session.legs) {
+        if (!stravaId) continue
+        const detail = payload.details[stravaId]
+        if (detail) detail.raceSource ??= 'multisport'
+      }
+    }
   }
-  if (sessions.size) payload.days.sort((a, b) => a.date.localeCompare(b.date))
+  if (sessions.size) {
+    payload.days.sort((a, b) => a.date.localeCompare(b.date))
+    // A leg can start after midnight. Inherit by recording ID, never by calendar day.
+    for (const day of payload.days)
+      for (const item of day.items)
+        if (payload.details[item.id]?.raceSource === 'multisport') item.raceSource = 'multisport'
+  }
   for (const day of analyticsInputs.weights ?? []) {
     if (day.windKph != null) {
       const health = payload.health[day.date] ?? emptyHealth()

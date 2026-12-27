@@ -136,6 +136,11 @@ export const isActivityDetail = (value: unknown): value is StravaActivityDetail 
     (value.trackLengthM !== undefined &&
       (!finite(value.trackLengthM) || value.trackLengthM <= 0)) ||
     !(value.commute === undefined || typeof value.commute === 'boolean') ||
+    !(
+      value.raceSource === undefined ||
+      value.raceSource === 'strava' ||
+      value.raceSource === 'multisport'
+    ) ||
     (value.sport === 'run' && !isRunBestEfforts(value.bestEfforts)) ||
     !isWahooVerification(value.wahoo) ||
     !isActivitySources(value.sources) ||

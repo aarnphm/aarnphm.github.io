@@ -124,7 +124,13 @@ export const trainingPanelDefinitions: Record<TrainingPanelKey, AnalyticsPanelDe
     key: 'pmc',
     label: 'performance management',
     search: 'pmc training stress score tss fitness fatigue form ctl atl tsb projection',
-    render: buildPmc,
+    render: (data, context) => {
+      // Recorded races mark the load chart without adding events to the race calendar.
+      const markers = data.activities.flatMap(a =>
+        a.raceSource ? [{ date: a.date, event: null }] : [],
+      )
+      return buildPmc({ ...data, events: data.events.concat(markers) }, context)
+    },
     server: data => ({
       title: 'fitness · fatigue · form · TSS',
       values: [

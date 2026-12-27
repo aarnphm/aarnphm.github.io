@@ -4,6 +4,7 @@ import {
   type GarminMultisportLeg,
 } from '../plugins/stores/garmin'
 import {
+  hasStravaRaceTag,
   isTreatment,
   normalizeKind,
   type RawStravaActivity,
@@ -13,6 +14,7 @@ import { isRecord } from './type-guards'
 
 export interface GarminMultisportSession {
   source: 'garmin'
+  race?: true
   id: string
   startDate: string
   elapsedTimeS: number | null
@@ -88,8 +90,13 @@ export function reconcileGarminMultisport(
     for (const session of day)
       for (const leg of session.legs) {
         if (!leg.stravaId) continue
-        if (claims.get(leg.stravaId) !== 1) leg.stravaId = null
-        else if (multisportKind(leg.typeKey) === 'transition') transitions.add(leg.stravaId)
+        if (claims.get(leg.stravaId) !== 1) {
+          leg.stravaId = null
+          continue
+        }
+        const recording = strava?.activities[leg.stravaId]
+        if (recording && hasStravaRaceTag(recording)) session.race = true
+        if (multisportKind(leg.typeKey) === 'transition') transitions.add(leg.stravaId)
       }
   }
   if (!strava || !transitions.size) return { strava, sessions }
@@ -105,6 +112,7 @@ const measurement = (n: unknown) =>
 export const isGarminMultisportSession = (value: unknown): value is GarminMultisportSession =>
   isRecord(value) &&
   value.source === 'garmin' &&
+  (value.race === undefined || value.race === true) &&
   connectId(value.id) &&
   typeof value.startDate === 'string' &&
   measurement(value.elapsedTimeS) &&

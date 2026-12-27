@@ -50,6 +50,7 @@ import {
 import { garminRespirationProjectionModel } from './provider-metadata'
 import {
   DAY_MS,
+  hasStravaRaceTag,
   isTreatment,
   normalizeKind,
   WINDOW_DAYS,
@@ -109,7 +110,7 @@ export function buildPayload(
       : isTreatment(a.sportType, a.name)
         ? 'treatment'
         : normalizeKind(a.sportType)
-    return sport ? [{ a, sport, sauna }] : []
+    return sport ? [{ a, sport, sauna, race: hasStravaRaceTag(a) }] : []
   })
   const activities = allActivities
     .filter(x => !sinceDay || x.a.startDateLocal.slice(0, 10) >= sinceDay)
@@ -172,7 +173,7 @@ export function buildPayload(
   const totals = emptyTotals()
   const strengthTotal = { count: 0, movingTimeS: 0 }
   const byDate = new Map<string, StravaDayItem[]>()
-  for (const { a, sport } of activities) {
+  for (const { a, sport, race } of activities) {
     const t = totals.find(x => x.sport === sport)
     if (t) {
       t.count += 1
@@ -191,6 +192,7 @@ export function buildPayload(
       id: a.id,
       sport,
       ...(a.sportType === 'EBikeRide' && { electric: true }),
+      ...(race && { raceSource: 'strava' }),
       distanceKm: sport === 'sauna' ? 0 : round(a.distance / 1000, 1),
       durationS: a.movingTime,
     })
@@ -410,8 +412,9 @@ export function buildPayload(
     torqueHistory,
   }
   const details: Record<string, StravaActivityDetail> = {}
-  for (const { a, sport, sauna } of projectedActivities) {
+  for (const { a, sport, sauna, race } of projectedActivities) {
     const detail = projectActivityDetail(scope, a, sport)
+    if (race) detail.raceSource = 'strava'
     if (sauna) {
       detail.sauna = sauna
       inferSaunaPhases(detail, garmin)

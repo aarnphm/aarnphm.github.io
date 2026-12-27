@@ -34,6 +34,7 @@ import {
 
 export interface ActivitySummary {
   id: string
+  raceSource?: StravaActivityDetail['raceSource']
   date: string
   sport: ActivityKind
   virtual?: boolean

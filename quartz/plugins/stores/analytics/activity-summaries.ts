@@ -170,5 +170,9 @@ export function buildActivitySummaries(scope: ActivitySummaryScope): ActivitySum
     }))
     .concat(footSummaries, strengthSummaries, treatmentSummaries, yogaSummaries, saunaSummaries)
     .sort((p, q) => q.date.localeCompare(p.date))
+  for (const activity of activities) {
+    const source = inputs.activityDetails?.[activity.id]?.raceSource
+    if (source) activity.raceSource = source
+  }
   return activities
 }
