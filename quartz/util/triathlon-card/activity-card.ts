@@ -98,6 +98,7 @@ export const buildActivity = <N>(
     'data-activity-id': `${d.id}`,
     'data-activity-title': d.name || d.sport,
     'data-sport': d.sport,
+    ...(d.raceSource && { 'data-race-source': d.raceSource }),
   })
   const head = f.el('div', 'tri-act-head')
   f.add(head, buildActivityIcon(f, d))
@@ -109,17 +110,45 @@ export const buildActivity = <N>(
           d.garmin?.trainingEffectActivityId ?? d.garmin?.activityId ?? '',
         )?.[1]
       : null
-  if (garminId)
+  if (garminId) {
+    const link = f.el('a', 'tri-sauna-garmin', undefined, {
+      href: 'https://connect.garmin.com/modern/activity/' + garminId,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      title: 'Garmin Connect',
+      'aria-label': d.name + ' · Garmin Connect',
+      'data-no-popover': 'true',
+      'data-site-cursor-action': '',
+    })
+    const icon = f.svg('svg', {
+      viewBox: '0 0 24 24',
+      fill: 'currentColor',
+      'aria-hidden': 'true',
+      'data-site-cursor-icon': '',
+    })
     f.add(
-      headActions,
-      f.el('a', 'tri-sauna-garmin', 'Garmin', {
-        href: 'https://connect.garmin.com/modern/activity/' + garminId,
-        target: '_blank',
-        rel: 'noopener noreferrer',
-        'aria-label': d.name + ' · Garmin Connect',
-        'data-no-popover': 'true',
+      icon,
+      f.svg('path', {
+        d: 'M2.06 10.9A10 10 0 0 1 21.4 8.6H18.12A7 7 0 0 0 5.09 10.9Z M2.06 13.1A10 10 0 0 0 21.4 15.4H18.12A7 7 0 0 1 5.09 13.1Z',
       }),
     )
+    f.add(link, icon)
+    f.add(headActions, link)
+  }
+  if (d.raceSource) {
+    const label = triText(f.presentation.locale, 'race')
+    const source =
+      d.raceSource === 'strava'
+        ? 'Strava'
+        : 'Garmin ' + triText(f.presentation.locale, 'multisport')
+    f.add(
+      headActions,
+      f.el('span', 'tri-activity-tag', label, {
+        title: label + ' · ' + source,
+        'data-activity-tag': 'race',
+      }),
+    )
+  }
   if (d.commute === true)
     f.add(
       headActions,

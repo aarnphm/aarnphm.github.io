@@ -20,17 +20,40 @@ const TreeSum = ({ count, km, timeS }: { count: number; km: number; timeS: numbe
   </span>
 )
 
-const DaySports = ({ sports }: { sports: string[] }) => {
-  if (sports[0] !== 'multisport') return sports.length ? sports.join(' · ') : 'rest'
-  const label = sports.join(' · ')
+const DaySports = ({ sports, raceSports = [] }: { sports: string[]; raceSports?: string[] }) => {
+  const sportName = (sport: string) =>
+    raceSports.includes(sport) ? (
+      <span class="tri-tree-race" title="race">
+        {sport}
+      </span>
+    ) : (
+      sport
+    )
+  if (sports[0] !== 'multisport')
+    return sports.length
+      ? sports.map((sport, i) => (
+          <>
+            {i > 0 && ' · '}
+            {sportName(sport)}
+          </>
+        ))
+      : 'rest'
+  const label = sports
+    .map(sport => (raceSports.includes(sport) ? sport + ' (race)' : sport))
+    .join(' · ')
   return (
     <span class="tri-tree-multisport" role="img" aria-label={label} title={label}>
-      multisport
+      {sportName('multisport')}
       {sports.slice(1).map(sport => {
         const kind = sport === 'ebike' ? 'bike' : sport
         if (!isActivityKind(kind)) return sport
         return (
-          <svg class="tri-ico tri-leg-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <svg
+            class="tri-ico tri-leg-ico"
+            data-race={raceSports.includes(sport) || undefined}
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
             {activityIcon(kind, sport === 'ebike').map(d => (
               <path d={d} />
             ))}
@@ -104,7 +127,7 @@ export const OnTreePanel = ({ tree, root }: { tree: TriathlonTreeYear[]; root: s
                       class="tri-tree-day-sports"
                       data-i18n={day.sports.length === 0 ? 'rest' : undefined}
                     >
-                      <DaySports sports={day.sports} />
+                      <DaySports sports={day.sports} raceSports={day.raceSports} />
                     </span>
                     <TreeSum count={day.count} km={day.km} timeS={day.timeS} />
                   </a>

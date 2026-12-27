@@ -3,7 +3,7 @@ import type { TriNodeFactory } from './construction-contracts'
 import { multisportKind, type GarminMultisportSession } from '../garmin-multisport'
 import { triathlonActivityAnchor, triathlonActivityHref } from '../triathlon-date-route'
 import { triText } from '../triathlon-i18n'
-import { buildIcon } from './activity-icons'
+import { buildIcon, stravaActivityLink } from './activity-icons'
 import { dist, zoneClock } from './metric-text'
 
 const garminLink = (id: string) => ({
@@ -23,7 +23,11 @@ export function buildMultisport<N>(
 ): N {
   const text = (key: string) => triText(f.presentation.locale, key)
   const name = 'Garmin ' + text('multisport')
-  const summary = f.el('div', 'tri-multisport', undefined, { role: 'group', 'aria-label': name })
+  const summary = f.el('div', 'tri-multisport', undefined, {
+    role: 'group',
+    'aria-label': session.race ? name + ' · ' + text('race') : name,
+    ...(session.race && { 'data-race': 'true' }),
+  })
   const head = f.el('div', 'tri-multisport-head')
   const title = f.el('h2', 'tri-ana-block-title')
   f.add(title, f.el('a', undefined, name, garminLink(session.id)))
@@ -53,7 +57,8 @@ export function buildMultisport<N>(
     if (activityId && leg.stravaId !== activityId) continue
     const detail = day.find(activity => activity.id === leg.stravaId)
     const href = detail && triathlonActivityHref(detail.date, detail.id)
-    const anchor = kind === 'transition' && leg.stravaId && triathlonActivityAnchor(leg.stravaId)
+    const transitionId = kind === 'transition' ? leg.stravaId : null
+    const anchor = transitionId && triathlonActivityAnchor(transitionId)
     const sport = kind && kind !== 'transition' ? kind : null
     const time = elapsed(leg.elapsedTimeS)
     const distance =
@@ -61,10 +66,13 @@ export function buildMultisport<N>(
         ? dist(f.presentation, leg.distanceM / 1000, sport)
         : null
     const link = f.el('a', 'tri-multisport-leg', undefined, {
-      ...(anchor && { id: anchor }),
-      ...(href ? { href, 'data-no-popover': 'true' } : garminLink(leg.id)),
+      ...(transitionId && anchor
+        ? { id: anchor, ...stravaActivityLink(transitionId) }
+        : href
+          ? { href, 'data-no-popover': 'true' }
+          : garminLink(leg.id)),
       'aria-label': [label, time, distance].filter(Boolean).join(' · '),
-      title: detail?.name ?? label + ' · Garmin Connect',
+      title: detail?.name ?? label + (anchor ? ' · Strava' : ' · Garmin Connect'),
     })
     const mark = f.el('span', 'tri-multisport-mark', sport ? undefined : label, {
       'aria-hidden': 'true',

@@ -133,6 +133,7 @@ export interface TriathlonTreeDay {
   slug: FullSlug
   count: number
   sports: string[]
+  raceSports?: string[]
   km: number
   timeS: number
 }
@@ -172,9 +173,12 @@ const sortSports = (sports: Iterable<string>): string[] =>
 
 type TriathlonDateTreeDetail = Pick<
   StravaActivityDetail,
-  'date' | 'sport' | 'electric' | 'distanceKm' | 'movingTimeS'
+  'date' | 'sport' | 'electric' | 'raceSource' | 'distanceKm' | 'movingTimeS'
 >
-type TriathlonDateTreeDay = Pick<StravaDay, 'date' | 'durationS' | 'items' | 'hasMultisport'>
+type TriathlonDateTreeDay = Pick<
+  StravaDay,
+  'date' | 'durationS' | 'items' | 'hasMultisport' | 'hasMultisportRace'
+>
 
 type TriathlonDateTreeInput = TriathlonDateTreeDetail | TriathlonDateTreeDay
 
@@ -184,6 +188,7 @@ const isDay = (row: TriathlonDateTreeInput): row is TriathlonDateTreeDay =>
 interface TriathlonDateAccumulator {
   count: number
   sports: Set<string>
+  raceSports: Set<string>
   km: number
   timeS: number
 }
@@ -195,15 +200,23 @@ export const triathlonDateTree = (
   const byDate = new Map<string, TriathlonDateAccumulator>()
   for (const detail of Object.values(details)) {
     if (!detail.date.startsWith(prefix) || triathlonDaySlug(detail.date) === null) continue
-    const entry = byDate.get(detail.date) ?? { count: 0, sports: new Set(), km: 0, timeS: 0 }
+    const entry = byDate.get(detail.date) ?? {
+      count: 0,
+      sports: new Set(),
+      raceSports: new Set(),
+      km: 0,
+      timeS: 0,
+    }
     if (isDay(detail)) {
       if (detail.hasMultisport) entry.sports.add('multisport')
+      if (detail.hasMultisportRace) entry.raceSports.add('multisport')
       if (detail.items.length === 0) {
         entry.timeS += detail.durationS
       } else {
         for (const item of detail.items) {
           entry.count += 1
           entry.sports.add(treeSport(item))
+          if (item.raceSource) entry.raceSports.add(treeSport(item))
           entry.km += item.distanceKm
           entry.timeS += item.durationS
         }
@@ -211,6 +224,7 @@ export const triathlonDateTree = (
     } else {
       entry.count += 1
       entry.sports.add(treeSport(detail))
+      if (detail.raceSource) entry.raceSports.add(treeSport(detail))
       entry.km += detail.distanceKm
       entry.timeS += detail.movingTimeS
     }
@@ -245,6 +259,7 @@ export const triathlonDateTree = (
       slug: triathlonDaySlug(date)!,
       count: entry.count,
       sports: sortSports(entry.sports),
+      ...(entry.raceSports.size && { raceSports: sortSports(entry.raceSports) }),
       km: entry.km,
       timeS: entry.timeS,
     })

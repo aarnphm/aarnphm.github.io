@@ -3,7 +3,7 @@ import { isRecord } from './type-guards'
 
 export type TimelineActivity = Pick<
   StravaActivityDetail,
-  'sport' | 'electric' | 'name' | 'distanceKm' | 'movingTimeS'
+  'sport' | 'electric' | 'raceSource' | 'name' | 'distanceKm' | 'movingTimeS'
 >
 
 export function readTimelineActivities(source: string | undefined): TimelineActivity[] {
@@ -16,6 +16,9 @@ export function readTimelineActivities(source: string | undefined): TimelineActi
         isRecord(activity) &&
         isActivityKind(activity.sport) &&
         (activity.electric === undefined || typeof activity.electric === 'boolean') &&
+        (activity.raceSource === undefined ||
+          activity.raceSource === 'strava' ||
+          activity.raceSource === 'multisport') &&
         typeof activity.name === 'string' &&
         typeof activity.distanceKm === 'number' &&
         Number.isFinite(activity.distanceKm) &&

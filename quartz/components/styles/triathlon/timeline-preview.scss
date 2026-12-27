@@ -298,7 +298,8 @@
   background: var(--dark);
 }
 
-.tri-bar--race .tri-seg {
+.tri-bar--race .tri-seg,
+.tri-seg[data-race-source] {
   background: var(--tri-accent);
 }
 
@@ -453,6 +454,14 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+}
+
+.tri-timeline-activity[data-race] > .tri-ico path,
+.tri-feed-row[data-race-source] > .tri-feed-head .tri-ico path,
+.tri-act[data-race-source] > .tri-act-head .tri-ico path,
+.tri-multisport[data-race] .tri-multisport-mark .tri-ico path,
+.tri-tree-multisport .tri-ico[data-race] path {
+  stroke: var(--tri-accent);
 }
 
 .tri-battery path {

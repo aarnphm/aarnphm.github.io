@@ -63,13 +63,18 @@
   }
 
   > .tri-sauna-garmin {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tri-act-control-size);
-    font: 12px var(--codeFont);
+    box-sizing: border-box;
     color: var(--darkgray);
+    text-decoration: none;
+    background: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--darkgray);
+      outline-offset: 2px;
+    }
   }
 
+  > .tri-sauna-garmin,
   > .tri-activity-analyze,
   > .tri-activity-share {
     display: inline-flex;
@@ -121,9 +126,15 @@
   line-height: 1.25;
   text-transform: uppercase;
   white-space: nowrap;
+
+  &[data-activity-tag='race'] {
+    border-color: var(--tri-accent);
+    color: var(--dark);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .tri-act-head-actions > .tri-sauna-garmin:hover,
   .tri-activity-analyze:not(:disabled):hover {
     color: var(--dark);
   }

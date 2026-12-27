@@ -394,6 +394,12 @@
   white-space: nowrap;
 }
 
+.tri-tree-race {
+  color: color-mix(in srgb, var(--tri-accent) 60%, var(--dark));
+  text-decoration: underline var(--tri-accent);
+  text-underline-offset: 0.18em;
+}
+
 .tri-tree-multisport {
   display: inline-flex;
   max-width: 100%;

@@ -18,6 +18,13 @@ export const buildIcon = <N>(f: TriNodeFactory<N>, sport: ActivityKind, electric
   return icon
 }
 
+export const stravaActivityLink = (id: string) => ({
+  href: `https://www.strava.com/activities/${id}`,
+  target: '_blank',
+  rel: 'noopener noreferrer',
+  'data-no-popover': 'true',
+})
+
 export const buildActivityIcon = <N>(f: TriNodeFactory<N>, activity: StravaActivityDetail): N => {
   const icon = buildIcon(f, activity.sport, activity.electric)
   const stravaId = activity.sources
@@ -27,9 +34,7 @@ export const buildActivityIcon = <N>(f: TriNodeFactory<N>, activity: StravaActiv
       : String(activity.id)
   if (!stravaId || !/^[1-9]\d*$/.test(stravaId)) return icon
   const link = f.el('a', 'tri-act-icon-link', undefined, {
-    href: `https://www.strava.com/activities/${stravaId}`,
-    target: '_blank',
-    rel: 'noopener noreferrer',
+    ...stravaActivityLink(stravaId),
     'aria-label': `${activity.name || triText(f.presentation.locale, activity.sport)} · Strava`,
     'data-site-cursor-action': '',
   })

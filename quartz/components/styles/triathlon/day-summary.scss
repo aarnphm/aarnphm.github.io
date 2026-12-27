@@ -182,6 +182,21 @@
   }
 }
 
+.tri-multisport[data-race] {
+  .tri-multisport-head a {
+    text-decoration-color: var(--tri-accent);
+  }
+
+  .tri-multisport-mark {
+    color: color-mix(in srgb, var(--tri-accent) 60%, var(--dark));
+
+    &::before,
+    &::after {
+      background: var(--tri-accent);
+    }
+  }
+}
+
 .tri-multisport-time {
   color: var(--dark);
   white-space: nowrap;

@@ -234,7 +234,11 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
       slot.item.style.display = ''
       const value = timelineActivityValue(context.presentation, activity)
       const aria = `${triText(context.presentation.locale, activity.sport)} · ${activity.name} · ${value}`
-      slot.entry.setAttribute('aria-label', aria)
+      slot.entry.toggleAttribute('data-race', !!activity.raceSource)
+      slot.entry.setAttribute(
+        'aria-label',
+        activity.raceSource ? aria + ' · ' + triText(context.presentation.locale, 'race') : aria,
+      )
       slot.entry.setAttribute('title', activity.name)
       const spec = getIconSpec(activity.sport, activity.electric)
       slot.icon.setAttribute('class', spec.cls)

@@ -199,6 +199,7 @@ export default (() => {
                               const summary: TimelineActivity = {
                                 sport: activity.sport,
                                 ...(activity.electric && { electric: true }),
+                                raceSource: activity.raceSource,
                                 name: activity.name,
                                 distanceKm: activity.distanceKm,
                                 movingTimeS: activity.movingTimeS,
@@ -217,6 +218,7 @@ export default (() => {
                             d.items.map((it, i) => (
                               <span
                                 class={`tri-seg${isRestKind(it.sport) ? ' tri-seg--treatment' : ''}`}
+                                data-race-source={it.raceSource}
                                 style={`height:${(isRestKind(it.sport) ? segRaw[i] : segRaw[i] * scale).toFixed(1)}px`}
                               />
                             ))

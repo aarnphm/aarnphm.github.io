@@ -198,6 +198,12 @@ test('Connect parent groups existing recordings in watch order without adding lo
   for (const extras of [{}, { embedded: true, analytics: true }]) {
     const html = toHtml(buildDayCard(triathlonCardFactory, date, payload, extras))
     assert.match(html, /connect.garmin.com\/modern\/activity\/100"/)
+    for (const id of ['2', '4']) {
+      const link = html.match(new RegExp('<a [^>]*id="tri-activity-' + id + '"[^>]*>'))?.[0]
+      assert.ok(link)
+      assert.ok(link.includes('href="https://www.strava.com/activities/' + id + '"'), link)
+      assert.match(link, /title="T[12] · Strava"/)
+    }
     assert.match(html, /1:43:20/)
     assert.match(
       html,
@@ -214,6 +220,59 @@ test('Connect parent groups existing recordings in watch order without adding lo
   assert.doesNotMatch(scoped, /multisport/)
 })
 
+test('Strava races color only the matched multisport session and keep native tag provenance', async t => {
+  const { refresh } = await connect(t)
+  const rows = [
+    ...activities.slice(0, 4),
+    { ...activities[4], tags: [], workoutType: 1 },
+    { ...recording('6', 'Walk', 8000, 600, 500), tags: ['Recovery'] },
+  ]
+  const { payload, analytics } = project(await refresh(), rows)
+  const day = payload.days[0]
+  const session = payload.dailyAnalytics[date].multisport?.[0]
+  assert.equal(session?.race, true)
+  assert.equal(session.legs.length, 5)
+  assert.deepEqual(triathlonDateTree({ [date]: day })[0].months[0].days[0].raceSports, [
+    'multisport',
+    'swim',
+    'bike',
+    'run',
+  ])
+  for (const list of [day.items, Object.values(payload.details), analytics.activities]) {
+    assert.deepEqual(Object.fromEntries(list.map(a => [a.id, a.raceSource])), {
+      '1': 'multisport',
+      '3': 'multisport',
+      '5': 'strava',
+      '6': undefined,
+    })
+  }
+  assert.equal(analytics.events.length, 0)
+  const manifest = JSON.parse(serializeStravaDetails(payload).manifest)
+  assert.ok(isTriathlonDailyAnalytics(manifest.dailyAnalytics))
+  assert.equal(manifest.dailyAnalytics[date].multisport[0].race, true)
+  const html = toHtml(buildDayCard(triathlonCardFactory, date, payload))
+  assert.equal(html.match(/data-activity-tag="race"/g)?.length, 3)
+  assert.doesNotMatch(html, /data-activity-id="6"[^>]*data-race-source=/)
+})
+
+test('explicit Race and sport-specific workout types work without Garmin or date-wide inference', () => {
+  const rows = [
+    { ...recording('1', 'Swim', 0, 900, 750), tags: ['Race'] },
+    { ...recording('2', 'Ride', 1200, 900, 5000), workoutType: 11 },
+    { ...recording('3', 'Run', 2400, 900, 3100), name: '#race', workoutType: 3 },
+    { ...recording('4', 'Ride', 3600, 900, 5100), tags: ['Competition'], workoutType: 1 },
+    { ...recording('5', 'Run', 4800, 900, 3000), workoutType: 11 },
+  ]
+  const { payload } = project({ activities: {}, lastSync: Date.parse(at(7200)) }, rows)
+  assert.deepEqual(
+    payload.days[0].items
+      .filter(a => a.raceSource === 'strava')
+      .map(a => a.id)
+      .sort(),
+    ['1', '2'],
+  )
+})
+
 test('unavailable splits retain previous data and only unique transition matches leave the activity list', async t => {
   const { failed, refresh } = await connect(t)
   failed.add(102)
@@ -224,11 +283,17 @@ test('unavailable splits retain previous data and only unique transition matches
   failed.add(102)
   const restored = await refresh(complete)
   const other = recording('6', 'Workout', 7200, 900, 0)
-  const duplicate = recording('7', 'Workout', 4620, 71, 58)
+  const duplicate = { ...recording('7', 'Workout', 4620, 71, 58), tags: ['Race'] }
   const { payload } = project(restored, [...activities, other, duplicate])
   assert.deepEqual(Object.keys(payload.details).sort(), ['1', '3', '4', '5', '6', '7'])
   assert.equal(payload.dailyAnalytics[date].multisport?.[0].legs[1].elapsedTimeS, 120)
   assert.equal(payload.dailyAnalytics[date].multisport?.[0].legs[3].stravaId, null)
+  assert.equal(payload.dailyAnalytics[date].multisport?.[0].race, undefined)
+  const ambiguous = toHtml(buildDayCard(triathlonCardFactory, date, payload))
+  assert.match(
+    ambiguous,
+    /connect.garmin.com\/modern\/activity\/104"[^>]*title="T2 · Garmin Connect"/,
+  )
   const standalone = project(restored, []).payload
   const html = toHtml(buildDayCard(triathlonCardFactory, date, standalone))
   assert.match(html, /1:43:20/)

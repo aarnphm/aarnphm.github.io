@@ -161,6 +161,7 @@ export const setupFeed = (root: HTMLElement, context: TriathlonContext): (() => 
       ...filtered.map(a => {
         const row = el('div', 'tri-feed-row', undefined, { role: 'listitem' })
         row.dataset.id = String(a.id)
+        if (a.raceSource) row.dataset.raceSource = a.raceSource
         const head = el('button', 'tri-feed-head', undefined, {
           type: 'button',
           'aria-expanded': 'false',
@@ -170,6 +171,7 @@ export const setupFeed = (root: HTMLElement, context: TriathlonContext): (() => 
           el('span', 'tri-feed-name', a.name || activityFilterKind(a)),
           buildSub(a),
         )
+        if (a.raceSource) head.setAttribute('aria-description', context.formatter.text('race'))
         row.appendChild(head)
         return row
       }),
