@@ -8,12 +8,24 @@ import type {
 import { stravaId, stravaObjectId } from '../../util/strava-id'
 import { isRecord, readNumber, readString } from '../../util/type-guards'
 
+function classification(
+  raw: Record<string, unknown>,
+): Pick<RawStravaActivity, 'tags' | 'workoutType'> {
+  const { tags, workout_type: workoutType } = raw
+  return {
+    ...(Array.isArray(tags) && tags.every(tag => typeof tag === 'string') && { tags }),
+    ...((workoutType === null ||
+      (typeof workoutType === 'number' && Number.isInteger(workoutType))) && { workoutType }),
+  }
+}
+
 export function mapActivity(raw: Record<string, unknown>): RawStravaActivity {
   const deviceName = readString(raw, 'device_name')?.trim()
   return {
     id: stravaObjectId(raw),
     name: String(raw.name ?? ''),
     sportType: String(raw.sport_type ?? raw.type ?? ''),
+    ...classification(raw),
     ...(typeof raw.trainer === 'boolean' ? { trainer: raw.trainer } : {}),
     ...(typeof raw.commute === 'boolean' ? { commute: raw.commute } : {}),
     distance: Number(raw.distance ?? 0),
@@ -159,6 +171,7 @@ export function parseActivityDetail(
       throw new Error('Strava detail athlete ID changed')
   }
   return {
+    classification: classification(data),
     description: readString(data, 'description') ?? null,
     fetchedAt: Date.now(),
     calories: nullableNumber(data, 'calories'),

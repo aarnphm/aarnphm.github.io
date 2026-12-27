@@ -15,7 +15,7 @@ const raw = (id: string, overrides: Record<string, unknown> = {}) => ({
   name: `ride ${id}`,
   athlete: { id: Number(ids[1]), id_str: ids[1] },
   sport_type: 'Ride',
-  start_date: '2026-11-16T12:00:00Z',
+  start_date: '2020-11-16T12:00:00Z',
   ...overrides,
 })
 
@@ -26,7 +26,9 @@ test('Strava CLI migrates IDs without precision loss or destructive failed syncs
   const root = await mkdtemp(join(tmpdir(), 'strava-cli-ids-'))
   const cachePath = join(root, 'quartz/.quartz-cache/strava.json')
   const evidence: unknown[] = []
-  let batch: unknown = ids.map(id => raw(id))
+  let batch: unknown = ids.map(id => raw(id, { workout_type: 11, tags: ['ForACause'] }))
+  let detailClassification: Record<string, unknown> = {}
+  let refreshDuringSync: string | undefined
   let athleteResponse: unknown = { id: Number(ids[1]), id_str: ids[1], ftp: 250 }
   let detailIdOverride: unknown = undefined
   const requests: string[] = []
@@ -35,7 +37,12 @@ test('Strava CLI migrates IDs without precision loss or destructive failed syncs
     requests.push(url.pathname)
     res.setHeader('content-type', 'application/json')
     if (url.pathname === '/athlete/activities') res.end(JSON.stringify(batch))
-    else if (url.pathname === '/athlete') res.end(JSON.stringify(athleteResponse))
+    else if (url.pathname === '/athlete' && refreshDuringSync) {
+      // Finish a targeted read between the full sync's list request and cache write.
+      void run(['--activity-detail', refreshDuringSync]).then(({ code }) => {
+        res.end(JSON.stringify(code === 0 ? athleteResponse : {}))
+      })
+    } else if (url.pathname === '/athlete') res.end(JSON.stringify(athleteResponse))
     else if (url.pathname === '/athlete/zones') res.end('{}')
     else if (url.pathname.endsWith('/streams'))
       res.end(JSON.stringify({ time: { data: [0, 1] }, heartrate: { data: [140, 141] } }))
@@ -45,7 +52,7 @@ test('Strava CLI migrates IDs without precision loss or destructive failed syncs
         () =>
           res.end(
             JSON.stringify({
-              ...raw(id, { athlete: athleteResponse }),
+              ...raw(id, { athlete: athleteResponse, ...detailClassification }),
               ...(detailIdOverride === undefined ? {} : { id_str: detailIdOverride }),
               laps: [
                 ...ids.map(id => ({
@@ -108,6 +115,8 @@ test('Strava CLI migrates IDs without precision loss or destructive failed syncs
     assert.deepEqual(Object.keys(saved.activities), ids)
     for (const id of ids) {
       assert.equal(saved.activities[id].id, id)
+      assert.equal(saved.activities[id].workoutType, 11)
+      assert.deepEqual(saved.activities[id].tags, ['ForACause'])
       assert.ok(requests.includes(`/activities/${id}/streams`))
       assert.ok(requests.includes(`/activities/${id}`))
       assert.equal(saved.activityDetails[id].description, id)
@@ -120,10 +129,24 @@ test('Strava CLI migrates IDs without precision loss or destructive failed syncs
     assert.equal(result.code, 0, result.output)
     assert.equal(JSON.parse(await readFile(cachePath, 'utf8')).athleteId, ids[1])
     await writeFile(cachePath, JSON.stringify({ ...saved, activityDetails: {} }))
+    detailClassification = { workout_type: null, tags: [] }
     const concurrent = await Promise.all(ids.map(id => run(['--activity-detail', id])))
     for (const result of concurrent) assert.equal(result.code, 0, result.output)
     const refreshed = JSON.parse(await readFile(cachePath, 'utf8'))
-    for (const id of ids) assert.equal(refreshed.activityDetails[id].description, id)
+    for (const id of ids) {
+      assert.equal(refreshed.activityDetails[id].description, id)
+      assert.equal(refreshed.activities[id].workoutType, null)
+      assert.deepEqual(refreshed.activities[id].tags, [])
+    }
+    refreshDuringSync = ids[0]
+    detailClassification = { tags: [] }
+    result = await run()
+    refreshDuringSync = undefined
+    assert.equal(result.code, 0, result.output)
+    const overlapped = JSON.parse(await readFile(cachePath, 'utf8'))
+    assert.equal(overlapped.activities[ids[0]].workoutType, 11)
+    assert.deepEqual(overlapped.activities[ids[0]].tags, [])
+    assert.deepEqual(overlapped.activities[ids[1]].tags, ['ForACause'])
     for (const invalid of [
       {},
       [raw(ids[0], { id_str: undefined })],

@@ -33,7 +33,7 @@ export { mapActivity, parseGear, parseRunSplits } from './sync-strava/records'
 
 const PER_PAGE = 200
 
-const CACHE_VERSION = 8
+const CACHE_VERSION = 9
 
 const cacheFile = joinSegments(QUARTZ, '.quartz-cache', 'strava.json')
 
@@ -204,6 +204,10 @@ async function main(): Promise<void> {
       return {
         ...current,
         auth: { refreshToken, obtainedAt: Date.now() },
+        activities: {
+          ...current.activities,
+          [detailId]: { ...current.activities[detailId], ...detail.classification },
+        },
         activityDetails: { ...current.activityDetails, [detailId]: detail },
       }
     })
@@ -283,8 +287,10 @@ async function main(): Promise<void> {
       if (current?.athleteId != null && current.athleteId !== cache.athleteId)
         throw new Error('Strava cache athlete changed during sync; cache preserved')
       for (const [id, detail] of Object.entries(current?.activityDetails ?? {}))
-        if (merged[id] && (detail.fetchedAt ?? 0) > (activityDetails[id]?.fetchedAt ?? 0))
+        if (merged[id] && (detail.fetchedAt ?? 0) > (activityDetails[id]?.fetchedAt ?? 0)) {
           activityDetails[id] = detail
+          Object.assign(merged[id], detail.classification)
+        }
       return cache
     })
   }
@@ -358,6 +364,7 @@ async function main(): Promise<void> {
   await mapPool(needDetails, CONCURRENCY, async a => {
     const detail = await fetchActivityDetail(access, a.id, authenticatedAthleteId)
     if (detail) {
+      Object.assign(merged[a.id], detail.classification)
       activityDetails[String(a.id)] = detail
       if (detail.calories != null) merged[String(a.id)].calories = detail.calories
     }

@@ -35,6 +35,8 @@ export interface RawStravaActivity {
   sportType: string
   trainer?: boolean
   commute?: boolean
+  tags?: string[]
+  workoutType?: number | null
   distance: number
   movingTime: number
   elapsedTime: number
@@ -101,6 +103,8 @@ export interface RawStravaRunSplit {
 }
 
 export interface RawStravaActivityDetail {
+  // Only fields returned by this detail request can override a concurrent summary refresh.
+  classification?: Pick<RawStravaActivity, 'tags' | 'workoutType'>
   description?: string | null
   fetchedAt?: number
   calories: number | null
@@ -279,6 +283,16 @@ export function normalizeSport(sportType: string): Sport | null {
     default:
       return null
   }
+}
+
+// Strava can return an empty tags array for a race encoded in workout_type.
+export function hasStravaRaceTag(activity: RawStravaActivity): boolean {
+  if (activity.tags?.some(tag => tag.trim().toLowerCase() === 'race')) return true
+  const sport = normalizeSport(activity.sportType)
+  return (
+    (sport === 'run' && activity.workoutType === 1) ||
+    (sport === 'bike' && activity.workoutType === 11)
+  )
 }
 
 export function normalizeKind(sportType: string): ActivityKind | null {
