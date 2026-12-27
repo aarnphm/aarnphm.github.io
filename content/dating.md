@@ -9,7 +9,7 @@ description: or i might be that fish in the sea, for you.
 dropcap: goudy
 id: dating
 layout: newspaper
-modified: 2026-12-26 18:35:06 GMT-05:00
+modified: 2026-12-26 20:07:53 GMT-05:00
 readonly: true
 separator: grapevine
 slides: true
@@ -255,8 +255,6 @@ I find it hardest to picture what it would be like to let go of your kid. My mom
   - An excuse for me to travel. **I'm a bit of a homebody**, so this forces me to get out of my comfort zone. Here is a random picture of me on a backpacking trip with my colleague at Yosemite Falls.
     ![[thoughts/images/me-in-yosemite.webp#{width:100%; height:auto; margin:0}]]
   - I used to do rock climbing. My goal was to comfortably climb {{sidenotes[V7-V8.]: Grading varies from gym to gym. I mostly climb at Joe's Rock, whose grading system somewhat follows the [Olympic standard for grades](https://en.wikipedia.org/wiki/Sport_climbing_at_the_Summer_Olympics)}}, but it's currently on pause indefinitely for triathlon training.
-  </div>
-
 - **Food**. I cook and host dinner for my friends[^food].
   - I make fresh {{sidenotes[tortellini]:rotation of fillings includes ricotta-based, mushroom, and meat-based. I try to make this at least once a month, depending on how busy life gets.}}, {{sidenotes[Velouté]: Considered one of the "mother sauces" by legendary chef Auguste Escoffier. There are many sauces that use Velouté as a base icymi.}}, and tagliatelle[^shape]—this is my form of therapy.
   - I'm happy to cook anything, but you should know that I eat meat.
