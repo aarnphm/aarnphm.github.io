@@ -1,17 +1,18 @@
+import type { Root } from 'hast'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import { render } from 'preact-render-to-string'
-import { Node } from 'unist'
 import { defaultContentPageLayout, sharedPageComponents } from '../../../quartz.layout'
 import { FullPageLayout } from '../../cfg'
 import { SlidesContent } from '../../components'
 import HeaderConstructor from '../../components/Header'
 import { pageResources, renderPage } from '../../components/renderPage'
+import { prepareLatentEmbeds } from '../../components/renderPage/transclude-latent'
 import { prepareSlides, slidePageSlug, SlidesPageData } from '../../components/SlidesContent'
 import { QuartzComponentProps } from '../../types/component'
 import { QuartzEmitterPlugin } from '../../types/plugin'
 import { defaultIoConcurrency, mapConcurrent } from '../../util/async-pool'
-import { BuildCtx, contentDataFor } from '../../util/ctx'
+import { BuildCtx, contentDataFor, renderDataFor } from '../../util/ctx'
 import { escapeHTML } from '../../util/escape'
 import { pathToRoot, joinSegments, FilePath, FullSlug } from '../../util/path'
 import { StaticResources } from '../../util/resources'
@@ -64,7 +65,7 @@ async function deleteSlides(ctx: BuildCtx, noteSlug: FullSlug): Promise<void> {
 
 async function processSlides(
   ctx: BuildCtx,
-  tree: Node,
+  tree: Root,
   fileData: QuartzPluginData,
   allFiles: QuartzPluginData[],
   opts: FullPageLayout,
@@ -85,6 +86,8 @@ async function processSlides(
     allFiles,
   }
 
+  const bySlug = renderDataFor(ctx, allFiles).bySlug
+  await prepareLatentEmbeds(ctx, tree, slug => bySlug.get(slug), noteSlug)
   const deck = prepareSlides(componentData)
   // content-addressed, so an unchanged slide keeps its URL and its cache entry
   const fragments = deck.sections.map((_, idx) => {

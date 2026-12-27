@@ -3,7 +3,11 @@ import { ElementContent, Root, Element } from 'hast'
 import { toString as hastToString } from 'hast-util-to-string'
 import { h } from 'hastscript'
 import { visit } from 'unist-util-visit'
-import type { SlideSection, SlideSubsection } from '../plugins/transformers/slides'
+import {
+  slideSections,
+  type SlideSection,
+  type SlideSubsection,
+} from '../plugins/transformers/slides'
 import {
   QuartzComponent,
   QuartzComponentConstructor,
@@ -22,6 +26,7 @@ import {
 import { transcludeFinal } from './renderPage'
 // @ts-ignore
 import slideScript from './scripts/slides.inline'
+import { renderStravaActivities } from './strava-activities'
 import style from './styles/slides.scss'
 
 // matches RAIL_KEY in scripts/slides.inline.ts
@@ -55,6 +60,7 @@ export function prepareSlides(componentData: QuartzComponentProps): PreparedSlid
 
   // Re-resolve links so they are correct from <slug>/slides/<n>
   const origSlug = fileData.slug as FullSlug
+  renderStravaActivities(processed, origSlug)
   const pageSlug = slidePageSlug(origSlug, 0)
   const baseForUrl = `https://local/${stripSlashes(origSlug)}.html`
   const allowedAbsoluteProtocols = new Set(['http:', 'https:', 'mailto:', 'tel:', 'data:'])
@@ -74,7 +80,7 @@ export function prepareSlides(componentData: QuartzComponentProps): PreparedSlid
 
     try {
       const u = new URL(val, baseForUrl)
-      const absolutePath = u.pathname + (u.hash ?? '')
+      const absolutePath = u.pathname + u.search + u.hash
       return joinSegments(pathToRoot(pageSlug), stripSlashes(absolutePath))
     } catch {
       return val
@@ -85,9 +91,17 @@ export function prepareSlides(componentData: QuartzComponentProps): PreparedSlid
     const props = node.properties ?? {}
     if (props.href) props.href = rebaseAttr(String(props.href))
     if (props.src) props.src = rebaseAttr(String(props.src))
+    if (typeof props.srcSet === 'string') {
+      // Preserve width/density descriptors and commas inside image URLs.
+      props.srcSet = props.srcSet.replace(
+        /(^|,\s+)(\S+)/g,
+        (_, separator: string, url: string) => separator + rebaseAttr(url),
+      )
+    }
   })
 
-  const sections = (fileData.slidesIndex ?? []) as SlideSection[]
+  // Profile notes and transclusions can shift headings after the Markdown pass.
+  const sections = slideSections(processed)
   const blocks = (processed.children as ElementContent[]) || []
   const slice = (idx: number) => blocks.slice(sections[idx].startIndex, sections[idx].endIndex)
   // ruler segments scale with the slide's text so the deck's bulk is visible
