@@ -2,6 +2,19 @@
 @use '../variables.scss' as *;
 @use '../mixin.scss' as *;
 
+// Keep the keyboard popovers mounted without floating controls over the photos.
+body:is([data-slug='dating'], [data-slug^='dating/']) .header-content {
+  > .search {
+    display: contents;
+  }
+
+  > .search > .search-button,
+  > .darkmode,
+  > .keybind > #shortcut-key {
+    display: none;
+  }
+}
+
 body[data-slug='dating'][data-layout='newspaper']:not(.stack-mode)
   article
   :is(h1, h2, h3, h4, h5, h6) {
