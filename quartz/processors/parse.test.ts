@@ -1,8 +1,11 @@
 import type { Root as HtmlRoot } from 'hast'
 import type { Processor } from 'unified'
 import { toHtml } from 'hast-util-to-html'
+import { toString } from 'hast-util-to-string'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -11,6 +14,8 @@ import type { QuartzTransformerPluginInstance } from '../types/plugin'
 import type { BuildCtx } from '../util/ctx'
 import { wikilink, wikilinkFromMarkdown } from '../extensions/micromark-extension-ofm-wikilinks'
 import { CodeViewer } from '../plugins/transformers/codeViewer'
+import { FrontMatter } from '../plugins/transformers/frontmatter'
+import { GitHubFlavoredMarkdown } from '../plugins/transformers/gfm'
 import { ProcessedContent } from '../plugins/vfile'
 import { isFilePath, type FilePath } from '../util/path'
 import {
@@ -197,6 +202,63 @@ test('editing a transcluded code file invalidates the unchanged Markdown parse',
   assert.notEqual(rebuilt, first)
   assert.match(toHtml(rebuilt[0]), /after dependency edit/)
   assert.doesNotMatch(toHtml(rebuilt[0]), /before/)
+})
+
+test('newspaper margin notes preserve the list after the last heading', async t => {
+  const assets = registerHooks({
+    resolve(specifier, context, next) {
+      return next(specifier.endsWith('.inline') ? `${specifier}.ts` : specifier, context)
+    },
+    load(url, context, next) {
+      if (!url.endsWith('.inline.ts')) return next(url, context)
+      const script = readFileSync(new URL(url), 'utf8')
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: `export default ${JSON.stringify(script)}`,
+      }
+    },
+  })
+  t.after(() => {
+    assets.deregister()
+    resetProcessedContentCache()
+  })
+  const { Profile } = await import('../plugins/transformers/profile')
+  const directory = 'docs/verification/dating-enjoy/artifacts'
+  await mkdir(directory, { recursive: true })
+  const fp = join(directory, 'newspaper.md')
+  assert.ok(isFilePath(fp))
+  await writeFile(
+    fp,
+    `---
+layout: newspaper
+---
+Two notes[^a] before the list[^b].
+
+### Hobbies
+
+- Reading
+- Swimming
+
+[^a]: First note.
+[^b]: Second note.
+`,
+  )
+  const ctx = testCtx(directory, 'newspaper')
+  ctx.cfg.plugins.transformers = [FrontMatter(), GitHubFlavoredMarkdown(), Profile()]
+  resetProcessedContentCache()
+  const [[tree]] = await parseMarkdown(ctx, [fp])
+  await writeFile(join(directory, 'newspaper.html'), toHtml(tree))
+  const list = tree.children.find(node => node.type === 'element' && node.tagName === 'ul')
+  assert.ok(list?.type === 'element', 'the hobbies list must survive footnote placement')
+  assert.deepEqual(list.children.filter(child => child.type === 'element').map(toString), [
+    'Reading',
+    'Swimming',
+  ])
+  assert.deepEqual(toString(tree).match(/(?:First|Second) note\./g), [
+    'First note.',
+    'Second note.',
+  ])
 })
 
 test('notebook files render Markdown, code, and stored outputs through the file parser', async t => {

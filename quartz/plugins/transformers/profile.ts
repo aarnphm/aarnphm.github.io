@@ -1,4 +1,4 @@
-import type { Element, ElementContent, Root } from 'hast'
+import type { Element, ElementContent, Parent, Root } from 'hast'
 import type { Root as MdastRoot } from 'mdast'
 import { toString } from 'hast-util-to-string'
 import { h } from 'hastscript'
@@ -322,10 +322,10 @@ function note(id: string, kind: 'footnote' | 'sidenote', mark: string, body: Ele
 /** Move notes after their citing block for CSS placement; keep them inline on narrow screens. */
 function marginalia(tree: Root) {
   const footnotes = new Map<string, Element>()
-  let section: { node: Element; parent: Root | Element; index: number } | undefined
-  visit(tree, 'element', (node, index, parent) => {
-    if (node.properties.dataFootnotes === undefined || !parent || index === undefined) return
-    section = { node, parent: parent as Root | Element, index }
+  let section: { node: Element; parent: Parent } | undefined
+  visit(tree, 'element', (node, _index, parent) => {
+    if (node.properties.dataFootnotes === undefined || !parent) return
+    section = { node, parent }
     visit(node, 'element', li => {
       if (li.tagName === 'li' && typeof li.properties.id === 'string')
         footnotes.set(li.properties.id, li)
@@ -429,7 +429,11 @@ function marginalia(tree: Root) {
     return SKIP
   })
 
-  if (section && moved.size === footnotes.size) section.parent.children.splice(section.index, 1)
+  if (section && moved.size === footnotes.size) {
+    // Inserting margin notes shifts the original footnote section among its siblings.
+    const index = section.parent.children.indexOf(section.node)
+    if (index !== -1) section.parent.children.splice(index, 1)
+  }
 
   chain(tree, marked)
 }
