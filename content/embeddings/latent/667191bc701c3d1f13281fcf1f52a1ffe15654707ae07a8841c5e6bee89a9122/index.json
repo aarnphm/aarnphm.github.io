@@ -1,0 +1,207 @@
+{
+ "version": 1,
+ "hash": "667191bc701c3d1f13281fcf1f52a1ffe15654707ae07a8841c5e6bee89a9122",
+ "built": "2026-12-27T09:24:31+00:00",
+ "model": "google/embeddinggemma-2",
+ "dims": 768,
+ "k": 16,
+ "block": 64,
+ "part": 48,
+ "axes": 8,
+ "rows": 68599,
+ "docs": 4098,
+ "datedDocs": 4098,
+ "kinds": [
+  "note",
+  "pdf",
+  "image",
+  "base"
+ ],
+ "axesPage": "embeddings/index.md",
+ "axesSpec": [
+  {
+   "a": {
+    "paths": [],
+    "tags": [
+     "love",
+     "philosophy"
+    ]
+   },
+   "b": {
+    "paths": [],
+    "tags": [
+     "llm",
+     "ml"
+    ]
+   },
+   "name": "philosophy \u2194 ml"
+  }
+ ],
+ "counts": {
+  "base": 1403,
+  "note": 9533,
+  "image": 782,
+  "pdf": 56881
+ },
+ "copies": {
+  "rows": 1892,
+  "stores": {
+   "note": 1285,
+   "pdf": 607
+  },
+  "docs": 156,
+  "cos": 0.95,
+  "jaccard": 0.8
+ },
+ "stores": [
+  {
+   "id": "embeddings/bases/antilibrary",
+   "kind": "base",
+   "path": "/embeddings/bases/antilibrary/manifest.json",
+   "generation": null,
+   "rows": 350,
+   "rowOffset": 0,
+   "model": "google/embeddinggemma-2",
+   "dims": 768,
+   "included": true,
+   "reason": null,
+   "coverage": null
+  },
+  {
+   "id": "embeddings/bases/cinematheque",
+   "kind": "base",
+   "path": "/embeddings/bases/cinematheque/manifest.json",
+   "generation": null,
+   "rows": 342,
+   "rowOffset": 350,
+   "model": "google/embeddinggemma-2",
+   "dims": 768,
+   "included": true,
+   "reason": null,
+   "coverage": null
+  },
+  {
+   "id": "embeddings/bases/ideas",
+   "kind": "base",
+   "path": "/embeddings/bases/ideas/manifest.json",
+   "generation": null,
+   "rows": 17,
+   "rowOffset": 692,
+   "model": "google/embeddinggemma-2",
+   "dims": 768,
+   "included": true,
+   "reason": null,
+   "coverage": null
+  },
+  {
+   "id": "embeddings/bases/places-to-go",
+   "kind": "base",
+   "path": "/embeddings/bases/places-to-go/manifest.json",
+   "generation": null,
+   "rows": 694,
+   "rowOffset": 709,
+   "model": "google/embeddinggemma-2",
+   "dims": 768,
+   "included": true,
+   "reason": null,
+   "coverage": null
+  },
+  {
+   "id": "embeddings/images",
+   "kind": "image",
+   "path": "/embeddings/images/manifest.json",
+   "generation": "55e2df3ec7ba8ebe5d2fb542a5e83edf9cab0fb0410004da1406e7645e02dbb6",
+   "rows": 782,
+   "rowOffset": 1403,
+   "model": "google/embeddinggemma-2",
+   "dims": 768,
+   "included": true,
+   "reason": null,
+   "coverage": null
+  },
+  {
+   "id": "embeddings",
+   "kind": "note",
+   "path": "/embeddings/manifest.json",
+   "generation": "7b5c95225ae89e2d61c45533c7961b2a27170f2829711a276fa41e3a201d785f",
+   "rows": 9533,
+   "rowOffset": 2185,
+   "model": "google/embeddinggemma-2",
+   "dims": 768,
+   "included": true,
+   "reason": null,
+   "coverage": null
+  },
+  {
+   "id": "embeddings/pdf",
+   "kind": "pdf",
+   "path": "/embeddings/pdf/manifest.json",
+   "generation": "2cf4a9ff5e38154e6e6cabb6a79c63126e3e445889bcc4f8f35384e489ba5e93",
+   "rows": 56881,
+   "rowOffset": 11718,
+   "model": "google/embeddinggemma-2",
+   "dims": 768,
+   "included": true,
+   "reason": null,
+   "coverage": {
+    "eligibleDocuments": 666,
+    "fullyTranscribedPages": 31278,
+    "indexedDocuments": 269,
+    "indexedPages": 31310,
+    "partialPages": 32
+   }
+  }
+ ],
+ "features": [
+  {
+   "name": "text",
+   "kinds": [
+    "note",
+    "pdf"
+   ],
+   "features": 2048,
+   "k": 8,
+   "prefixes": [
+    128,
+    512,
+    2048
+   ],
+   "rows": 64444,
+   "fvu": 0.3558
+  },
+  {
+   "name": "image",
+   "kinds": [
+    "image"
+   ],
+   "features": 128,
+   "k": 4,
+   "prefixes": [
+    16,
+    48,
+    128
+   ],
+   "rows": 782,
+   "fvu": 0.5403
+  },
+  {
+   "name": "base",
+   "kinds": [
+    "base"
+   ],
+   "features": 128,
+   "k": 4,
+   "prefixes": [
+    16,
+    48,
+    128
+   ],
+   "rows": 1481,
+   "fvu": 0.5109
+  }
+ ],
+ "tags": {
+  "probes": 38,
+  "predicted": 371
+ }
+}
