@@ -531,6 +531,9 @@ export const WKT_BOT = WKT_H - 4
 
 export const WKT_ACTS = 4
 
+// Holds the line box of an unused activity row, so every week has the same detail height.
+const WKT_BLANK = '\u00a0'
+
 export const wkVal = (w: Analytics['weekly'][number], kind: WkKind): number =>
   kind === 'load' ? w.load : w.effort
 
@@ -694,14 +697,14 @@ export const renderWkDetail = (
     const slot = slots.acts[k]
     const item = acts[k]
     if (!item) {
-      slot.row.style.display = 'none'
-      setText(slot.name, '')
+      slot.row.style.visibility = 'hidden'
+      setText(slot.name, WKT_BLANK)
       setText(slot.t, '')
       setText(slot.v, '')
       continue
     }
     const { a, v } = item
-    slot.row.style.display = ''
+    slot.row.style.visibility = ''
     slot.icoWrap.className = `tri-ana-ico tri-leg-${a.sport}`
     const spec = getIconSpec(a.sport)
     slot.icon.setAttribute('class', spec.cls)
@@ -719,11 +722,11 @@ export const renderWkDetail = (
     setText(slot.v, v != null && v > 0 ? String(Math.round(v)) : '—')
   }
   if (acts.length > WKT_ACTS) {
-    slots.moreRow.style.display = ''
+    slots.moreRow.style.visibility = ''
     setText(slots.moreRow, `+${acts.length - WKT_ACTS}`)
   } else {
-    slots.moreRow.style.display = 'none'
-    setText(slots.moreRow, '')
+    slots.moreRow.style.visibility = 'hidden'
+    setText(slots.moreRow, WKT_BLANK)
   }
 }
 

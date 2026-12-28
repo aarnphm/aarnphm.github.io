@@ -266,7 +266,10 @@
 
 .tri-be-hero-runners {
   display: grid;
-  gap: 0.45rem;
+  // Two equal rows, so a lone #2 keeps its place. The gap keeps this column shorter than the
+  // record beside it, so the hero height does not depend on the number of runners-up.
+  grid-template-rows: repeat(2, 1fr);
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
