@@ -1,7 +1,6 @@
-import type { ComponentChildren } from 'preact'
 import type { TriathlonRenderData } from '../../triathlon/render-data'
 import { InlineMath } from '../../../util/math-text'
-import { raceProjectionSpec } from '../../../util/race-projection'
+import { TRIATHLON_RUN_PENALTY_PCT } from '../../../util/race-projection'
 import {
   formatRunWalkField,
   solveRunWalk,
@@ -9,11 +8,10 @@ import {
   type RunWalkInput,
   type RunWalkUnknown,
 } from '../../../util/run-walk-solver'
+import { TRI_RACE_DISTANCES } from '../../../util/triathlon-calculator'
 
 export interface RunWalkRace {
-  key: string
   label: string
-  date: string | null
   distanceM: number
   /** Run-leg slowdown off the bike, as in the calendar's race projection. */
   penaltyPct: number
@@ -36,46 +34,22 @@ export const RUN_WALK_PATTERNS: readonly RunWalkPattern[] = [
   { label: 'no rest', runSec: 600, restSec: 0, restPaceSecKm: WALK_SEC_KM },
 ]
 
-const DISTANCES: readonly RunWalkRace[] = [
-  ['5k', 5000],
-  ['10k', 10000],
-  ['half', 21097.5],
-  ['marathon', 42195],
-].map(([label, distanceM]) => ({
-  key: `d-${label}`,
-  label: String(label),
-  date: null,
-  distanceM: Number(distanceM),
-  penaltyPct: 0,
-}))
+// The calculator's preset indices are part of its share URLs. Sort a separate list here.
+const FORMAT_ORDER = ['70.3', 'ironman', 't50', 't100', 'olympic', 'sprint']
+export const RUN_WALK_RACES: RunWalkRace[] = TRI_RACE_DISTANCES.map(([label, , , runKm]) => ({
+  label,
+  distanceM: runKm * 1000,
+  penaltyPct: TRIATHLON_RUN_PENALTY_PCT,
+})).sort((a, b) => FORMAT_ORDER.indexOf(a.label) - FORMAT_ORDER.indexOf(b.label))
 
-/** Upcoming triathlons and running races with a run leg, then the plain road distances. */
-export const runWalkRaces = (
-  renderData: TriathlonRenderData | undefined,
-  today = new Date().toISOString().slice(0, 10),
-): RunWalkRace[] => {
-  const races: RunWalkRace[] = []
-  for (const calendar of renderData?.calendars ?? [])
-    for (const event of calendar.events) {
-      if (event.kind !== 'triathlon' && event.kind !== 'running') continue
-      if (!event.date || event.date < today) continue
-      const spec = raceProjectionSpec(event)
-      const run = spec.legs.find(leg => leg.sport === 'run')
-      if (!run || !(run.distanceKm > 0)) continue
-      races.push({
-        key: event.id,
-        label: `${event.location.split(',')[0].toLowerCase()} ${event.format.toLowerCase()}`,
-        date: event.date,
-        distanceM: run.distanceKm * 1000,
-        penaltyPct: spec.runPenaltyPct,
-      })
-    }
-  races.sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
-  return [...races, ...DISTANCES]
-}
+export const RUN_WALK_ROAD: RunWalkRace[] = [
+  { label: '5k', distanceM: 5000, penaltyPct: 0 },
+  { label: '10k', distanceM: 10000, penaltyPct: 0 },
+  { label: 'half', distanceM: 21097.5, penaltyPct: 0 },
+  { label: 'marathon', distanceM: 42195, penaltyPct: 0 },
+]
 
-/** Run-leg estimate before the pace model loads: the calibrated run pace with the leg penalty. */
-export const flatModelSec = (race: RunWalkRace, paceSecKm: number): number =>
+export const runWalkSplitSec = (race: RunWalkRace, paceSecKm: number): number =>
   (race.distanceM / 1000) * paceSecKm * (1 + race.penaltyPct / 100)
 
 export const RUN_WALK_FIELDS: readonly {
@@ -92,12 +66,10 @@ export const RUN_WALK_FIELDS: readonly {
   { key: 'restPaceSecKm', label: 'rest pace', kind: 'pace', solves: 'rest' },
 ]
 
-export const RUN_WALK_SOLVE_LABEL: Record<RunWalkUnknown, string> = {
-  finish: 'finish',
-  run: 'run pace',
-  rest: 'rest pace',
-  restTime: 'rest for',
-}
+export const RUN_WALK_SOLVERS = RUN_WALK_FIELDS.flatMap(({ label, solves }) =>
+  solves ? [{ label, value: solves }] : [],
+)
+export const DEFAULT_RUN_WALK_SOLVER = RUN_WALK_SOLVERS.find(item => item.value === 'run')!
 
 const unitLabel = (kind: RunWalkFieldKind): { metric: string; imperial: string } | null =>
   kind === 'distance'
@@ -118,17 +90,6 @@ export const RUN_WALK_READOUTS: readonly [string, string][] = [
   ['model', 'estimated run split'],
 ]
 
-const SelectorRow = ({ label, children }: { label: string; children: ComponentChildren }) => (
-  <tr>
-    <th scope="row">{label}</th>
-    <td>
-      <div class="tri-rw-inst" role="group" aria-label={label}>
-        {children}
-      </div>
-    </td>
-  </tr>
-)
-
 const DIAL_R = 46
 
 export const RunWalkPanel = ({ renderData }: { renderData?: TriathlonRenderData }) => {
@@ -136,14 +97,12 @@ export const RunWalkPanel = ({ renderData }: { renderData?: TriathlonRenderData 
   const paceSecKm =
     analytics?.calibration.paces.find(pace => pace.sport === 'run')?.projected ?? 360
   const vThr = analytics?.thresholds.find(item => item.sport === 'run')?.vThr ?? null
-  const races = runWalkRaces(renderData)
-  const presets = Map.groupBy(races, item => (item.date ? 'race' : 'distance'))
-  const race = races[0]
+  const race = RUN_WALK_RACES[0]
   const pattern = RUN_WALK_PATTERNS[0]
-  const unknown: RunWalkUnknown = 'run'
+  const unknown = DEFAULT_RUN_WALK_SOLVER.value
   const input: RunWalkInput = {
     distanceM: race.distanceM,
-    finishSec: Math.round(flatModelSec(race, paceSecKm) / 60) * 60,
+    finishSec: Math.round(runWalkSplitSec(race, paceSecKm) / 60) * 60,
     runSec: pattern.runSec,
     restSec: pattern.restSec,
     runPaceSecKm: paceSecKm,
@@ -159,10 +118,11 @@ export const RunWalkPanel = ({ renderData }: { renderData?: TriathlonRenderData 
       aria-labelledby="tri-rw-title"
       data-pace={paceSecKm}
       data-threshold={vThr ? 1000 / vThr : undefined}
-      data-unknown={unknown}
     >
       <div class="tri-rw-head">
-        <h2 id="tri-rw-title">run / rest solver</h2>
+        <h2 id="tri-rw-title" tabindex={-1}>
+          run / walk solver
+        </h2>
         <div
           class="tri-rw-eq"
           role="math"
@@ -179,53 +139,20 @@ export const RunWalkPanel = ({ renderData }: { renderData?: TriathlonRenderData 
         </div>
       </div>
       <div class="tri-rw-controls">
-        <table class="tri-rw-presets" aria-label="run / rest settings">
+        <table class="tri-hp-tally tri-rw-presets" aria-label="run / walk settings">
           <tbody>
-            {Array.from(presets, ([label, options]) => (
-              <SelectorRow key={label} label={label}>
-                {options.map(item => (
-                  <button
-                    key={item.key}
-                    class={item.date ? 'tri-rw-event' : undefined}
-                    type="button"
-                    aria-pressed={item === race ? 'true' : 'false'}
-                    data-race={item.key}
-                    data-distance={item.distanceM}
-                    data-penalty={item.penaltyPct}
-                    data-model={flatModelSec(item, paceSecKm)}
-                    title={item.date ?? undefined}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </SelectorRow>
-            ))}
-            <SelectorRow label="intervals">
-              {RUN_WALK_PATTERNS.map((item, index) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  aria-pressed={index === 0 ? 'true' : 'false'}
-                  data-run={item.runSec}
-                  data-rest={item.restSec}
-                  data-rest-pace={item.restPaceSecKm}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </SelectorRow>
-            <SelectorRow label="solve for">
-              {Object.entries(RUN_WALK_SOLVE_LABEL).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  data-solve={key}
-                  aria-pressed={key === unknown ? 'true' : 'false'}
-                >
-                  {label}
-                </button>
-              ))}
-            </SelectorRow>
+            <tr>
+              <th scope="row">race</th>
+              <td id="tri-rw-race">{race.label}</td>
+            </tr>
+            <tr>
+              <th scope="row">intervals</th>
+              <td id="tri-rw-intervals">{pattern.label}</td>
+            </tr>
+            <tr>
+              <th scope="row">solve for</th>
+              <td id="tri-rw-solve">{DEFAULT_RUN_WALK_SOLVER.label}</td>
+            </tr>
           </tbody>
         </table>
         <div class="tri-rw-fields">

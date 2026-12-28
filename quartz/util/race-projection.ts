@@ -84,6 +84,8 @@ const formatLegs = (event: TriathlonCalendarEvent): [PaceSport, number, number][
   return []
 }
 
+export const TRIATHLON_RUN_PENALTY_PCT = 5
+
 export const raceProjectionSpec = (event: TriathlonCalendarEvent): RaceProjectionSpec => {
   const course = event.details?.course ?? []
   const defaults = formatLegs(event)
@@ -112,7 +114,8 @@ export const raceProjectionSpec = (event: TriathlonCalendarEvent): RaceProjectio
       }
     }),
     extraMinutes: event.kind === 'hyrox' ? null : event.kind === 'triathlon' ? 5 : 0,
-    runPenaltyPct: event.kind === 'hyrox' ? 10 : event.kind === 'triathlon' ? 5 : 0,
+    runPenaltyPct:
+      event.kind === 'hyrox' ? 10 : event.kind === 'triathlon' ? TRIATHLON_RUN_PENALTY_PCT : 0,
   }
 }
 

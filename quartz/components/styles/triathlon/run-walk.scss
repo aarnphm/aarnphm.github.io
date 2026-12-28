@@ -43,62 +43,20 @@
   gap: 0.75rem;
 }
 
-table.tri-rw-presets {
-  display: table;
-  table-layout: fixed;
-  width: 100%;
-  margin: 0;
-  border: 1px solid var(--pdf-instrument-frame);
-  border-collapse: separate;
-  border-spacing: 0;
-  font: inherit;
+.tri-rw-presets .g-select {
+  --control-font-size: 0.75rem;
+  --control-height: 24px;
+  width: min(15rem, 64vw);
+  text-align: start;
+  max-width: 100%;
+  margin-inline-start: auto;
 
-  th,
-  td {
-    padding: 0;
-    border: 0;
-    vertical-align: middle;
+  .g-select-trigger {
+    width: 100%;
   }
 
-  tr + tr > * {
-    border-top: 1px solid var(--ledger-line);
-  }
-
-  th {
-    box-sizing: border-box;
-    width: 7rem;
-    padding-inline: 0.75rem;
-    border-inline-end: 1px solid var(--ledger-line);
-    background: var(--ledger-surface);
-    color: var(--darkgray);
-    font-weight: 400;
-    text-align: left;
-  }
-}
-
-.tri-rw-inst {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1px;
-  background: var(--ledger-line);
-
-  button {
-    @include instrument.button(false);
-    flex: 1 0 0;
-    margin: 0;
-    min-width: 24px;
-    min-height: max(26px, var(--pdf-instrument-height));
-    padding-inline: 0.35rem;
-    border: 0;
-    border-radius: var(--radius-none);
-    background: var(--light);
-    font: inherit;
-    text-align: center;
-    text-wrap: balance;
-  }
-
-  .tri-rw-event {
-    flex-basis: 9.25rem;
+  @media (pointer: coarse) {
+    --control-height: 44px;
   }
 }
 
@@ -273,10 +231,6 @@ table.tri-rw-presets {
 }
 
 @media (pointer: coarse) {
-  .tri-rw-inst button {
-    min-width: 44px;
-  }
-
   .tri-rw-field input {
     font-size: 16px;
   }
@@ -299,49 +253,9 @@ table.tri-rw-presets {
   }
 }
 
-@container run-rest (max-width: 54rem) {
-  .tri-rw-inst .tri-rw-event {
-    flex-basis: 30%;
-  }
-}
-
-@container run-rest (max-width: 44rem) {
-  .tri-rw-inst [data-run] {
-    flex-basis: 45%;
-  }
-}
-
 @container run-rest (max-width: 35rem) {
   .tri-rw-eq {
     width: 100%;
-  }
-
-  table.tri-rw-presets {
-    th,
-    td {
-      display: block;
-      width: 100%;
-    }
-
-    th {
-      padding-block: 0.25rem;
-      border-inline-end: 0;
-      text-align: center;
-    }
-
-    td {
-      border-top: 1px solid var(--ledger-line);
-    }
-  }
-
-  .tri-rw-inst {
-    button {
-      padding-inline: 0.2rem;
-    }
-
-    .tri-rw-event {
-      flex-basis: 45%;
-    }
   }
 
   .tri-rw-out div {

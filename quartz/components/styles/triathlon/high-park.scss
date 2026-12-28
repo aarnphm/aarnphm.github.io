@@ -1,5 +1,70 @@
 @use './foundations' as *;
 
+.tri-fun {
+  position: relative;
+  width: 100%;
+  max-width: var(--tri-page-w);
+}
+
+.tri-fun-sections {
+  position: absolute;
+  top: 1.75rem;
+  left: calc(100% - 1px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--darkgray);
+  background: var(--light);
+  font: 0.75rem/1.4 var(--codeFont);
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 26px;
+    padding-inline: 0.75rem;
+    color: var(--darkgray);
+    text-decoration: none;
+    white-space: nowrap;
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--ledger-surface);
+      }
+    }
+
+    &[aria-current],
+    &[aria-current]:hover {
+      background: color-mix(in srgb, var(--tri-accent) 18%, var(--ledger-surface));
+      color: var(--dark);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.tri-hp-head,
+.tri-rw-head h2 {
+  scroll-margin-block-start: 1.75rem;
+}
+
+@media (48rem < width <= 76rem) {
+  .tri-fun {
+    max-width: min(var(--tri-page-w), calc(100vw - 7rem));
+  }
+
+  .tri-fun-sections {
+    writing-mode: vertical-rl;
+    flex-direction: row;
+  }
+}
+
 // /triathlon/fun: the High Park loops page. SVG drawn at build time; the client adds the lap
 // clock's hover and renders a ride's drop-down on first open (fun/high-park.ts). The drop-down
 // itself is styled in high-park-laps.scss.
@@ -17,7 +82,8 @@
   // Same window as tools, analytics and the calendar: page width, viewport height, scrolls inside.
   width: 100%;
   max-width: var(--tri-page-w);
-  height: calc(100dvh - 7rem);
+  --hp-window: calc(100dvh - 7rem);
+  height: var(--hp-window);
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -28,6 +94,12 @@
   color: var(--darkgray);
   font-family: var(--bodyFont);
   @include thin-scrollbar;
+
+  // Leave room to land on the solver without the end of the ride log above it.
+  > .tri-rw {
+    min-height: calc(var(--hp-window) - 4.75rem);
+    align-content: start;
+  }
 
   h1,
   h2 {
@@ -581,11 +653,35 @@
 }
 
 @media all and (max-width: 48rem) {
+  .tri-fun-sections {
+    position: sticky;
+    inset: 0 auto auto;
+    z-index: 3;
+    flex-direction: row;
+
+    a {
+      flex: 1;
+    }
+  }
+
+  .tri-hp-head {
+    scroll-margin-block-start: 4rem;
+  }
+
+  // document-defaults already reserves 4rem above a fragment on mobile.
+  .tri-rw-head h2 {
+    scroll-margin-block-start: 0;
+  }
+
   .tri-hp {
     height: auto;
     overflow: visible;
     padding: 0.5rem 0 3rem;
     border: none;
+
+    > .tri-rw {
+      min-height: var(--hp-window);
+    }
   }
 
   .tri-hp-spread {

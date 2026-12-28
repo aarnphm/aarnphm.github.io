@@ -8,7 +8,18 @@ import {
   type RunWalkResult,
   type RunWalkUnknown,
 } from '../../../util/run-walk-solver'
-import { RUN_WALK_FIELDS } from '../../pages/triathlon-panels/run-walk'
+import { buildSelect, type SelectGroup } from '../../controls/select'
+import {
+  DEFAULT_RUN_WALK_SOLVER,
+  RUN_WALK_FIELDS,
+  RUN_WALK_PATTERNS,
+  RUN_WALK_RACES,
+  RUN_WALK_ROAD,
+  RUN_WALK_SOLVERS,
+  runWalkSplitSec,
+  type RunWalkPattern,
+  type RunWalkRace,
+} from '../../pages/triathlon-panels/run-walk'
 
 const SOLVED_FIELD: Record<RunWalkUnknown, keyof RunWalkInput> = {
   finish: 'finishSec',
@@ -26,6 +37,10 @@ export const setupRunWalkSolver = (
 ): (() => void) | null => {
   const panel = root.querySelector<HTMLElement>('.tri-rw')
   if (!panel) return null
+  const raceCell = panel.querySelector<HTMLElement>('#tri-rw-race')
+  const intervalCell = panel.querySelector<HTMLElement>('#tri-rw-intervals')
+  const solveCell = panel.querySelector<HTMLElement>('#tri-rw-solve')
+  if (!raceCell || !intervalCell || !solveCell) return null
   const controller = new AbortController()
   const { signal } = controller
   const inputs = new Map<keyof RunWalkInput, HTMLInputElement>()
@@ -36,34 +51,30 @@ export const setupRunWalkSolver = (
   const field = (key: keyof RunWalkInput) => RUN_WALK_FIELDS.find(item => item.key === key)!
   const kind = (key: keyof RunWalkInput) => field(key).kind
   const label = (key: keyof RunWalkInput) => field(key).label
-  const races = Array.from(panel.querySelectorAll<HTMLButtonElement>('button[data-race]'))
-  const patterns = Array.from(panel.querySelectorAll<HTMLButtonElement>('button[data-run]'))
-  const solves = Array.from(panel.querySelectorAll<HTMLButtonElement>('button[data-solve]'))
   const runArc = panel.querySelector<SVGCircleElement>('.tri-rw-run')
   const cycle = panel.querySelector<HTMLElement>('.tri-rw-cycle')
   const status = panel.querySelector<HTMLElement>('.tri-rw-status')
   const out = (key: string) => panel.querySelector<HTMLElement>(`[data-out="${key}"]`)
   const thresholdSecKm = Number(panel.dataset.threshold) || null
 
-  let unknown = (panel.dataset.unknown as RunWalkUnknown | undefined) ?? 'run'
-  let race: HTMLButtonElement | null =
-    races.find(button => button.getAttribute('aria-pressed') === 'true') ?? races[0] ?? null
+  let unknown = DEFAULT_RUN_WALK_SOLVER.value
+  let race: RunWalkRace | null = RUN_WALK_RACES[0]
   let finishEdited = false
-  const pattern = patterns.find(button => button.getAttribute('aria-pressed') === 'true')
-  // Exact values from the buttons; the server's field text is rounded to imperial units.
+  const pattern = RUN_WALK_PATTERNS[0]
+  const paceSecKm = Number(panel.dataset.pace)
+  const forecasts = new Map<number, number>()
+  const modelSplit = () =>
+    race ? runWalkSplitSec(race, forecasts.get(race.distanceM) ?? paceSecKm) : 0
   const state: RunWalkInput = {
-    distanceM: Number(race?.dataset.distance),
+    distanceM: race.distanceM,
     finishSec: parseRunWalkField('time', inputs.get('finishSec')?.value ?? '', true),
-    runSec: Number(pattern?.dataset.run),
-    restSec: Number(pattern?.dataset.rest),
-    runPaceSecKm: Number(panel.dataset.pace),
-    restPaceSecKm: Number(pattern?.dataset.restPace),
+    runSec: pattern.runSec,
+    restSec: pattern.restSec,
+    runPaceSecKm: paceSecKm,
+    restPaceSecKm: pattern.restPaceSecKm,
   }
   let result: RunWalkResult = solveRunWalk(unknown, state)
 
-  const press = (group: HTMLButtonElement[], on: HTMLButtonElement | null) => {
-    for (const button of group) button.setAttribute('aria-pressed', String(button === on))
-  }
   const paceText = (secKm: number, imperial: boolean) =>
     `${formatRunWalkField('pace', secKm, imperial)}${imperial ? '/mi' : '/km'}`
 
@@ -81,12 +92,14 @@ export const setupRunWalkSolver = (
     }
     for (const unit of panel.querySelectorAll<HTMLElement>('.tri-rw-u'))
       unit.textContent = ` ${imperial ? unit.dataset.imperial : unit.dataset.metric}`
-    for (const button of solves)
-      button.setAttribute('aria-pressed', String(button.dataset.solve === unknown))
-    const model = Number(race?.dataset.model)
+    const model = modelSplit()
     const modelOut = out('model')
-    if (modelOut)
-      modelOut.textContent = race && model > 0 ? formatRunWalkField('time', model, true) : '–'
+    if (modelOut) {
+      modelOut.textContent = model > 0 ? formatRunWalkField('time', model, true) : '–'
+      if (race)
+        modelOut.dataset.modelSource = forecasts.has(race.distanceM) ? 'pace-model' : 'calibration'
+      else delete modelOut.dataset.modelSource
+    }
     if (status) status.textContent = result.ok ? '' : result.reason
     if (!result.ok) {
       for (const key of ['even', 'cost', 'share', 'cycles', 'rested', 'threshold', 'vertex']) {
@@ -147,17 +160,73 @@ export const setupRunWalkSolver = (
   }
 
   const applyModelFinish = () => {
-    const model = Number(race?.dataset.model)
+    const model = modelSplit()
     if (unknown !== 'finish' && model > 0) state.finishSec = Math.round(model / 60) * 60
   }
+
+  const select = <T>(
+    cell: HTMLElement,
+    groups: SelectGroup<T>[],
+    selected: T,
+    change: (value: T) => void,
+  ) => {
+    const picker = buildSelect({
+      id: `${cell.id}-options`,
+      label: cell.previousElementSibling!.textContent,
+      groups,
+      selected,
+      floating: true,
+      onSelect: value => {
+        change(value)
+        solve()
+        write()
+      },
+    })
+    cell.replaceChildren(picker.element)
+    signal.addEventListener('abort', picker.mount(), { once: true })
+    return picker
+  }
+  const choices = <T extends { label: string }>(items: readonly T[]) =>
+    items.map(value => ({ value, label: value.label }))
+  const custom = { value: null, label: 'custom' }
+  const races = select<RunWalkRace | null>(
+    raceCell,
+    [
+      { label: 'triathlon', options: choices(RUN_WALK_RACES) },
+      { label: 'running', options: choices(RUN_WALK_ROAD) },
+      { options: [custom] },
+    ],
+    race,
+    selected => {
+      race = selected
+      if (!race) return
+      state.distanceM = race.distanceM
+      finishEdited = false
+      applyModelFinish()
+    },
+  )
+  const intervals = select<RunWalkPattern | null>(
+    intervalCell,
+    [{ options: [...choices(RUN_WALK_PATTERNS), custom] }],
+    pattern,
+    selected => {
+      if (!selected) return
+      state.runSec = selected.runSec
+      state.restSec = selected.restSec
+      state.restPaceSecKm = selected.restPaceSecKm
+    },
+  )
+  select(solveCell, [{ options: RUN_WALK_SOLVERS }], unknown, selected => {
+    unknown = selected
+  })
 
   panel.addEventListener(
     'input',
     event => {
       const input = event.target
       if (!(input instanceof HTMLInputElement) || input.readOnly) return
-      const key = input.dataset.field as keyof RunWalkInput | undefined
-      if (!key || !inputs.has(key)) return
+      const key = RUN_WALK_FIELDS.find(item => item.key === input.dataset.field)?.key
+      if (!key) return
       const value = parseRunWalkField(kind(key), input.value, options.imperial())
       if (Number.isNaN(value)) {
         input.setAttribute('aria-invalid', 'true')
@@ -169,9 +238,10 @@ export const setupRunWalkSolver = (
       if (key === 'finishSec') finishEdited = true
       if (key === 'distanceM') {
         race = null
-        press(races, null)
+        races.setSelected(null)
       }
-      if (key === 'runSec' || key === 'restSec' || key === 'restPaceSecKm') press(patterns, null)
+      if (key === 'runSec' || key === 'restSec' || key === 'restPaceSecKm')
+        intervals.setSelected(null)
       solve()
       write(input)
     },
@@ -179,30 +249,6 @@ export const setupRunWalkSolver = (
   )
   // Leaving a field puts back the canonical text, or the last good value after a bad entry.
   panel.addEventListener('change', () => write(), { signal })
-  panel.addEventListener(
-    'click',
-    event => {
-      const button = (event.target as Element | null)?.closest<HTMLButtonElement>('button')
-      if (!button || !panel.contains(button)) return
-      if (button.dataset.race) {
-        race = button
-        press(races, button)
-        state.distanceM = Number(button.dataset.distance)
-        finishEdited = false
-        applyModelFinish()
-      } else if (button.dataset.run) {
-        press(patterns, button)
-        state.runSec = Number(button.dataset.run)
-        state.restSec = Number(button.dataset.rest)
-        state.restPaceSecKm = Number(button.dataset.restPace)
-      } else if (button.dataset.solve) {
-        unknown = button.dataset.solve as RunWalkUnknown
-      } else return
-      solve()
-      write()
-    },
-    { signal },
-  )
   const onUnit = () => write()
   window.addEventListener('tri:unit', onUnit)
 
@@ -212,8 +258,10 @@ export const setupRunWalkSolver = (
     if (!pace.forecaster?.ready && !(await pace.loading)) return
     const forecaster = pace.forecaster
     if (!forecaster?.ready || signal.aborted) return
-    for (const button of races) {
-      const distanceKm = Number(button.dataset.distance) / 1000
+    // The same distance can be a road race or a run off the bike. Only the latter has a penalty.
+    for (const { distanceM } of [...RUN_WALK_RACES, ...RUN_WALK_ROAD]) {
+      if (forecasts.has(distanceM)) continue
+      const distanceKm = distanceM / 1000
       const forecast = await forecaster.forecastLeg({
         sport: 'run',
         distanceKm,
@@ -224,10 +272,8 @@ export const setupRunWalkSolver = (
       })
       if (signal.aborted) return
       if (!forecast || !(forecast.mu > 0)) continue
-      const sec = ((distanceKm * 1000) / forecast.mu) * (1 + Number(button.dataset.penalty) / 100)
-      button.dataset.model = String(sec)
-      button.dataset.modelSource = 'pace-model'
-      if (button === race) {
+      forecasts.set(distanceM, 1000 / forecast.mu)
+      if (race?.distanceM === distanceM) {
         if (!finishEdited) applyModelFinish()
         solve()
         write()

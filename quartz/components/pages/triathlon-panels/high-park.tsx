@@ -396,44 +396,52 @@ export const HighParkPanel = ({
   const bike = loops.cycling
   const run = loops.running
   return (
-    <div class="tri-fun tri-hp" tabindex={-1} data-keyboard-scroll-scope>
-      <div class="tri-hp-head">
-        <h1 class="tri-hp-title">High Park</h1>
-        <button class="tri-hp-unit" type="button" aria-label="switch mph and km/h">
-          <span data-site-cursor-bracket>mph</span>
-        </button>
-      </div>
-      {bike.activities.length > 0 ? (
-        <>
-          <div class="tri-hp-spread">
-            <LoopMap loops={loops} data={bike} />
-            <div class="tri-hp-side">
-              <Tally data={bike} />
-              <LapClock data={bike} />
+    <div class="tri-fun">
+      <nav class="tri-fun-sections" aria-label="fun sections">
+        <a href="#high-park" aria-current="location">
+          High Park
+        </a>
+        <a href="#tri-rw-title">run / walk</a>
+      </nav>
+      <div class="tri-hp" tabindex={-1} data-keyboard-scroll-scope>
+        <div class="tri-hp-head" id="high-park" tabindex={-1}>
+          <h1 class="tri-hp-title">High Park</h1>
+          <button class="tri-hp-unit" type="button" aria-label="switch mph and km/h">
+            <span data-site-cursor-bracket>mph</span>
+          </button>
+        </div>
+        {bike.activities.length > 0 ? (
+          <>
+            <div class="tri-hp-spread">
+              <LoopMap loops={loops} data={bike} />
+              <div class="tri-hp-side">
+                <Tally data={bike} />
+                <LapClock data={bike} />
+              </div>
             </div>
-          </div>
-          <RideLog title="ride" data={bike} sport="bike" />
-          <LapData data={bike} sport="bike" />
-        </>
-      ) : (
-        <p class="tri-hp-empty">
-          no complete cycling loops matched in my synced activities yet.{' '}
-          <a class="internal" href="/triathlon/on">
-            open the activity log
-          </a>
-        </p>
-      )}
-      {run.activities.length > 0 ? (
-        <>
-          <RideLog title="run" data={run} sport="run" />
-          <LapData data={run} sport="run" />
-        </>
-      ) : (
-        <p class="tri-hp-empty">
-          <span>running</span> no full loop on foot yet.
-        </p>
-      )}
-      <RunWalkPanel renderData={renderData} />
+            <RideLog title="ride" data={bike} sport="bike" />
+            <LapData data={bike} sport="bike" />
+          </>
+        ) : (
+          <p class="tri-hp-empty">
+            no complete cycling loops matched in my synced activities yet.{' '}
+            <a class="internal" href="/triathlon/on">
+              open the activity log
+            </a>
+          </p>
+        )}
+        {run.activities.length > 0 ? (
+          <>
+            <RideLog title="run" data={run} sport="run" />
+            <LapData data={run} sport="run" />
+          </>
+        ) : (
+          <p class="tri-hp-empty">
+            <span>running</span> no full loop on foot yet.
+          </p>
+        )}
+        <RunWalkPanel renderData={renderData} />
+      </div>
     </div>
   )
 }

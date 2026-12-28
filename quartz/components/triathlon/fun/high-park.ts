@@ -87,7 +87,6 @@ export const setupHighParkHover = (
     }
   // The lap clock plots the cycling laps.
   const data = sports.get('bike') ?? { rides: [], points: [] }
-  if (sports.size === 0) return null
   const units = () => highParkUnits(unitControl.imperial())
   const clockSvg = panel.querySelector<SVGSVGElement>('.tri-hp-clock svg')
   const marker = clockSvg?.querySelector<SVGRectElement>('.tri-hp-hover') ?? null
@@ -226,6 +225,32 @@ export const setupHighParkHover = (
   }
   const onUnitClick = () => unitControl.toggle()
 
+  // The panel scrolls on desktop; on small screens the document scrolls instead.
+  const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.tri-fun-sections a'))
+  // Quartz updates the fragment without moving keyboard focus. Restore the inner scroll on reload too.
+  const focusSection = () => {
+    const link = links.find(item => item.hash === window.location.hash)
+    if (!link) return
+    const heading = panel.querySelector<HTMLElement>(link.hash)
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ behavior: 'instant' })
+  }
+  window.addEventListener('hashchange', focusSection)
+  focusSection()
+
+  const solver = panel.querySelector('.tri-rw')
+  const sections = new IntersectionObserver(
+    ([entry]) => {
+      const current = entry.intersectionRatio >= 0.1 ? '#tri-rw-title' : '#high-park'
+      for (const link of links) {
+        if (link.hash === current) link.setAttribute('aria-current', 'location')
+        else link.removeAttribute('aria-current')
+      }
+    },
+    { threshold: 0.1 },
+  )
+  if (solver) sections.observe(solver)
+
   panel.addEventListener('pointermove', onMove.onEvent)
   panel.addEventListener('pointerleave', onLeave)
   panel.addEventListener('scroll', hide, { passive: true })
@@ -237,6 +262,8 @@ export const setupHighParkHover = (
   for (const details of panel.querySelectorAll<HTMLDetailsElement>('.tri-hp-log details[open]'))
     onToggle({ target: details } as unknown as Event)
   return () => {
+    window.removeEventListener('hashchange', focusSection)
+    sections.disconnect()
     onMove.cancel()
     panel.removeEventListener('pointermove', onMove.onEvent)
     panel.removeEventListener('pointerleave', onLeave)
