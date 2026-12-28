@@ -19,6 +19,7 @@ import { applyActivityTracking, buildPayload, type StravaRawCache } from '../plu
 import { parseTrackingBlock } from '../plugins/stores/tracking'
 import { defaultProcessedContent } from '../plugins/vfile'
 import { moreStatRows, activityTableRows } from './triathlon-card'
+import { DEFAULT_TRIATHLON_PRESENTATION } from './triathlon-presentation'
 import {
   loadTrackedWahooFits,
   trackedWahooChangeEvents,
@@ -161,9 +162,41 @@ function temporary(t: TestContext) {
   return dir
 }
 
+test('uses the Strava virtual ride device in the computer row without guessing an Edge', () => {
+  const { strava, garmin } = sources()
+  const ride = strava.activities['101']
+  ride.name = 'Tempo'
+  garmin.activities['connect:55'].distanceM = ride.distance
+  const rows = (provider: GarminCache | null) => {
+    const raw = buildPayload(strava, null, provider).details['101']
+    const detail: unknown = JSON.parse(JSON.stringify(raw))
+    assert.ok(isActivityDetail(detail))
+    return activityTableRows(DEFAULT_TRIATHLON_PRESENTATION, detail).filter(
+      ([key]) => key === 'computer' || key === 'source',
+    )
+  }
+  ride.deviceName = 'Zwift'
+  assert.deepEqual(rows(garmin), [
+    ['computer', 'Zwift'],
+    ['source', 'Garmin'],
+  ])
+  ride.deviceName = '  rOuVy  '
+  assert.deepEqual(rows(null), [
+    ['computer', 'ROUVY'],
+    ['source', 'Strava'],
+  ])
+  ride.name = 'Zwift - ROUVY'
+  delete ride.deviceName
+  assert.deepEqual(rows(null), [['source', 'Strava']])
+  ride.deviceName = 'Zwift'
+  ride.sportType = 'Ride'
+  assert.deepEqual(rows(null), [['source', 'Strava']])
+})
+
 test('loads an uncached linked FIT and merges telemetry onto the virtual course without changing providers', t => {
   const dir = temporary(t)
   const { strava, garmin } = sources()
+  strava.activities['101'].deviceName = 'Rouvy'
   const before = structuredClone({ strava, garmin })
   const wahoo = loadTrackedWahooFits(null, strava, [entry], dir)!
   const wahooBefore = structuredClone(wahoo)
@@ -281,7 +314,7 @@ test('loads an uncached linked FIT and merges telemetry onto the virtual course 
   )
   assert.ok(
     moreStatRows(presentation, detail).some(
-      ([key, value]) => key === 'computer' && value === 'ELEMNT BOLT',
+      ([key, value]) => key === 'computer' && value === 'ELEMNT BOLT · ROUVY',
     ),
   )
   assert.ok(

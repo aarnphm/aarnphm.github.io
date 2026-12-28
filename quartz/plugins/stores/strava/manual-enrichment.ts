@@ -303,6 +303,7 @@ export function applyManualSauna(
       }
       detail.sport = 'sauna'
       detail.computer = null
+      delete detail.virtualRidePlatform
       detail.device = null
       detail.runWalk = null
       detail.name = entry.title ?? detail.name

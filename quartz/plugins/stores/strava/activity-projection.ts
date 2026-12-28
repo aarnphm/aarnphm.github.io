@@ -235,6 +235,11 @@ export function projectActivityDetail(
       originalCache.activityDetails?.[id]?.description,
     )
   if (sport === 'bike') {
+    if (original.sportType === 'VirtualRide') {
+      const device = original.deviceName?.trim().toLowerCase()
+      if (device === 'zwift') detail.virtualRidePlatform = 'Zwift'
+      if (device === 'rouvy') detail.virtualRidePlatform = 'ROUVY'
+    }
     const originalStreams = originalCache.streams?.[id]
     const terrain = cyclingPowerTerrain(a, originalStreams, garminMatch, garmin)
     const nativePowerOffsetS = wahooMatch

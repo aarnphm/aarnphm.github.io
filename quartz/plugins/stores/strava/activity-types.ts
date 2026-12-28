@@ -191,6 +191,7 @@ export interface StravaActivityDetail {
   equipment?: ActivityEquipment
   sources?: ActivitySource[]
   virtual?: boolean
+  virtualRidePlatform?: 'Zwift' | 'ROUVY'
   electric?: boolean
   commute?: boolean
   distanceSource?: 'garmin' | 'strava'

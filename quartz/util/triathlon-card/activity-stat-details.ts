@@ -97,9 +97,7 @@ export const moreStatRows = (
   if (d.averageRelativeHumidityPct != null)
     rows.push(['humidity', `${d.averageRelativeHumidityPct}%`])
   if (d.equipment) rows.push(['equipment', d.equipment.name ?? d.equipment.id])
-  const computer =
-    d.computerOverride ??
-    (d.computer ? (d.wahoo?.sourceDevice ?? COMPUTER_LABEL[d.computer]) : null)
+  const computer = activityComputerLabel(d)
   if (computer) rows.push(['computer', computer])
   if (
     d.device &&
@@ -153,6 +151,22 @@ export const activityEquipmentStatAttrs = (
     : undefined
 
 const COMPUTER_LABEL = { garmin: 'Edge 1050', wahoo: 'ELEMNT BOLT 3' } as const
+
+function activityComputerLabel(d: StravaActivityDetail): string | null {
+  const platform = d.virtualRidePlatform
+  if (platform) {
+    // A virtual course can match Garmin without identifying a physical Edge.
+    const device = d.computerOverride ?? d.wahoo?.sourceDevice ?? d.garmin?.sourceDevice
+    return device && device.trim().toLowerCase() !== platform.toLowerCase()
+      ? `${device} · ${platform}`
+      : platform
+  }
+  return (
+    d.computerOverride ??
+    (d.computer ? (d.wahoo?.sourceDevice ?? COMPUTER_LABEL[d.computer]) : null)
+  )
+}
+
 const DEVICE_LABEL: Record<ActivityDevice, string> = {
   'apple-watch-ultra-3': 'Apple Watch Ultra 3',
   'garmin-forerunner-970': 'Garmin Forerunner 970',

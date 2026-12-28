@@ -66,7 +66,18 @@ export const statRow = <N>(
 ): N => {
   const tr = f.el('tr', undefined, undefined, { ...attrs, 'data-stat-key': label })
   const description = attrs?.['data-source-description']
-  const cell = f.el('td', 'tri-act-stat-v', description ? undefined : value)
+  const platform = attrs?.['data-ride-platform']
+  // The shared plain-text value ends in the platform. Tag just that part in the table.
+  const text = platform ? value.slice(0, -platform.length) : value
+  const cell = f.el('td', 'tri-act-stat-v', description ? undefined : text)
+  if (platform)
+    f.add(
+      cell,
+      f.el('span', 'tri-activity-tag', platform, {
+        'data-activity-tag': platform.toLowerCase(),
+        title: `Strava · ${platform}`,
+      }),
+    )
   if (description)
     f.add(
       cell,

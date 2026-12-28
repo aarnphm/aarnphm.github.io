@@ -125,6 +125,13 @@
   color: var(--dark);
 }
 
+.tri-act-stat-v .tri-activity-tag {
+  padding-block: 0;
+  font-size: var(--text-meta);
+  line-height: 1;
+  text-transform: none;
+}
+
 .tri-act-stats tr[data-stat-key='wind'] .tri-act-stat-v {
   white-space: nowrap;
 }

@@ -137,6 +137,12 @@ export const isActivityDetail = (value: unknown): value is StravaActivityDetail 
       (!finite(value.trackLengthM) || value.trackLengthM <= 0)) ||
     !(value.commute === undefined || typeof value.commute === 'boolean') ||
     !(
+      value.virtualRidePlatform === undefined ||
+      (value.sport === 'bike' &&
+        value.virtual === true &&
+        (value.virtualRidePlatform === 'Zwift' || value.virtualRidePlatform === 'ROUVY'))
+    ) ||
+    !(
       value.raceSource === undefined ||
       value.raceSource === 'strava' ||
       value.raceSource === 'multisport'

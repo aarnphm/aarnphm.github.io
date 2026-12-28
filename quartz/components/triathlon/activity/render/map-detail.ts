@@ -109,6 +109,9 @@ export const renderMapDetail = (
           ? { 'data-training-effect-group': summaryTrainingEffectGroup }
           : ((label === 'source' ? activitySourceStatAttrs(d) : undefined) ??
               (label === 'equipment' ? activityEquipmentStatAttrs(d) : undefined) ??
+              (label === 'computer' && d.virtualRidePlatform
+                ? { 'data-ride-platform': d.virtualRidePlatform }
+                : undefined) ??
               activityAnalysisStatAttrs(d, label) ??
               (index >= primaryStatCount && label === 'humidity'
                 ? relativeHumidityStatAttrs(d)
