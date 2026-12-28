@@ -16,27 +16,31 @@
 .stream-search-input {
   flex: 1;
   padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
-  border: 1px solid var(--lightgray);
+  font-size: var(--text-ui);
+  border: 1px solid var(--darkgray);
   border-radius: var(--radius-none);
   background: var(--light);
   color: var(--dark);
   font-family: inherit;
-  transition: border-color 0.2s ease;
 
-  &:focus {
-    outline: none;
-    border-color: var(--secondary);
+  &:focus-visible {
+    outline: 2px solid var(--dark);
+    outline-offset: 2px;
   }
 
   &::placeholder {
-    color: var(--gray);
+    color: var(--darkgray);
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+    font-size: 16px;
   }
 }
 
 .stream-search-status {
-  font-size: 0.85rem;
-  color: var(--gray);
+  font-size: var(--text-meta);
+  color: var(--darkgray);
   margin-bottom: 1rem;
   padding: 0.25rem 0;
 }

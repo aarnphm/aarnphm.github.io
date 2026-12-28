@@ -159,7 +159,7 @@ const renderLoadFailure = (
   return item
 }
 
-const updateStatus = (form: HTMLFormElement, message: string): void => {
+const updateStatus = (form: HTMLElement, message: string): void => {
   let status = form.parentElement?.querySelector<HTMLElement>('.stream-search-status') ?? null
   if (!status && message) {
     status = document.createElement('div')
@@ -182,7 +182,7 @@ export const setupStreamSearch = ({
   mountEntry,
   signal,
 }: StreamSearchSetup): (() => void) | null => {
-  const form = root.querySelector<HTMLFormElement>('.stream-search-form')
+  const form = root.querySelector<HTMLElement>('.stream-search-form')
   const input = root.querySelector<HTMLInputElement>('.stream-search-input')
   if (!form || !input) return null
 
@@ -343,7 +343,6 @@ export const setupStreamSearch = ({
     void prepare().catch(() => {})
   }
 
-  const onSubmit = (event: SubmitEvent): void => event.preventDefault()
   const onPointerdown = (): void => {
     if (searchActive) return
     browseScrollY = window.scrollY
@@ -356,8 +355,10 @@ export const setupStreamSearch = ({
   input.addEventListener('pointerdown', onPointerdown, { signal })
   input.addEventListener('focus', onFocus, { signal })
   input.addEventListener('input', onInput, { signal })
-  form.addEventListener('submit', onSubmit, { signal })
   document.addEventListener('keydown', onShortcut, { capture: true, signal })
+
+  // The server-rendered field can receive input before the stream script loads.
+  if (input.value.trim()) onInput()
 
   return () => {
     searchVersion += 1

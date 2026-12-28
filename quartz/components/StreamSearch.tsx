@@ -13,16 +13,15 @@ export default ((userOpts?: Partial<StreamSearchOptions>) => {
 
     return (
       <div class="stream-search-container">
-        <form class="stream-search-form">
+        <search class="stream-search-form" aria-label="Stream">
           <input
             type="text"
-            name="q"
             class="stream-search-input"
             placeholder={opts.placeholder}
             autocomplete="off"
             aria-label="Search stream entries"
           />
-        </form>
+        </search>
       </div>
     )
   }

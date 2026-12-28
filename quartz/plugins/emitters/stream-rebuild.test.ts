@@ -13,6 +13,9 @@ import type { ProcessedContent } from '../vfile'
 import { emitContent } from '../../processors/emit'
 import { compileBaseConfig } from '../../util/base/compile'
 import { isFilePath, isFullSlug } from '../../util/path'
+import { referenceSourcePath } from '../../util/references/context'
+import { recordReferenceDependency } from '../../util/references/markdown'
+import { referenceElement } from '../../util/references/render'
 import { staticCssBundleKey, staticJsBundleKey } from '../../util/resource-bundles'
 import { getStaticResourcesFromPlugins } from '../../util/static-resources'
 import { defaultProcessedContent } from '../vfile'
@@ -31,12 +34,6 @@ function note(name: string, children: Element[]): ProcessedContent {
   result[0].children = children
   result[1].data.htmlAst = result[0]
   return result
-}
-
-function embed(target: string): Element {
-  return h('blockquote', { className: ['transclude'] }, [
-    h('a', { dataSlug: target, href: `./${target}` }, target),
-  ])
 }
 
 test('stream rebuilds every daily fragment and search text after a nested target changes', async t => {
@@ -105,7 +102,7 @@ test('stream rebuilds every daily fragment and search text after a nested target
       },
       plugins: { transformers: [], filters: [], emitters: [StreamPage(), StreamIndex()] },
     },
-    allFiles: [],
+    allFiles: ['nested.md', 'source.md', 'library.base'].filter(isFilePath),
     allSlugs: [],
     incremental: true,
     extractedStaticResources: new Map([
@@ -137,22 +134,31 @@ test('stream rebuilds every daily fragment and search text after a nested target
   })
   let book = note('library/book', [])
   book[1].data.frontmatter = { title: 'original book title', pageLayout: 'default' }
+  function embed([, file]: ProcessedContent, target: string, ...fragments: string[]): Element {
+    const request = recordReferenceDependency(ctx, file, {
+      target,
+      origin: referenceSourcePath(file.data),
+      fragments,
+      embed: true,
+      decodeUri: false,
+      implicitAlias: true,
+    })
+    return referenceElement(request)
+  }
+  const stream = note('stream', [])
   const entries: StreamEntry[] = ['2026-09-09', '2026-09-08'].map(date => {
-    const node = embed('nested')
-    node.data = { position: {} }
-    Object.assign(node.data, { streamEntryId: date, streamEntryContentIndex: 0 })
-    const view = embed('library/books')
-    view.data = { position: {} }
-    Object.assign(view.data, { streamEntryId: date, streamEntryContentIndex: 1 })
-    return { id: date, date, metadata: {}, content: [node, view] }
+    const content = [embed(stream, 'nested'), embed(stream, 'library', 'books')]
+    for (const [index, node] of content.entries()) {
+      assert.ok(node.data)
+      Object.assign(node.data, { streamEntryId: date, streamEntryContentIndex: index })
+    }
+    stream[0].children.push(...content)
+    return { id: date, date, metadata: {}, content }
   })
   const originalEntries = structuredClone(entries)
-  const stream = note(
-    'stream',
-    entries.flatMap(entry => entry.content).filter(node => node.type === 'element'),
-  )
   stream[1].data.streamData = { entries }
-  const nested = note('nested', [embed('source')])
+  const nested = note('nested', [])
+  nested[0].children.push(embed(nested, 'source'))
   let source = note('source', [h('p', 'before nested edit')])
   await emitContent(ctx, [source, nested, base, book, stream])
 

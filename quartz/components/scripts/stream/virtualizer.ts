@@ -159,7 +159,11 @@ export const setupStreamVirtualizer = (
     void slot.source
       .load()
       .then(entry => {
-        if (destroyed || signal.aborted || slot.node !== placeholder || !placeholder.isConnected) {
+        if (destroyed || signal.aborted || slot.node !== placeholder) return
+        slot.loading = false
+        // Search temporarily detaches the browse feed. A later sweep can reuse the cached day.
+        if (!placeholder.isConnected) {
+          placeholder.removeAttribute('aria-busy')
           return
         }
         copySlotState(placeholder, entry)
@@ -170,7 +174,6 @@ export const setupStreamVirtualizer = (
         placeholder.replaceWith(entry)
         slot.node = entry
         slot.mounted = true
-        slot.loading = false
         slot.source.mount(entry)
         observer.observe(entry)
         resizeObserver.observe(entry)
