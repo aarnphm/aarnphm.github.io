@@ -298,9 +298,13 @@
   background: var(--dark);
 }
 
-.tri-bar--race .tri-seg,
-.tri-seg[data-race-source] {
-  background: var(--tri-accent);
+.tri-bar--race,
+.tri-bar[data-multisport] {
+  gap: 0;
+
+  .tri-seg {
+    background: var(--tri-accent);
+  }
 }
 
 .tri-pop {
@@ -315,6 +319,14 @@
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+
+  &[data-placement='side']::before {
+    content: '';
+    position: absolute;
+    inset: -0.25rem;
+    z-index: -1;
+    background: var(--light);
+  }
 }
 
 .tri-pop-scroll {

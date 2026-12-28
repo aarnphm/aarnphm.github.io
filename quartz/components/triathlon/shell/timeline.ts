@@ -17,6 +17,7 @@ const OPEN_PANEL_SELECTOR = '.tri-calc-open, .tri-map-open, .tri-analytics-open,
 const DROP_TONE_COUNT = 8
 
 export const setup = (root: HTMLElement, context: TriathlonContext): (() => void) | null => {
+  const strip = root.querySelector<HTMLElement>('.tri-strip')
   const barsEl = root.querySelector<HTMLElement>('.tri-bars')
   const pop = root.querySelector<HTMLElement>('.tri-pop')
   const timeline = root.querySelector<HTMLElement>('.tri-scroll')
@@ -24,7 +25,7 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
   const timelinePinnedYear = root.querySelector<HTMLElement>('.tri-axis-pinned')
   const timelineYears = Array.from(root.querySelectorAll<HTMLElement>('.tri-axis-year'))
   const bars = Array.from(root.querySelectorAll<HTMLElement>('.tri-bar'))
-  if (!barsEl || !pop || bars.length === 0) return null
+  if (!strip || !barsEl || !pop || bars.length === 0) return null
 
   let active: HTMLElement | null = null
   let activeIdx = -1
@@ -50,7 +51,7 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
   const setData = (element: HTMLElement, key: string, value: string) => {
     if (element.dataset[key] !== value) element.dataset[key] = value
   }
-  const setStyle = (element: HTMLElement, key: 'left' | 'maxHeight' | 'top', value: string) => {
+  const setStyle = (element: HTMLElement, key: 'left' | 'top', value: string) => {
     if (element.style[key] !== value) element.style[key] = value
   }
 
@@ -115,10 +116,6 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
 
   const scroller = el('div', 'tri-pop-scroll')
   pop.appendChild(scroller)
-  const applyOverflow = (scrollTop: number, contentHeight: number, viewHeight: number) => {
-    pop.classList.toggle('tri-pop--top', scrollTop > 4)
-    pop.classList.toggle('tri-pop--more', contentHeight - viewHeight - scrollTop > 4)
-  }
 
   let audio: AudioContext | null = null
   let lastDrop = 0
@@ -207,6 +204,7 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
     setText(dateEl, prettyDate(bar.dataset.dateIso ?? ''))
     const day = activities.get(bar) ?? []
     const multisport = bar.hasAttribute('data-multisport')
+    const race = bar.classList.contains('tri-bar--race')
     multisportEl.hidden = !multisport
     if (day.length === 0 && !multisport) {
       const label = triText(context.presentation.locale, 'rest')
@@ -234,10 +232,10 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
       slot.item.style.display = ''
       const value = timelineActivityValue(context.presentation, activity)
       const aria = `${triText(context.presentation.locale, activity.sport)} · ${activity.name} · ${value}`
-      slot.entry.toggleAttribute('data-race', !!activity.raceSource)
+      slot.entry.toggleAttribute('data-race', race)
       slot.entry.setAttribute(
         'aria-label',
-        activity.raceSource ? aria + ' · ' + triText(context.presentation.locale, 'race') : aria,
+        race ? aria + ' · ' + triText(context.presentation.locale, 'race') : aria,
       )
       slot.entry.setAttribute('title', activity.name)
       const spec = getIconSpec(activity.sport, activity.electric)
@@ -272,27 +270,28 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
     }
     const popWidth = pop.offsetWidth
     const popHeight = pop.offsetHeight
-    const viewHeight = scroller.clientHeight
-    const contentHeight = scroller.scrollHeight
-    const scrollTop = scroller.scrollTop
-    const frameHeight = Math.max(0, popHeight - viewHeight)
-    const naturalHeight = contentHeight + frameHeight
+    const bounds = strip.getBoundingClientRect()
+    const above = timelineTop - gap - popHeight
     const below = timelineBottom + gap
-    const availableBelow = Math.max(0, window.innerHeight - inset - below)
-    const availableAbove = Math.max(0, timelineTop - gap - inset)
-    const placeBelow =
-      naturalHeight > availableAbove &&
-      (naturalHeight <= availableBelow || availableBelow >= availableAbove)
-    const availableHeight = placeBelow ? availableBelow : availableAbove
-    const maxContentHeight = Math.max(0, Math.floor(availableHeight - frameHeight))
-    const height = Math.min(naturalHeight, maxContentHeight + frameHeight)
-    const left = Math.max(inset, Math.min(cx - popWidth / 2, window.innerWidth - popWidth - inset))
-    const top = placeBelow ? below : Math.max(inset, timelineTop - gap - height)
-    setStyle(scroller, 'maxHeight', `${maxContentHeight}px`)
+    let placement = 'above'
+    let left = cx - popWidth / 2
+    let top = above
+    if (above < Math.max(inset, bounds.top)) {
+      if (below + popHeight <= Math.min(bounds.bottom, window.innerHeight - inset)) {
+        placement = 'below'
+        top = below
+      } else {
+        // A pointer-transparent preview can't be scrolled to reveal clipped legs.
+        placement = 'side'
+        left = cx < window.innerWidth / 2 ? cx + gap : cx - gap - popWidth
+        top = timelineTop
+      }
+    }
+    left = Math.max(inset, Math.min(left, window.innerWidth - popWidth - inset))
+    top = Math.max(inset, Math.min(top, window.innerHeight - popHeight - inset))
     setStyle(pop, 'left', `${left}px`)
     setStyle(pop, 'top', `${top}px`)
-    setData(pop, 'placement', placeBelow ? 'below' : 'above')
-    applyOverflow(scrollTop, contentHeight, Math.min(contentHeight, maxContentHeight))
+    setData(pop, 'placement', placement)
   }
   repositionActive = () => {
     if (active) place(active, activeIdx)

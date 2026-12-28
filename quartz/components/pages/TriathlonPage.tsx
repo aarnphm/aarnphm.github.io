@@ -3,9 +3,15 @@ import type {
   QuartzComponentConstructor,
   QuartzComponentProps,
 } from '../../types/component'
+import type { GarminMultisportSession } from '../../util/garmin-multisport'
 import type { TimelineActivity } from '../../util/triathlon-timeline'
 import { RACE_DISTANCES, type RaceDistance } from '../../plugins/stores/analytics'
-import { emptyPayload, type ActivityKind } from '../../plugins/stores/strava'
+import {
+  emptyPayload,
+  type ActivityKind,
+  type StravaDay,
+  type StravaPayload,
+} from '../../plugins/stores/strava'
 import { classNames } from '../../util/lang'
 import { joinSegments, pathToRoot, resolveRelative } from '../../util/path'
 import { TRI_RACE_DISTANCES } from '../../util/triathlon-calculator'
@@ -55,6 +61,44 @@ const timelinePxPerMin = (sport: ActivityKind): number => {
 
 const isRestKind = (sport: string): boolean => sport === 'treatment' || sport === 'yoga'
 
+// The home strip and its preview share one selection. The day log keeps the full payload.
+function timelineDay(
+  day: StravaDay,
+  details: StravaPayload['details'],
+  sessions: readonly GarminMultisportSession[],
+  authoredRace: boolean,
+) {
+  const tagged = day.items.filter(item => item.raceSource)
+  const recorded = tagged.length > 0 || day.hasMultisportRace
+  const groups = recorded ? sessions.filter(session => session.race) : sessions
+  let items = day.items
+  if (recorded) {
+    items = tagged
+    // Before Garmin grouping, a race swim could end exactly at the first tagged transition.
+    // Keep that leg on the authored triathlon without assigning it a Strava tag.
+    if (
+      authoredRace &&
+      !day.hasMultisport &&
+      tagged.some(item => item.sport === 'bike') &&
+      tagged.some(item => item.sport === 'run')
+    ) {
+      const previous = day.items[day.items.indexOf(tagged[0]) - 1]
+      const swim = previous?.sport === 'swim' && details[previous.id]
+      const first = details[tagged[0].id]
+      if (
+        swim &&
+        first &&
+        Date.parse(swim.start) + swim.elapsedTimeS * 1000 === Date.parse(first.start)
+      )
+        items.unshift(previous)
+    }
+  } else if (groups.length) {
+    const ids = new Set(groups.flatMap(session => session.legs.map(leg => leg.stravaId)))
+    items = day.items.filter(item => ids.has(item.id))
+  }
+  return { date: day.date, items, groups, race: authoredRace || recorded }
+}
+
 // A hard clamp at MAX_BAR flattens every build-block day into one height. Above KNEE_BAR the
 // day total follows KNEE + c·ln(1 + (h − KNEE)/c), with c solved so the longest day lands on
 // MAX_BAR: slope 1 at the knee, so short days keep their linear px/min and long days keep order.
@@ -99,11 +143,17 @@ export default (() => {
       }
     })
 
-    const dayBars = payload.days.map(d => {
-      if (d.hasMultisport && !d.items.length) {
-        const sessions = fileData.stravaPayload?.dailyAnalytics[d.date]?.multisport ?? []
-        const elapsed = sessions.reduce((sum, session) => sum + (session.elapsedTimeS ?? 0), 0)
+    const dayBars = payload.days.map(day => {
+      const d = timelineDay(
+        day,
+        payload.details,
+        fileData.stravaPayload?.dailyAnalytics[day.date]?.multisport ?? [],
+        raceDates.has(day.date),
+      )
+      if (d.groups.length && !d.items.length) {
+        const elapsed = d.groups.reduce((sum, session) => sum + (session.elapsedTimeS ?? 0), 0)
         return {
+          ...d,
           segRaw: [],
           scalable: Math.max(MIN_SEG, (elapsed / 60) * NORMALIZED_PX_PER_MIN),
           gaps: 0,
@@ -115,8 +165,8 @@ export default (() => {
           : Math.max(MIN_SEG, (it.durationS / 60) * timelinePxPerMin(it.sport)),
       )
       const scalable = d.items.reduce((a, it, i) => (isRestKind(it.sport) ? a : a + segRaw[i]), 0)
-      const gaps = Math.max(0, d.items.length - 1) * GAP_PX
-      return { segRaw, scalable, gaps }
+      const gaps = d.race || d.groups.length ? 0 : Math.max(0, d.items.length - 1) * GAP_PX
+      return { ...d, segRaw, scalable, gaps }
     })
     const compress = timelineCompress(
       dayBars.reduce((longest, bar) => Math.max(longest, bar.scalable + bar.gaps), 0),
@@ -177,18 +227,21 @@ export default (() => {
                     class="tri-bars"
                     aria-label={`${payload.totalCount} sessions, bar height by duration with cycling, running, walking, hiking, and sauna on the same scale, long days compressed`}
                   >
-                    {payload.days.map((d, dayIndex) => {
-                      const rest = !d.hasMultisport && d.items.length === 0
+                    {dayBars.map(d => {
+                      const multisport = d.groups.length > 0
+                      const rest = !multisport && d.items.length === 0
                       const track = trackByDate.get(d.date)
                       const daySlug = triathlonDaySlug(d.date)
-                      const { segRaw, scalable, gaps } = dayBars[dayIndex]
+                      const { segRaw, scalable, gaps } = d
                       const scale = scalable > 0 ? (compress(scalable + gaps) - gaps) / scalable : 1
                       return (
                         <a
-                          class={`tri-bar${rest ? '' : ' tri-bar--day'}${raceDates.has(d.date) ? ' tri-bar--race' : ''}`}
+                          class={`tri-bar${rest ? '' : ' tri-bar--day'}${d.race ? ' tri-bar--race' : ''}`}
                           href={daySlug ? resolveRelative(fileData.slug!, daySlug) : undefined}
-                          aria-label={d.hasMultisport ? d.date + ' · Garmin multisport' : d.date}
-                          data-multisport={d.hasMultisport}
+                          aria-label={[d.date, multisport && 'Garmin multisport', d.race && 'race']
+                            .filter(Boolean)
+                            .join(' · ')}
+                          data-multisport={multisport || undefined}
                           data-no-popover
                           data-ids={d.items.length ? d.items.map(i => i.id).join(',') : undefined}
                           data-date-iso={d.date}
