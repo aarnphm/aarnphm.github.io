@@ -15,32 +15,36 @@ body:is([data-slug='dating'], [data-slug^='dating/']) .header-content {
   }
 }
 
-body[data-slug='dating'][data-layout='newspaper']:not(.stack-mode)
-  article
+@media all and ($mobile) {
+  // The activity card sits two lists deep. Keep its four readouts apart on narrow slides.
+  [data-slug^='dating/slides/'] .slide-body ul:has(.strava-activities) {
+    padding-inline-start: 1.2em;
+  }
+}
+
+// Link previews mount their own articles on body, outside the newspaper.
+body[data-slug='dating'][data-layout='newspaper']:not(.stack-mode) :where(#quartz-root) article {
   :is(h1, h2, h3, h4, h5, h6) {
-  width: min(100%, var(--mag-measure));
-  margin-inline: auto;
-  text-align: start;
+    width: min(100%, var(--mag-measure));
+    margin-inline: auto;
+    text-align: start;
 
-  .collapse-toggle {
-    display: flex;
-    justify-content: flex-start;
+    .collapse-toggle {
+      display: flex;
+      justify-content: flex-start;
+    }
   }
-}
 
-body[data-slug='dating'][data-layout='newspaper']:not(.stack-mode)
-  article
   > section.collapsible-header[data-level='2']:nth-child(
-    n + 3 of section.collapsible-header[data-level='2']
-  ) {
-  .collapsible-header-content,
-  .two-cols {
-    columns: auto;
+      n + 3 of section.collapsible-header[data-level='2']
+    ) {
+    .collapsible-header-content,
+    .two-cols {
+      columns: auto;
+    }
   }
-}
 
-@container profile-page (min-width: 70rem) {
-  body[data-slug='dating'][data-layout='newspaper']:not(.stack-mode) article {
+  @container profile-page (min-width: 70rem) {
     section.collapsible-header[data-level='2'] {
       display: grid;
       grid-template-columns: minmax(0, 1fr);

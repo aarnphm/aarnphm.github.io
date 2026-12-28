@@ -2,16 +2,13 @@ import { rootNavSignal } from './root-lifecycle'
 
 const hydrated = new WeakMap<HTMLElement, AbortSignal>()
 
-function hydrateArticle(article: HTMLElement) {
-  if (article.closest('[data-layout]')?.getAttribute('data-layout') !== 'newspaper') return
-  const signal = rootNavSignal(article)
-  if (hydrated.get(article) === signal) return
-  hydrated.set(article, signal)
+function bindRunningHeads(article: HTMLElement, signal: AbortSignal) {
   const chapters = [
     ...article.querySelectorAll<HTMLElement>(
       "section.collapsible-header[data-level='2'] > .mag-running-head",
     ),
   ].map(head => ({ head, heading: head.parentElement?.querySelector('h2') ?? null }))
+  if (!chapters.length) return
   let frame = 0
   const updateHeads = () => {
     frame = 0
@@ -37,6 +34,14 @@ function hydrateArticle(article: HTMLElement) {
   scroller.addEventListener('scroll', scheduleHeads, { passive: true, signal })
   window.addEventListener('resize', scheduleHeads, { passive: true, signal: signal })
   signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true })
+}
+
+function hydrateArticle(article: HTMLElement) {
+  if (article.closest('[data-layout]')?.getAttribute('data-layout') !== 'newspaper') return
+  const signal = rootNavSignal(article)
+  if (hydrated.get(article) === signal) return
+  hydrated.set(article, signal)
+  bindRunningHeads(article, signal)
 
   // Below the rail width each note is folded under its paragraph (marginalia.scss); tapping the
   // mark (sidenote word or footnote square) opens or closes it. With the rail, a note already sits
@@ -184,8 +189,10 @@ function hydrateArticle(article: HTMLElement) {
 }
 
 function hydrate(root: Document | HTMLElement) {
-  if (root instanceof HTMLElement && root.matches('article')) hydrateArticle(root)
-  root.querySelectorAll<HTMLElement>('article').forEach(hydrateArticle)
+  // Empty slide shells must wait until the pager mounts their fragment.
+  const selector = 'article, .slide[data-loaded] > .slide-body'
+  if (root instanceof HTMLElement && root.matches(selector)) hydrateArticle(root)
+  root.querySelectorAll<HTMLElement>(selector).forEach(hydrateArticle)
 }
 
 document.addEventListener('nav', () => hydrate(document))

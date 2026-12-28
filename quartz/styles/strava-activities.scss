@@ -188,7 +188,8 @@
 // Narrow card: the name takes its own line above the four readouts.
 @container (max-width: 30rem) {
   .strava-activities-grid {
-    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, auto);
+    column-gap: var(--space-1);
   }
 
   .strava-activities-cols > :first-child {
