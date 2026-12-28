@@ -99,6 +99,10 @@ def main() -> None:
   import mlx.core as mx
   from mlx_vlm import load
 
+  # Varied token lengths otherwise retain allocator buffers until the machine swaps.
+  mx.set_memory_limit(6 * 1024**3)
+  mx.set_cache_limit(512 * 1024**2)
+
   root = Path(args.content) / args.directory / 'latent'
   side = root / json.loads((root / 'index.json').read_text())['hash']
   docs = json.loads((side / 'docs.json').read_text())
