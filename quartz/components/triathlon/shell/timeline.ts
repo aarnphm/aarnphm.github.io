@@ -1,7 +1,7 @@
 import type { TriathlonContext } from '../runtime/context'
 import type { TriathlonFormatter } from '../runtime/formatter'
 import { EBIKE_ICON, SPORT_ICON, type ActivityKind } from '../../../plugins/stores/strava'
-import { buildBattery, buildIcon } from '../../../util/triathlon-card/activity-icons'
+import { buildBattery, buildIcon, buildLayers } from '../../../util/triathlon-card/activity-icons'
 import { prettyDate } from '../../../util/triathlon-card/metric-text'
 import { timelineActivityValue } from '../../../util/triathlon-card/timeline-day-card'
 import { triText } from '../../../util/triathlon-i18n'
@@ -153,8 +153,17 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
   const domF = createDomFactory(context.presentation)
   const maxDayActivities = Math.max(1, ...Array.from(activities.values(), list => list.length))
   const cardEl = el('div', 'tri-timeline-card')
+  const headEl = el('div', 'tri-timeline-head')
   const dateEl = el('span', 'tri-pop-date')
-  const multisportEl = el('span', 'tri-timeline-value', 'Garmin multisport')
+  const multisportLabel = 'Garmin ' + triText(context.presentation.locale, 'multisport')
+  const multisportEl = el('span', 'tri-activity-tag', undefined, {
+    'data-activity-tag': 'multisport',
+    role: 'img',
+    'aria-label': multisportLabel,
+    title: multisportLabel,
+  })
+  multisportEl.append(buildLayers(domF))
+  headEl.append(dateEl, multisportEl)
   const restEl = el('span', 'tri-timeline-row tri-timeline-rest', undefined, { role: 'group' })
   const restValEl = el('span', 'tri-timeline-value', undefined, { 'data-i18n': 'rest' })
   restEl.append(buildBattery(domF), restValEl)
@@ -179,7 +188,7 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
     listEl.appendChild(item)
     return { item, entry, icon, paths, val }
   })
-  cardEl.append(dateEl, multisportEl, restEl, listEl)
+  cardEl.append(headEl, restEl, listEl)
   scroller.appendChild(cardEl)
 
   const iconSpecs = new Map<string, { cls: string; paths: string[] }>()
@@ -205,7 +214,7 @@ export const setup = (root: HTMLElement, context: TriathlonContext): (() => void
     const day = activities.get(bar) ?? []
     const multisport = bar.hasAttribute('data-multisport')
     const race = bar.classList.contains('tri-bar--race')
-    multisportEl.hidden = !multisport
+    multisportEl.style.display = multisport ? '' : 'none'
     if (day.length === 0 && !multisport) {
       const label = triText(context.presentation.locale, 'rest')
       restEl.setAttribute('aria-label', label)

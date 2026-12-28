@@ -354,6 +354,21 @@
   font-family: var(--codeFont);
 }
 
+.tri-timeline-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  .tri-activity-tag {
+    padding: 0 0.1rem;
+  }
+
+  .tri-ico {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}
+
 .tri-timeline-list {
   display: flex;
   flex-direction: column;
