@@ -409,10 +409,6 @@
   }
 }
 
-.tri-curve-readout-row--model[hidden] {
-  display: none;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .tri-curve-readout-row[href]:hover {
     background: transparent;
@@ -549,7 +545,7 @@
   background: color-mix(in srgb, var(--tri-accent) 18%, var(--light));
 }
 
-.tri-chart--hover .tri-curve-point:not([hidden]) {
+.tri-chart--hover .tri-curve-point {
   opacity: 1;
 }
 

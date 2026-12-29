@@ -137,6 +137,7 @@ export const buildPowerHist = <N>(f: TriNodeFactory<N>, d: StravaActivityDetail)
   const binSize = SWIM_POWER_BIN_SIZE
   const histMax = n * binSize
   const selected = hist.reduce((best, seconds, bin) => (seconds > hist[best] ? bin : best), 0)
+  const initialReadout = powerHistogramReadout(hist, selected, unit)
   let mx = 1
   for (const t of hist) if (t > mx) mx = t
   const s = f.svg('svg', {
@@ -152,7 +153,7 @@ export const buildPowerHist = <N>(f: TriNodeFactory<N>, d: StravaActivityDetail)
     'aria-valuemin': 0,
     'aria-valuemax': n - 1,
     'aria-valuenow': selected,
-    'aria-valuetext': powerHistogramReadout(hist, selected, unit),
+    'aria-valuetext': initialReadout,
   })
   hist.forEach((t, i) => {
     if (t <= 0) return
@@ -197,7 +198,7 @@ export const buildPowerHist = <N>(f: TriNodeFactory<N>, d: StravaActivityDetail)
       histXTicks,
     ),
   )
-  f.add(wrap, f.el('div', 'tri-chart-readout'))
+  f.add(wrap, f.el('div', 'tri-chart-readout', initialReadout))
   const cap = f.el('div', 'tri-elev-cap')
   f.add(cap, f.el('span', 'tri-ana-k', `0–${histMax - (swim ? 0 : 1)} ${unit}`))
   if (np != null)

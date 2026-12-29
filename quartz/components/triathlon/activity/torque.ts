@@ -1,14 +1,23 @@
 import { setText } from '../runtime/dom'
 
 export function setupTorqueCharts(scope: HTMLElement): () => void {
-  const showCell = (graph: SVGSVGElement, index: number): void => {
+  const cellCache = new WeakMap<SVGSVGElement, SVGRectElement[]>()
+  const cellsFor = (graph: SVGSVGElement): SVGRectElement[] => {
+    const cached = cellCache.get(graph)
+    if (cached) return cached
     const cells = Array.from(graph.querySelectorAll<SVGRectElement>('[data-torque-cell]'))
+    cellCache.set(graph, cells)
+    return cells
+  }
+  const showCell = (graph: SVGSVGElement, index: number): void => {
+    const cells = cellsFor(graph)
     const selected = Math.max(0, Math.min(cells.length - 1, index))
     const cell = cells[selected]
-    if (!cell) return
+    if (!cell || cell.classList.contains('tri-torque-cell--active')) return
     const text = cell.dataset.torqueCell ?? ''
-    for (const candidate of cells)
-      candidate.classList.toggle('tri-torque-cell--active', candidate === cell)
+    const previous = cells[Number(graph.getAttribute('aria-valuenow'))]
+    previous?.classList.remove('tri-torque-cell--active')
+    cell.classList.add('tri-torque-cell--active')
     graph.setAttribute('aria-valuenow', String(selected))
     graph.setAttribute('aria-valuetext', text)
     const readout = graph.closest('.tri-torque-cadence')?.querySelector('.tri-torque-readout')
@@ -40,8 +49,7 @@ export function setupTorqueCharts(scope: HTMLElement): () => void {
     const cell = event.target.closest<SVGRectElement>('[data-torque-cell]')
     const graph = cell?.closest<SVGSVGElement>('.tri-torque-density')
     if (!cell || !graph) return
-    const cells = Array.from(graph.querySelectorAll('[data-torque-cell]'))
-    showCell(graph, cells.indexOf(cell))
+    showCell(graph, cellsFor(graph).indexOf(cell))
   }
   const key = (event: KeyboardEvent): void => {
     if (!(event.target instanceof SVGSVGElement) || !event.target.matches('.tri-torque-density'))

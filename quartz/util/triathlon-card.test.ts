@@ -6780,8 +6780,8 @@ test('renders aligned swim trends with the selected activity average', () => {
   assert.equal(byClass(rendered, 'tri-swim-trend-current').length, 0)
   assert.equal(byClass(rendered, 'tri-swim-trend-area').length, 4)
   assert.deepEqual(
-    byClass(rendered, 'tri-swim-trend-hover').map(point => point.properties.hidden),
-    [true, true, true, true],
+    byClass(rendered, 'tri-swim-trend-hover').map(point => point.properties.ariaHidden),
+    ['true', 'true', 'true', 'true'],
   )
   assert.equal(byClass(rendered, 'tri-chart-cursor').length, 4)
   assert.deepEqual(byClass(pace, 'tri-swim-trend-readout').map(text), [

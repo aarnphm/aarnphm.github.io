@@ -221,7 +221,7 @@ export const buildPowerCurve = <N>(
       'aria-hidden': 'true',
       style: `left:${X(curve[0].s).toFixed(2)}%;top:${((Y(initialRef?.w ?? 0) / H) * 100).toFixed(2)}%`,
     }
-    if (!initialRef) attrs.hidden = ''
+    if (!initialRef) attrs.style += ';display:none'
     pointMarkers.push(f.el('span', 'tri-curve-point tri-curve-point--ref', undefined, attrs))
   }
   pointMarkers.push(
@@ -273,7 +273,7 @@ export const buildPowerCurve = <N>(
       'data-curve-w-prime': String(estimate.wPrimeJoules),
       'data-curve-model-min-seconds': String(minDuration),
       'data-curve-model-max-seconds': String(maxDuration),
-      hidden: '',
+      style: 'display:none',
     }
     const row = f.el(
       'span',
@@ -289,7 +289,7 @@ export const buildPowerCurve = <N>(
         undefined,
         { 'aria-hidden': 'true' },
       ),
-      f.el('strong', 'tri-curve-readout-value tri-curve-readout-value--model'),
+      f.el('strong', 'tri-curve-readout-value tri-curve-readout-value--model', '–'),
       f.el('span', 'tri-curve-readout-label tri-curve-readout-label--model', label),
     )
     f.add(readout, row)

@@ -14,9 +14,11 @@ export const syncPowerCurveActivityLink = (
     'data-power-activity-id',
     'data-power-activity-date',
     'aria-disabled',
-  ])
-    link.removeAttribute(name)
-  for (const [name, value] of Object.entries(attributes)) link.setAttribute(name, value)
+  ]) {
+    const value = attributes[name]
+    if (value == null) link.removeAttribute(name)
+    else if (link.getAttribute(name) !== value) link.setAttribute(name, value)
+  }
 }
 
 export const setupPowerCurveActivityLinks = (

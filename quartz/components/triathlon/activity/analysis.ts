@@ -124,6 +124,8 @@ export const linkScrub = (
     const cursor = svgEl?.querySelector<SVGElement>('.tri-elev-cursor')
     if (!svgEl || !cursor) continue
     const readout = el('div', 'tri-fig-readout')
+    // Keep the first scrub on the same text-only path as later samples.
+    readout.append(new Text())
     const readoutHost =
       (s.wrap.dataset.triTrace
         ? s.wrap.querySelector<HTMLElement>(':scope > .tri-elev-cap')

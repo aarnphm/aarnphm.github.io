@@ -35,6 +35,7 @@ export const buildRunWalkTrace = <N>(f: TriNodeFactory<N>, d: StravaActivityDeta
   const height = 30
   const rowY = (state: 'run' | 'walk' | 'idle'): number =>
     state === 'idle' ? 1 : state === 'walk' ? 11 : 21
+  const initialReadout = `0:00 · ${triText(f.presentation.locale, runWalkSegmentAt(runWalk.segments, 0)?.state ?? 'unavailable')}`
   const svgEl = f.svg('svg', {
     class: 'tri-elev tri-run-walk',
     viewBox: `0 0 ${width} ${height}`,
@@ -47,7 +48,7 @@ export const buildRunWalkTrace = <N>(f: TriNodeFactory<N>, d: StravaActivityDeta
     'aria-valuemin': 0,
     'aria-valuemax': runWalk.elapsedTimeS,
     'aria-valuenow': 0,
-    'aria-valuetext': `0:00 · ${triText(f.presentation.locale, runWalkSegmentAt(runWalk.segments, 0)?.state ?? 'unavailable')}`,
+    'aria-valuetext': initialReadout,
   })
   for (const segment of runWalk.segments) {
     const x = (segment.startElapsedS / runWalk.elapsedTimeS) * width
@@ -99,7 +100,7 @@ export const buildRunWalkTrace = <N>(f: TriNodeFactory<N>, d: StravaActivityDeta
     cap,
     f.el('span', 'tri-elev-d', triText(f.presentation.locale, 'run/walk')),
     summary,
-    f.el('span', 'tri-fig-readout tri-chart-readout'),
+    f.el('span', 'tri-fig-readout tri-chart-readout', initialReadout),
   )
   f.add(
     wrap,

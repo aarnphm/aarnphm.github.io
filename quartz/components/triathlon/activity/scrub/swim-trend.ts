@@ -123,7 +123,6 @@ export const showSwim = (
   cursor?.setAttribute('x2', hover.xPct.toFixed(2))
   point.style.left = `${hover.xPct.toFixed(2)}%`
   point.style.top = `${hover.yPct.toFixed(2)}%`
-  point.hidden = !activateChart
   setText(readoutPosition, swimActivityPointText(state.presentation().locale, swimTextPoint(hover)))
   setText(readoutValue, swimDisplayValue(state, kind, hover.value))
   svg.dataset.swimIndex = String(hover.index)

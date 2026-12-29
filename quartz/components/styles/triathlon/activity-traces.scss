@@ -163,6 +163,7 @@
 
 .tri-swim-trend-hover {
   position: absolute;
+  visibility: hidden;
   z-index: 2;
   box-sizing: border-box;
   width: 0.42rem;
@@ -171,6 +172,10 @@
   background: var(--tri-swim);
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.tri-chart--hover .tri-swim-trend-hover {
+  visibility: visible;
 }
 
 .tri-swim-trend .tri-chart-cursor {

@@ -240,7 +240,6 @@ const buildSwimTrendChart = <N>(
   )
   const hoverMarker = f.el('span', 'tri-swim-trend-hover', undefined, {
     'aria-hidden': 'true',
-    hidden: '',
     style: `left:${currentChartPoint.xPct.toFixed(2)}%;top:${currentChartPoint.yPct.toFixed(2)}%`,
   })
   const readout = f.el('div', 'tri-chart-readout tri-swim-trend-readout', undefined, {

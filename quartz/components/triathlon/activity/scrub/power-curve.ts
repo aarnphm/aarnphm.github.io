@@ -132,7 +132,7 @@ const syncCurveModelReadouts = (
       Number.isFinite(maxSeconds) &&
       seconds >= minSeconds &&
       seconds <= maxSeconds
-    row.hidden = !visible
+    row.style.display = visible ? '' : 'none'
     if (!visible) continue
     const watts = Math.round(criticalPower + wPrime / seconds)
     const value = row.querySelector<HTMLElement>('.tri-curve-readout-value--model')
@@ -160,7 +160,7 @@ const placeCurvePoint = (
   height: number,
 ): void => {
   if (!point) return
-  point.hidden = watts == null
+  point.style.display = watts == null ? 'none' : ''
   if (watts == null) return
   const y = height - (Math.min(maxWatts, Math.max(0, watts)) / maxWatts) * (height - 1)
   point.style.left = `${x.toFixed(2)}%`
@@ -219,7 +219,7 @@ export const showCurve = (
     }
     if (duration) setText(duration, zoneClock(hover.durationS))
     if (ride) setText(ride, curvePowerText(state, svg, hover.watts))
-    if (referenceRow) referenceRow.hidden = hover.referenceWatts == null
+    if (referenceRow) referenceRow.style.display = hover.referenceWatts == null ? 'none' : ''
     syncPowerCurveActivityLink(
       referenceRow instanceof HTMLAnchorElement ? referenceRow : null,
       nearestPowerCurvePoint(reference, hover.durationS),

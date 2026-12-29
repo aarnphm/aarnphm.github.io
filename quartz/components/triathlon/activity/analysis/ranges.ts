@@ -169,6 +169,11 @@ export const linkActivityAnalysis = (
   for (const readout of analysis?.querySelectorAll<HTMLElement>('[data-tri-analysis-readout]') ??
     [])
     readouts.add(readout)
+  for (const readout of readouts)
+    for (const field of readout.querySelectorAll(
+      '.tri-analysis-readout-label, .tri-analysis-readout-metrics',
+    ))
+      if (!field.firstChild) field.append(new Text())
   const stateHost = analysis ?? act
   const selectedKind = stateHost.dataset.selectedKind
   const selectedId = stateHost.dataset.selectedId

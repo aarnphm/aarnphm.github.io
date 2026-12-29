@@ -54,16 +54,10 @@ export const runWalkSegments = (svg: SVGSVGElement): GarminRunWalkSegment[] => {
   return segments
 }
 
-const deactivate = (wrap: HTMLElement): void => {
-  wrap.classList.remove('tri-chart--hover')
-  const point = wrap.querySelector<HTMLElement>('.tri-swim-trend-hover')
-  if (point) point.hidden = true
-}
-
 export const activate = (state: ScrubHoverState, wrap: HTMLElement): void => {
-  if (state.activeWrap && state.activeWrap !== wrap) deactivate(state.activeWrap)
+  if (state.activeWrap !== wrap) state.activeWrap?.classList.remove('tri-chart--hover')
   state.activeWrap = wrap
-  wrap.classList.add('tri-chart--hover')
+  wrap.classList.toggle('tri-chart--hover', true)
 }
 
 export const clearActiveBar = (state: ScrubHoverState): void => {
@@ -72,7 +66,7 @@ export const clearActiveBar = (state: ScrubHoverState): void => {
 }
 
 export const clear = (state: ScrubHoverState): void => {
-  if (state.activeWrap) deactivate(state.activeWrap)
+  state.activeWrap?.classList.remove('tri-chart--hover')
   clearActiveBar(state)
   state.activeWrap = null
 }
@@ -86,6 +80,7 @@ export const showHistogram = (
   const wrap = svg.closest<HTMLElement>('.tri-zone')
   if (!wrap || histogram.length === 0) return
   const bin = Math.max(0, Math.min(histogram.length - 1, requestedBin))
+  if (state.activeWrap === wrap && svg.getAttribute('aria-valuenow') === String(bin)) return
   const value = powerHistogramReadout(histogram, bin, svg.dataset.histUnit === 'idx' ? 'idx' : 'W')
   const cursor = svg.querySelector<SVGElement>('.tri-chart-cursor')
   cursor?.setAttribute('x1', String(bin + 0.5))

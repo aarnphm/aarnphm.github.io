@@ -497,25 +497,31 @@
   flex-wrap: wrap;
 
   > .tri-fig-readout {
-    position: static;
-    order: 1;
+    top: 0;
+    z-index: 2;
     min-width: 0;
-    margin-inline-start: auto;
+    width: 100%;
     padding: 0;
     transform: none;
     white-space: normal;
-    background: transparent;
+    text-align: right;
+    background: var(--light);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+
+    // A zero basis keeps the controls in place as the readout changes.
+    @container tri-activity (min-width: 48rem) {
+      position: static;
+      order: 1;
+      flex: 1 0 0;
+      width: auto;
+      white-space: nowrap;
+      background: transparent;
+    }
   }
 
   > :is(.tri-shift-settings, .tri-torque-controls) {
     order: 2;
-    margin-inline-start: auto;
-  }
-
-  &:has(> .tri-fig-readout) > :is(.tri-shift-settings, .tri-torque-controls) {
-    margin-inline-start: 0;
   }
 }
 

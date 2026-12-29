@@ -1,4 +1,5 @@
 import { marqueeCtl } from '../analytics/search'
+import { setText } from '../runtime/dom'
 
 export const setupMatchedActivities = (scope: HTMLElement): (() => void) => {
   const marquee = marqueeCtl()
@@ -7,6 +8,8 @@ export const setupMatchedActivities = (scope: HTMLElement): (() => void) => {
     return Number.isInteger(index) && index >= 0 ? index : null
   }
   const show = (section: HTMLElement, index: number): void => {
+    const current = section.querySelector<HTMLElement>('.tri-matched-point[data-selected="true"]')
+    if (current && indexOf(current) === index) return
     const points = section.querySelectorAll<HTMLElement>('.tri-matched-point')
     const rows = section.querySelectorAll<HTMLElement>('.tri-matched-table [data-matched-index]')
     let selected: HTMLElement | null = null
@@ -32,9 +35,9 @@ export const setupMatchedActivities = (scope: HTMLElement): (() => void) => {
     const title = section.querySelector<HTMLElement>('.tri-matched-readout-title')
     const value = section.querySelector<HTMLElement>('.tri-matched-readout-value')
     const delta = section.querySelector<HTMLElement>('.tri-matched-readout-delta')
-    if (title) title.textContent = selected.dataset.matchedTitle ?? ''
-    if (value) value.textContent = selected.dataset.matchedValue ?? ''
-    if (delta) delta.textContent = selected.dataset.matchedDelta ?? ''
+    if (title) setText(title, selected.dataset.matchedTitle ?? '')
+    if (value) setText(value, selected.dataset.matchedValue ?? '')
+    if (delta) setText(delta, selected.dataset.matchedDelta ?? '')
   }
   const restore = (section: HTMLElement): void => {
     const index = Number(section.dataset.matchedCurrentIndex)

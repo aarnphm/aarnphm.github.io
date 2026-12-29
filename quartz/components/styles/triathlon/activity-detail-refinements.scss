@@ -84,6 +84,13 @@
   display: grid;
   row-gap: 0.2rem;
   min-width: 0;
+
+  // Longer stride bins wrap; keep the shared plot row at a constant height.
+  @container tri-activity (max-width: 26rem) {
+    .tri-torque-readout {
+      min-height: 2lh;
+    }
+  }
 }
 
 .tri-run-stride-legend {
