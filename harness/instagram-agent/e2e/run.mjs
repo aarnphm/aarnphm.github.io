@@ -74,8 +74,8 @@ const reply = (trigger, limit) =>
     limit,
   )
 const polls = async count => {
-  const from = instagram.requests
-  await until(`${count} polls`, () => instagram.requests >= from + count)
+  const from = instagram.polls
+  await until(`${count} polls`, () => instagram.polls >= from + count)
 }
 
 const results = []
@@ -198,6 +198,20 @@ try {
     assert.equal((await reply(instagram.mention('1', 'plain'))).mentions, null)
     for (const row of ['Ana Lima,ana,yes', 'Bo Tran,bo,yes', 'cy,cy,yes'])
       assert.ok(gemini.first().includes(`\n${row},`))
+  })
+  await check('help? explains the bot in one message, without Gemini', async () => {
+    const [calls, sends] = [gemini.calls.length, instagram.sends.length]
+    const { text } = await reply(instagram.mention('5', 'Help?'))
+    for (const command of ['help?', 'memory?', 'usage?', 'system: <text>', 'system?', 'reset']) {
+      assert.ok(text.includes(command), command)
+    }
+    assert.match(text, /To follow up, reply to my message\.$/)
+    await polls(2)
+    assert.equal(instagram.sends.length, sends + 1)
+    assert.equal(gemini.calls.length, calls)
+    // A question that only starts with the word is still a question.
+    gemini.answer = 'sure'
+    assert.equal((await reply(instagram.mention('5', 'help me pick a movie'))).text, 'sure')
   })
   await check('the group can set, show and reset its prompt', async () => {
     await reply(instagram.mention('1', 'system: answer like a pirate'))

@@ -38,6 +38,8 @@ export async function fakeInstagram() {
     messages: [],
     sends: [],
     requests: 0,
+    /** How often the newest page was asked for. */
+    polls: 0,
     rejected: [],
     token: 'dtsg-1',
     csrf: 'csrf-0',
@@ -68,6 +70,10 @@ export async function fakeInstagram() {
         mentions: [{ offset: 0, length: 11, profile_range_type: 'PROFILE', user_fbid: '900' }],
         ...extra,
       }),
+  }
+  /** Changes a message the way someone would in the app. */
+  chat.edit = (message, text) => {
+    message.text_body = message.content.text_body = text
   }
   const page = end => {
     const from = Math.max(0, end - PAGE)
@@ -149,6 +155,7 @@ export async function fakeInstagram() {
     if (request.headers['x-csrftoken'] !== chat.csrf) chat.rejected.push('stale csrf token')
     const variables = JSON.parse(form.get('variables'))
     if (form.get('fb_api_req_friendly_name') === 'IGDThreadDetailQuery') {
+      chat.polls++
       const thread = {
         id: variables.thread_fbid,
         thread_title: 'test chat',

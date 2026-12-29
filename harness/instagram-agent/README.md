@@ -12,7 +12,8 @@ Meta's messaging API does not cover group chats, so this uses the Instagram web 
 | `@bot system: <text>`               | Sets the group's prompt, on top of `src/answer/prompt.ts`. Anyone can change it. |
 | `@bot system?`                      | Shows the group's prompt and who set it.                                         |
 | `@bot reset`                        | Clears the group's prompt.                                                       |
-| `@bot usage?`, `@bot memory?`       | Shows the spend, or what it remembers. Both are free.                            |
+| `@bot help?`                        | Says how to use it. Free, like the next two.                                     |
+| `@bot usage?`, `@bot memory?`       | Shows the spend, or what it remembers.                                           |
 
 ## Run it
 

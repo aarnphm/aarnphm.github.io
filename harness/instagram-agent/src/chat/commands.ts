@@ -5,6 +5,7 @@ export type Command =
   | { kind: 'set-prompt'; prompt: string }
   | { kind: 'show-prompt' }
   | { kind: 'reset-prompt' }
+  | { kind: 'show-help' }
   | { kind: 'show-usage' }
   | { kind: 'show-memory' }
 
@@ -42,6 +43,27 @@ export function findTags(text: string, members: ChatUser[]): Tag[] {
   })
 }
 
+/** The reply to "help?". It has to fit in one message. */
+export const helpText = (
+  username: string,
+) => `Mention me or reply to one of my messages, and ask in your own words. I can:
+- catch you up, or find who said what and when
+- open links, photos, videos and reels posted here
+- search the web, and draw formulas
+- call you by a nickname ("call me J")
+- keep a note ("remember that..."), or forget one
+
+Try "@${username} what did I miss since yesterday?"
+
+Commands, after @${username}:
+- help? shows this
+- memory? shows what I remember
+- usage? shows today's spend
+- system: <text> sets how I act for everyone
+- system? shows that, and reset clears it
+
+I read the whole chat, but not messages to me or my own answers. To follow up, reply to my message.`
+
 export function parseCommand(text: string, username: string): Command {
   const body = text
     .replace(handlePattern(username), ' ')
@@ -50,6 +72,7 @@ export function parseCommand(text: string, username: string): Command {
   const prompt = /^system\s*:\s*([\s\S]+)$/i.exec(body)?.[1]?.trim()
   if (prompt) return { kind: 'set-prompt', prompt }
   if (/^system\s*[?:]?$/i.test(body)) return { kind: 'show-prompt' }
+  if (/^help\s*[?!.]?$/i.test(body)) return { kind: 'show-help' }
   if (/^usage\s*\??$/i.test(body)) return { kind: 'show-usage' }
   if (/^memor(y|ies)\s*\??$/i.test(body)) return { kind: 'show-memory' }
   if (/^reset[.!]?$/i.test(body)) return { kind: 'reset-prompt' }

@@ -2,7 +2,7 @@ import type { Job } from '../chat/store'
 import type { InstagramClient } from '../instagram/client'
 import type { Thread } from '../instagram/data'
 import type { Outbox } from '../instagram/outbox'
-import { parseCommand, type Self } from '../chat/commands'
+import { helpText, parseCommand, type Self } from '../chat/commands'
 import { GeminiError } from '../gemini'
 import { toParts } from './message'
 import { type Deps, type Request, think } from './think'
@@ -45,7 +45,7 @@ export class Answers {
       )
     const command = parseCommand(message.text, self.username)
     if (command.kind !== 'ask') {
-      return reply(this.obey(command, store.names().get(sender) ?? 'someone'))
+      return reply(this.obey(command, store.names().get(sender) ?? 'someone', self))
     }
     if (store.answersSince(sender, Date.now() - USER_WINDOW_MS) >= USER_ANSWERS) {
       return store.closeJob(job.message_id, 'dropped')
@@ -76,7 +76,11 @@ export class Answers {
   }
 
   /** The commands that need no model, so they are free. */
-  private obey(command: Exclude<ReturnType<typeof parseCommand>, { kind: 'ask' }>, asker: string) {
+  private obey(
+    command: Exclude<ReturnType<typeof parseCommand>, { kind: 'ask' }>,
+    asker: string,
+    self: Self,
+  ) {
     const { store, memory, budget, at } = this.deps
     switch (command.kind) {
       case 'set-prompt':
@@ -91,6 +95,8 @@ export class Answers {
           ? `Set by ${prompt.set_by} at ${at(prompt.set_at)}:\n${prompt.text}`
           : 'No group prompt yet. Set one with "system: ..."'
       }
+      case 'show-help':
+        return helpText(self.username)
       case 'show-memory':
         return memory.report()
       case 'show-usage':
