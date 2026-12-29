@@ -449,8 +449,7 @@ export const renderDetail = (
       if (!interactive) return () => {}
       const cleanupCyclingPower = setupCyclingPowerCharts(wrap, presentation, d)
       const cleanupRunHeartCost = setupRunHeartCostCharts(wrap, presentation, d)
-      const routeMarker = wrap.querySelector<SVGElement>('.tri-route-cursor')
-      const controller = linkScrub(presentation, wrap, routeMarker, surfaces, d.route, d)
+      const controller = linkScrub(presentation, wrap, surfaces, d)
       return () => {
         cleanupCyclingPower()
         cleanupRunHeartCost()

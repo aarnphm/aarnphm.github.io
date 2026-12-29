@@ -5806,8 +5806,32 @@ test('starts the route and stream graphs with empty analysis highlights', () => 
   assert.equal(byClass(rendered, 'tri-elev-cursor').length, 7)
 })
 
+test('activity routes preserve GPS bends between chart samples and leave recording gaps open', () => {
+  const ride = detail({
+    virtual: true,
+    mapRoute: [
+      [
+        { lat: 0, lng: 0, d: 0 },
+        { lat: 0.03, lng: 0, d: 3 },
+        { lat: 0.03, lng: 0.03, d: 7 },
+        { lat: 0, lng: 0.03, d: 10 },
+      ],
+      [
+        { lat: 0, lng: 0.06, d: 20 },
+        { lat: 0, lng: 0.09, d: 23 },
+        { lat: 0.03, lng: 0.09, d: 26 },
+        { lat: 0.03, lng: 0.06, d: 30 },
+      ],
+    ],
+  })
+  const card = buildActivity(factory, ride, true)
+  const path = String(byClass(card, 'tri-route-path')[0].properties.d)
+  assert.deepEqual(path.match(/[ML]/g), ['M', 'L', 'L', 'L', 'M', 'L', 'L', 'L'])
+  assert.doesNotMatch(path, /NaN|Infinity/)
+})
+
 test('keeps an empty selected-route overlay available after deselection', () => {
-  const route = buildRoute(factory, analysisDetail().route)
+  const route = buildRoute(factory, detail())
   const selectedRoute = byClass(route, 'tri-route-selected')[0]
   assert.ok(selectedRoute)
   assert.equal(selectedRoute.properties.d, '')

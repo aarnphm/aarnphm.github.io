@@ -109,9 +109,6 @@ export const renderMapDetail = (
           ? { 'data-training-effect-group': summaryTrainingEffectGroup }
           : ((label === 'source' ? activitySourceStatAttrs(d) : undefined) ??
               (label === 'equipment' ? activityEquipmentStatAttrs(d) : undefined) ??
-              (label === 'computer' && d.virtualRidePlatform
-                ? { 'data-ride-platform': d.virtualRidePlatform }
-                : undefined) ??
               activityAnalysisStatAttrs(d, label) ??
               (index >= primaryStatCount && label === 'humidity'
                 ? relativeHumidityStatAttrs(d)
@@ -181,7 +178,6 @@ export const renderMapDetail = (
         const controller = linkScrub(
           presentation,
           wrap,
-          null,
           [
             ...physiologyScrubSurfaces(wrap, d, presentation),
             ...Array.from(
@@ -197,7 +193,6 @@ export const renderMapDetail = (
               trace => cyclingPowerScrubSurface(trace, d, presentation, opts?.onHover),
             ),
           ],
-          d.route,
           d,
           opts?.analysis ?? analysis,
           opts?.onRange,
@@ -233,7 +228,6 @@ export const renderMapDetail = (
   let active = Math.min(specs.length - 1, Math.max(0, opts?.initialMetric ?? 0))
   const routeSamples = d.route
   let graphDomain: ActivityAnalysisRange | null = null
-  let routeMarker: SVGElement | null = null
   let analysisController: ActivityAnalysisController | null = null
   let cleanupPowerTicks: (() => void) | null = null
   let linkedSurfaces: ScrubSurface[] = []
@@ -326,12 +320,10 @@ export const renderMapDetail = (
     analysisController = linkScrub(
       presentation,
       wrap,
-      routeMarker,
       [
         ...linkedSurfaces,
         ...(workoutAnalysis ? physiologyScrubSurfaces(workoutAnalysis, d, presentation) : []),
       ],
-      d.route,
       d,
       opts?.analysis,
       onRange,
@@ -356,13 +348,11 @@ export const renderMapDetail = (
       if (v < lo) lo = v
       if (v > hi) hi = v
     }
-    routeMarker = null
     if (opts?.mapMode) {
       figs.replaceChildren(buildHeatLegend(lo, hi, spec.fmt, spec.ramp))
     } else {
-      const heat = buildHeatRoute(d.route, spec.pick, spec.ramp, spec.zeroGap, spec.valid)
+      const heat = buildHeatRoute(d, spec.pick, spec.ramp, spec.zeroGap, spec.valid)
       figs.replaceChildren(heat, buildHeatLegend(lo, hi, spec.fmt, spec.ramp))
-      routeMarker = heat.querySelector<SVGElement>('.tri-route-cursor')
     }
     renderProfile()
     const tabs = Array.from(tablist.querySelectorAll<HTMLButtonElement>('.tri-map-tab'))

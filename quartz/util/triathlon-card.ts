@@ -104,7 +104,7 @@ export {
   buildActivityAnalyzeButton,
   buildAnalysisBar,
 } from './triathlon-card/analysis-presentation'
-export { buildRoute } from './triathlon-card/route-chart'
+export { activityRouteDrawing, buildRoute } from './triathlon-card/route-chart'
 export {
   axisFrame,
   axisNumber,

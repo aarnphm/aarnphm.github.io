@@ -179,8 +179,6 @@ export const buildActivity = <N>(
     statsTable(f, activityTableRows(f.presentation, d, fillMissingRunPower), (label, index) => {
       if (label === 'source') return activitySourceStatAttrs(d)
       if (label === 'equipment') return activityEquipmentStatAttrs(d)
-      if (label === 'computer' && d.virtualRidePlatform)
-        return { 'data-ride-platform': d.virtualRidePlatform }
       if (label === 'training effect')
         return { 'data-training-effect-group': summaryTrainingEffectGroup }
       const analysisAttrs = activityAnalysisStatAttrs(d, label)
@@ -233,7 +231,7 @@ export const buildActivity = <N>(
       'div',
       `tri-act-figs tri-act-figs--route${secondary ? ' tri-act-figs--split' : ''}`,
     )
-    f.add(figs, buildRoute(f, d.route))
+    f.add(figs, buildRoute(f, d))
     if (secondary) f.add(figs, secondary)
     if (analysis) f.add(figs, analysis)
     f.add(wrap, figs)

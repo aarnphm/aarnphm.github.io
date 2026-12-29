@@ -6,6 +6,7 @@ import {
   activityCyclingPowerPoints,
   activityCyclingTorquePoints,
   activityHeartRateTracePoints,
+  activityRouteDrawing,
   activityPhysiologyTracePoints,
   activityRunHeartCostPoints,
   activityTraceUsesElapsedAxis,
@@ -34,15 +35,15 @@ import { cyclingPowerReadout, cyclingPowerWindow } from '../cycling-power'
 import { runHeartCostReadout, runHeartCostWindow } from '../run-heart-cost'
 
 export const buildHeatRoute = (
-  route: StravaActivityDetail['route'],
+  detail: StravaActivityDetail,
   pick: (p: StravaActivityDetail['route'][number], i: number) => number,
   colors?: string[],
   zeroGap = false,
   valid?: (p: StravaActivityDetail['route'][number], i: number) => boolean,
 ): SVGElement => {
   const ramp = colors?.length ?? 7
-  const pad = 6
-  const span = 100 - pad * 2
+  const { route } = detail
+  const drawing = activityRouteDrawing(detail)
   const vals = route.map((p, i) => pick(p, i))
   const pool = vals.filter((v, index) =>
     valid && !valid(route[index], index) ? false : !zeroGap || v > 0,
@@ -54,8 +55,6 @@ export const buildHeatRoute = (
     if (v > hi) hi = v
   }
   const range = hi > lo ? hi - lo : 1
-  const sx = (p: StravaActivityDetail['route'][number]): number => pad + p.x * span
-  const sy = (p: StravaActivityDetail['route'][number]): number => pad + (1 - p.y) * span
   const s = svg('svg', {
     class: 'tri-route',
     viewBox: '0 0 100 100',
@@ -65,11 +64,13 @@ export const buildHeatRoute = (
   for (let i = 0; i < route.length - 1; i++) {
     if (valid && (!valid(route[i], i) || !valid(route[i + 1], i + 1))) continue
     if (zeroGap && (vals[i] <= 0 || vals[i + 1] <= 0)) continue
+    const d = drawing?.rangePath(route[i].d, route[i + 1].d)
+    if (!d) continue
     const mid = (vals[i] + vals[i + 1]) / 2
     const t = Math.min(1, Math.max(0, (mid - lo) / range))
     const bucket = Math.min(ramp, Math.max(1, Math.ceil(t * ramp) || 1))
     const attrs: Record<string, string | number> = {
-      d: `M ${sx(route[i]).toFixed(2)} ${sy(route[i]).toFixed(2)} L ${sx(route[i + 1]).toFixed(2)} ${sy(route[i + 1]).toFixed(2)}`,
+      d,
       class: colors ? 'tri-heat-seg' : `tri-heat-seg tri-heat--${bucket}`,
     }
     if (colors) attrs.style = `stroke: ${colors[bucket - 1]}`
