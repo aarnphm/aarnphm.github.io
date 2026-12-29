@@ -1,5 +1,12 @@
 import { cassette, DEFAULT_GEAR_CASSETTE, type GearCassettePresetGroup } from './presets'
 
+export const DURA_ACE_11_34 = cassette(
+  'shimano-dura-ace-r9200-11-34',
+  'Dura-Ace R9200 · 11–34 · 12s',
+  12,
+  [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34],
+)
+
 export const GEAR_CASSETTE_PRESET_GROUPS: readonly GearCassettePresetGroup[] = [
   {
     label: 'Shimano 12-speed',
@@ -17,12 +24,7 @@ export const GEAR_CASSETTE_PRESET_GROUPS: readonly GearCassettePresetGroup[] = [
         12,
         [11, 12, 13, 14, 15, 16, 17, 19, 21, 24, 27, 30],
       ),
-      cassette(
-        'shimano-dura-ace-r9200-11-34',
-        'Dura-Ace R9200 · 11–34 · 12s',
-        12,
-        [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34],
-      ),
+      DURA_ACE_11_34,
     ],
   },
   {
