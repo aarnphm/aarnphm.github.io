@@ -6,8 +6,7 @@
 #   insta-agent log [username]      newest 1,000 saved messages
 #   insta-agent ask <username> <text>   what it would answer that person, without posting
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
-#   insta-agent memory              the notes it keeps
-#   insta-agent forget <name>       delete one of those notes
+#   insta-agent memory              how it says the group talks, and people's notes
 #   insta-agent voice               relearn how the group talks now, instead of once a day
 #   insta-agent users               who is saved, and how much each wrote
 set -euo pipefail
@@ -95,10 +94,9 @@ case "${1:-}" in
   resume) call POST /resume ;;
   users) call GET /users ;;
   memory) call GET /memory ;;
-  forget) call DELETE "/memory?name=${2:?name of the note}" ;;
   voice) call POST /voice 90 ;;
   ask) ask "${2:-}" "${3:-}" ;;
   import) import_history "${2:-}" ;;
   log) call GET "/log${2:+?user=$2}" ;;
-  *) sed -n '2,12p' agent.sh; exit 1 ;;
+  *) sed -n '2,11p' agent.sh; exit 1 ;;
 esac

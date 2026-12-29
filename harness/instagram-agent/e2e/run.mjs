@@ -30,6 +30,7 @@ const vars = {
   INSTAGRAM_COOKIES: 'sessionid=s1; csrftoken=old; ds_user_id=90; other=dropped',
   INSTAGRAM_THREAD_ID: '777',
   ADMIN_TOKEN: 'admin',
+  DAILY_USD: '3',
   POLL_ACTIVE_MS: '150',
   POLL_IDLE_MS: '150',
 }

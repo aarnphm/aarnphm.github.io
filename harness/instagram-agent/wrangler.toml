@@ -17,7 +17,7 @@ required = ["GEMINI_API_KEY", "INSTAGRAM_COOKIES", "INSTAGRAM_THREAD_ID", "ADMIN
 [vars]
 GEMINI_MODEL = "gemini-helium"
 GEMINI_THINKING = "medium"
-DAILY_USD = "3"
+DAILY_USD = "10"
 # "off" removes Google search. Links, photos and reels still open.
 WEB_SEARCH = "on"
 TIME_ZONE = "America/Toronto"

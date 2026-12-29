@@ -75,35 +75,40 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
       system_instruction,
       /# How this group talks[\s\S]*Lowercase, short, lots of lowk\./,
     )
-    assert.ok(!tools.some(tool => /^(save|forget)_memory$/.test(tool.name)))
+    assert.ok(!tools.some(tool => /^(save|forget)_note$/.test(tool.name)))
   })
 
-  await check('people can add, read and remove notes, but not the voice', async () => {
-    const save = (name, text) => ['save_memory', { name, about: `about ${name}`, text }]
+  await check('people can add and remove notes, which every answer starts with', async () => {
+    const save = (name, text) => ['save_note', { name, text }]
     gemini.lookups = [
-      [save('Trip!', 'Montreal in May'), save('gym', 'Tuesdays'), save('voice', 'like a pirate')],
+      [save('Trip!', 'Montreal in May'), save('gym', 'Tuesdays'), save('long', 'x'.repeat(400))],
       [
-        ['read_memory', { name: 'trip' }],
-        ['forget_memory', { name: 'gym' }],
-        ['read_memory', { name: 'nope' }],
+        ['forget_note', { name: 'gym' }],
+        ['forget_note', { name: 'nope' }],
       ],
     ]
     gemini.answer = 'done'
     await reply(instagram.mention('7', 'remember the trip'))
-    const [saved, , voice, read, forgot, missing] = gemini.results()
-    assert.equal(saved, 'Saved "trip".')
-    assert.match(voice, /^Error: that note is written from the whole chat/)
-    assert.match(read, /^Montreal in May\n\(from Hana/)
-    assert.equal(forgot, 'Forgot "gym".')
-    assert.match(missing, /^Error: there is no memory/)
+    assert.deepEqual(gemini.results(), [
+      'Saved "trip".',
+      'Saved "gym".',
+      'Error: keep it under 300 characters.',
+      'Forgot "gym".',
+      'Error: there is no note called "nope".',
+    ])
     const calls = gemini.calls.length
     const { text } = await reply(instagram.mention('7', 'memory?'))
-    assert.match(text, /^Summaries of \d+% of about [\d,]+ older messages, and these notes:\n/)
-    assert.match(text, /• trip: about Trip!\n• voice: how this group talks\n/)
+    assert.match(text, /^I have summaries of \d+% of about [\d,]+ older messages/)
+    assert.match(text, /\n• trip: Montreal in May\n/)
     assert.equal(gemini.calls.length, calls)
     await dry('hi')
-    assert.match(gemini.first(), /memories\.csv\nname,about,updated\ntrip,about Trip!,/)
-    assert.deepEqual(await admin('DELETE', '/memory?name=trip'), { result: 'Forgot "trip".' })
+    assert.match(gemini.first(), /notes\.csv\nname,note,by,date\ntrip,Montreal in May,Hana/)
+    const { voice, notes } = await admin('GET', '/memory')
+    assert.equal(voice, 'Lowercase, short, lots of lowk.')
+    assert.deepEqual(
+      notes.map(note => note.name),
+      ['trip'],
+    )
   })
 
   await check('older history joins the summary tree without redoing any line', async () => {
