@@ -1,35 +1,15 @@
 import type { StravaActivityDetail } from '../../../plugins/stores/strava'
 import type { TriathlonContext } from '../runtime/context'
-import {
-  zoneClock,
-  scrubDist,
-  cyclingWorkoutLaps,
-  cyclingWorkoutPowerSummary,
-  swimWorkoutLaps,
-  activityAnalysisAvailable,
-} from '../../../util/triathlon-card'
+import { zoneClock, scrubDist, activityAnalysisAvailable } from '../../../util/triathlon-card'
 import { triText } from '../../../util/triathlon-i18n'
 import { myWindsockLogoLink } from '../../../util/triathlon-mywindsock'
 import { gpsSegments } from '../maps/model'
-import { el, svg } from '../runtime/dom'
-import { activityScrubIndexAt } from './analysis'
-import { bindActivityComparisonGraph, type ActivityComparisonScrubState } from './comparison-graph'
+import { el } from '../runtime/dom'
 import { mountActivityComparisonMap, type ActivityComparisonMapController } from './comparison-map'
 import { buildActivityMapControls } from './map-controls'
 import { loadMyWindsockGraphs } from './mywindsock-graphs'
-import { buildActivityRangePicker } from './range-picker'
-import {
-  workspaceTraceDomain,
-  workspaceTracePaths,
-  workspaceTraceY,
-  workspaceTraces,
-  workspaceValueAt,
-  workspaceTimeline,
-  workspaceLocationAt,
-  myWindsockWorkspaceTraces,
-  type WorkspaceAxis,
-  type WorkspaceTrace,
-} from './workspace-data'
+import { workspaceTraces, myWindsockWorkspaceTraces, type WorkspaceTrace } from './workspace-data'
+import { buildWorkspacePlot } from './workspace/plot'
 
 const buildWorkspace = (
   host: HTMLElement,
@@ -40,31 +20,11 @@ const buildWorkspace = (
   const text = (key: string): string => triText(presentation.locale, key)
   const d = activity
   const traces = workspaceTraces(d, presentation)
-  const timeline = workspaceTimeline(d)
   const hasGps = gpsSegments(d).length > 0
   const selected = new Set<string>(traces.length ? [traces[0].id] : [])
   if (d.analyses.native.myWindsockArchive && traces.some(trace => trace.id === 'wind'))
     selected.add('wind')
-  const laps = cyclingWorkoutLaps(d)
-  const swimLaps = new Map(
-    (d.sport === 'swim' ? swimWorkoutLaps(d) : []).map(lap => [lap.range.id, lap]),
-  )
-  const swimPaceTrace = traces.find(trace => trace.id === 'swim-pace')
-  const lapColor = `color-mix(in srgb, var(--tri-${d.sport === 'swim' ? 'swim' : 'bike'}) 55%, var(--dark))`
-  let axis: WorkspaceAxis = 'time'
-  let range: StravaActivityDetail['analysisRanges'][number] | null = null
   let map: ActivityComparisonMapController | null = null
-  const state: ActivityComparisonScrubState = { fraction: 0, selectedFraction: 0 }
-  const maxTime = Math.max(
-    d.elapsedTimeS,
-    ...traces.map(trace => trace.samples.at(-1)?.elapsedS ?? 0),
-    1,
-  )
-  const maxDistance = Math.max(
-    d.distanceKm,
-    ...traces.map(trace => trace.samples.at(-1)?.distanceKm ?? 0),
-  )
-  const hasDistance = timeline.some(point => point.distanceKm > 0)
   const header = el('div', 'tri-workspace-summary')
   header.append(
     el(
@@ -74,10 +34,6 @@ const buildWorkspace = (
     ),
   )
   const toolbar = el('div', 'tri-workspace-toolbar')
-  const axes = el('div', 'tri-workspace-switches', undefined, {
-    role: 'group',
-    'aria-label': text('graph axis'),
-  })
   const stage = el('div', 'tri-workspace-stage')
   const mapPanel = el('div', 'tri-workspace-map-panel')
   const mapHost = el('div', 'tri-workspace-map', undefined, {
@@ -98,70 +54,6 @@ const buildWorkspace = (
   )
   const mapControls = buildActivityMapControls(text)
   mapPanel.append(mapHost, mapControls.element, attribution)
-  const plotPanel = el('div', 'tri-workspace-plot-panel', undefined, {
-    role: 'region',
-    'aria-label': text('activity graph axes'),
-    tabindex: '0',
-  })
-  const scrollHint = el('span', 'tri-workspace-scroll-hint', text('scroll to see all axes'))
-  scrollHint.hidden = true
-  const readout = el('div', 'tri-workspace-position')
-  const position = el('span', 'tri-workspace-location')
-  const currentValues = el('div', 'tri-workspace-values')
-  readout.append(position, currentValues)
-  const chart = el('div', 'tri-workspace-chart')
-  const startAxes = el('div', 'tri-workspace-y-axes tri-workspace-y-axes--start')
-  const endAxes = el('div', 'tri-workspace-y-axes tri-workspace-y-axes--end')
-  const graph = svg('svg', {
-    class: 'tri-workspace-graph',
-    viewBox: '0 0 100 100',
-    preserveAspectRatio: 'none',
-    role: 'slider',
-    tabindex: 0,
-    'aria-label': text('activity graph'),
-    'aria-valuemin': 0,
-    'aria-valuemax': 100,
-    'aria-valuenow': 0,
-  })
-  const grid = svg('g', { class: 'tri-workspace-grid' })
-  for (const y of [0, 25, 50, 75, 100]) grid.append(svg('line', { x1: 0, x2: 100, y1: y, y2: y }))
-  const lines = svg('g', { class: 'tri-workspace-traces' })
-  const lapBands = svg('g', { class: 'tri-workspace-laps' })
-  lapBands.style.setProperty(
-    '--tri-workspace-lap-color',
-    d.sport === 'swim' ? 'var(--tri-swim)' : 'var(--tri-bike)',
-  )
-  const lapAverage = svg('line', {
-    class: 'tri-workspace-lap-average',
-    x1: 0,
-    x2: 100,
-    y1: 100,
-    y2: 100,
-  })
-  const lapHighlight = svg('rect', { class: 'tri-workspace-lap-highlight' })
-  const cursor = svg('line', { class: 'tri-workspace-cursor', x1: 0, x2: 0, y1: 0, y2: 100 })
-  graph.append(lapBands, grid, lines, lapAverage, lapHighlight, cursor)
-  const lapLabels = el('div', 'tri-workspace-lap-labels', undefined, { 'aria-hidden': 'true' })
-  const fitLapLabels = (): void => {
-    lapLabels.hidden = lapLabels.childElementCount === 0
-    if (lapLabels.hidden) return
-    let visible = 0
-    for (const label of lapLabels.querySelectorAll<HTMLElement>('span')) {
-      const textRange = document.createRange()
-      textRange.selectNodeContents(label)
-      const fits =
-        textRange.getBoundingClientRect().width + 8 <= label.getBoundingClientRect().width
-      label.style.visibility = fits ? '' : 'hidden'
-      if (fits) visible++
-    }
-    lapLabels.hidden = visible === 0
-  }
-  const ticks = el('div', 'tri-workspace-ticks')
-  const plotHead = el('div', 'tri-workspace-plot-head')
-  const lapStats = el('div', 'tri-workspace-lap-stats')
-  plotHead.append(readout, axes, lapStats)
-  chart.append(plotHead, startAxes, graph, endAxes, lapLabels, ticks)
-  plotPanel.append(chart)
   const controls = el('div', 'tri-workspace-trace-controls', undefined, {
     role: 'group',
     'aria-label': text('graph overlays'),
@@ -185,250 +77,12 @@ const buildWorkspace = (
     }
   }
   addTraceControls(traces)
-  const bounds = (): [number, number] =>
-    axis === 'time'
-      ? [range?.startElapsedS ?? 0, range?.endElapsedS ?? maxTime]
-      : [range?.startDistanceKm ?? 0, range?.endDistanceKm ?? maxDistance]
-  const formatAxis = (value: number): string =>
-    axis === 'time' ? zoneClock(value) : scrubDist(presentation, value, d.sport)
-  const sampleAt = (fraction: number): { elapsedS: number; distanceKm: number } => {
-    const [start, end] = bounds()
-    const position = start + fraction * (end - start)
-    return workspaceLocationAt(timeline, axis, position)
-  }
-  const show = (fraction: number): void => {
-    state.fraction = fraction
-    const point = sampleAt(fraction)
-    const location = `${zoneClock(point.elapsedS)}${hasDistance ? ` · ${scrubDist(presentation, point.distanceKm, d.sport)}` : ''}`
-    const lap = laps.find(
-      lap =>
-        point.elapsedS >= lap.range.startElapsedS &&
-        (point.elapsedS < lap.range.endElapsedS ||
-          (lap === laps.at(-1) && point.elapsedS === lap.range.endElapsedS)),
-    )
-    const lapLabel = lap ? `${text('lap')} ${lap.index}` : ''
-    position.textContent = `${location}${lap ? ` · ${lapLabel}` : ''}`
-    currentValues.replaceChildren()
-    const descriptions = [location]
-    if (lap) descriptions.push(lapLabel)
-    const addValue = (id: string, color: string, label: string, formatted: string): void => {
-      const description = `${label} ${formatted}`
-      const item = el('span', 'tri-workspace-current-value', formatted, {
-        'data-cursor-trace': id,
-        title: description,
-        'aria-label': description,
-      })
-      item.style.setProperty('--trace-color', color)
-      currentValues.append(item)
-      descriptions.push(description)
-    }
-    if (lap?.powerWatts != null)
-      addValue(
-        'laps',
-        lapColor,
-        `${lapLabel} ${text('average power')}`,
-        `${Math.round(lap.powerWatts)} W`,
-      )
-    const swimLap = lap ? swimLaps.get(lap.range.id) : undefined
-    if (swimLap && swimPaceTrace && selected.has(swimPaceTrace.id))
-      addValue('laps', lapColor, `${lapLabel} ${text('pace')}`, swimPaceTrace.format(swimLap.paceS))
-    for (const trace of traces) {
-      if (!selected.has(trace.id)) continue
-      const value = workspaceValueAt(trace, point.elapsedS)
-      const formatted = value == null ? '—' : trace.format(value)
-      const label = text(trace.label)
-      const source = trace.source
-        ? ` · ${trace.source}`
-        : trace.estimated
-          ? ` · ${text('Garden estimate')}`
-          : ''
-      addValue(trace.id, trace.color, `${label}${source}`, formatted)
-    }
-    let activeBand: SVGRectElement | null = null
-    for (const element of lapBands.querySelectorAll<SVGRectElement>('rect[data-lap]')) {
-      const active = element.getAttribute('data-lap') === lap?.range.id
-      element.toggleAttribute('data-active', active)
-      if (active) activeBand = element
-    }
-    lapHighlight.style.display = activeBand && activeBand.height.baseVal.value > 0 ? '' : 'none'
-    for (const attribute of ['x', 'y', 'width', 'height']) {
-      const value = activeBand?.getAttribute(attribute)
-      if (value != null) lapHighlight.setAttribute(attribute, value)
-    }
-    const x = (fraction * 100).toFixed(3)
-    cursor.setAttribute('x1', x)
-    cursor.setAttribute('x2', x)
-    graph.setAttribute('aria-valuenow', `${Math.round(fraction * 100)}`)
-    graph.setAttribute('aria-valuetext', descriptions.join(' · '))
-    map?.showCursors(point.distanceKm)
-  }
-  const draw = (): void => {
-    const [start, end] = bounds()
-    const visibleLaps = laps.filter(lap => {
-      const left = axis === 'time' ? lap.range.startElapsedS : lap.range.startDistanceKm
-      const right = axis === 'time' ? lap.range.endElapsedS : lap.range.endDistanceKm
-      return right > start && left < end
-    })
-    const lapSummary = cyclingWorkoutPowerSummary(visibleLaps)
-    const swimPaceDomain =
-      swimPaceTrace && selected.has(swimPaceTrace.id) ? workspaceTraceDomain(swimPaceTrace) : null
-    lapBands.replaceChildren()
-    lapLabels.replaceChildren()
-    lapLabels.hidden = !visibleLaps.length
-    lapAverage.style.display = lapSummary ? '' : 'none'
-    lapStats.replaceChildren()
-    if (lapSummary) {
-      const y = 100 - (lapSummary.average / lapSummary.maximum) * 100
-      lapAverage.setAttribute('y1', String(y))
-      lapAverage.setAttribute('y2', String(y))
-      lapStats.append(
-        ...[
-          `${text('highest')} ${Math.round(lapSummary.highest)} W`,
-          `${text('avg')} ${Math.round(lapSummary.average)} W`,
-          `${text('lowest')} ${Math.round(lapSummary.lowest)} W`,
-        ].map(value => el('span', undefined, value)),
-      )
-      lapStats.title = `${text('Laps').toLocaleLowerCase()} · ${text('average power')}`
-    }
-    for (const lap of visibleLaps) {
-      const lapStart = axis === 'time' ? lap.range.startElapsedS : lap.range.startDistanceKm
-      const lapEnd = axis === 'time' ? lap.range.endElapsedS : lap.range.endDistanceKm
-      const left = Math.max(start, lapStart)
-      const right = Math.min(end, lapEnd)
-      if (right <= left) continue
-      const x = ((left - start) / (end - start)) * 100
-      const width = ((right - left) / (end - start)) * 100
-      const swimLap = swimLaps.get(lap.range.id)
-      const height =
-        swimLap && swimPaceDomain
-          ? 100 - workspaceTraceY(swimLap.paceS, swimPaceDomain)
-          : lapSummary && lap.powerWatts != null
-            ? (lap.powerWatts / lapSummary.maximum) * 100
-            : 0
-      const band = svg('rect', {
-        x,
-        y: 100 - height,
-        width,
-        height,
-        'data-lap': lap.range.id,
-        'data-lap-watts': lap.powerWatts ?? '',
-        'data-lap-pace': swimLap?.paceS ?? '',
-        class: 'tri-workspace-lap',
-      })
-      const title = svg('title', {})
-      title.textContent = `${text('lap')} ${lap.index} · ${zoneClock(lap.range.durationS)}${swimLap && swimPaceTrace ? ` · ${swimPaceTrace.format(swimLap.paceS)}` : lap.powerWatts == null ? '' : ` · ${Math.round(lap.powerWatts)} W`}`
-      band.append(title)
-      lapBands.append(band, svg('line', { x1: x, x2: x, y1: 0, y2: 100 }))
-      lapLabels.append(
-        el('span', undefined, String(lap.index), {
-          style: `inset-inline-start:${x + width / 2}%;inline-size:${width}%`,
-        }),
-      )
-    }
-    startAxes.replaceChildren()
-    endAxes.replaceChildren()
-    const addAxis = (
-      parent: HTMLElement,
-      trace: Pick<WorkspaceTrace, 'id' | 'label' | 'format'> &
-        Partial<Pick<WorkspaceTrace, 'color'>>,
-      low: number,
-      high: number,
-    ): void => {
-      const label = `${text(trace.label)} ${text('graph axis')}`
-      const verticalAxis = el('div', 'tri-workspace-y-axis', undefined, {
-        role: 'group',
-        'data-axis-trace': trace.id,
-        'aria-label': label,
-        title: label,
-      })
-      const scale = el('div', 'tri-workspace-y-ticks')
-      if (trace.color) verticalAxis.style.setProperty('--trace-color', trace.color)
-      const fractions = low === high ? [0.5] : [0, 0.25, 0.5, 0.75, 1]
-      const labels = fractions.map(fraction => {
-        const formatted = trace.format(high - fraction * (high - low))
-        return formatted.match(/^[+-]?\d[\d,]*(?::\d{2})*(?:\.\d+)?/)?.[0] ?? formatted
-      })
-      verticalAxis.style.setProperty(
-        '--tri-workspace-axis-chars',
-        String(Math.max(...labels.map(value => value.length))),
-      )
-      scale.append(
-        ...fractions.map((fraction, index) =>
-          el('span', undefined, labels[index], { style: `inset-block-start: ${fraction * 100}%` }),
-        ),
-      )
-      verticalAxis.append(scale)
-      parent.append(verticalAxis)
-    }
-    const activeTraces = [...selected].flatMap(id => traces.filter(trace => trace.id === id))
-    const firstTrace = activeTraces[0]
-    if (firstTrace) addAxis(startAxes, firstTrace, ...workspaceTraceDomain(firstTrace))
-    if (lapSummary)
-      addAxis(
-        endAxes,
-        {
-          id: 'laps',
-          label: 'lap average power',
-          color: lapColor,
-          format: value => `${Math.round(value)} W`,
-        },
-        0,
-        lapSummary.maximum,
-      )
-    const axisGroups = new Set(firstTrace ? [firstTrace.axisGroup ?? firstTrace.id] : [])
-    for (const trace of activeTraces.slice(1)) {
-      const group = trace.axisGroup ?? trace.id
-      if (axisGroups.has(group)) continue
-      axisGroups.add(group)
-      const side = startAxes.childElementCount <= endAxes.childElementCount ? startAxes : endAxes
-      addAxis(side, trace, ...workspaceTraceDomain(trace))
-    }
-    lines.replaceChildren()
-    for (const trace of traces) {
-      if (!selected.has(trace.id)) continue
-      const paths = workspaceTracePaths(trace, axis, start, end)
-      const group = svg('g', { 'data-overlay': trace.id, style: `--trace-color: ${trace.color}` })
-      if (trace.id === 'elevation')
-        group.append(svg('path', { class: 'tri-workspace-elevation', d: paths.area }))
-      group.append(svg('path', { class: 'tri-workspace-line', d: paths.line }))
-      lines.append(group)
-    }
-    ticks.replaceChildren(
-      ...[0, 0.25, 0.5, 0.75, 1].map(fraction =>
-        el('span', undefined, formatAxis(start + fraction * (end - start))),
-      ),
-    )
-    fitLapLabels()
-    show(state.selectedFraction ?? state.fraction)
-  }
-  const axisButtons = new Map<WorkspaceAxis, HTMLElement>()
-  for (const mode of ['time', 'distance'] satisfies WorkspaceAxis[]) {
-    const button = el('button', undefined, text(mode), {
-      type: 'button',
-      'data-workspace-axis': mode,
-      'aria-pressed': String(mode === axis),
-      ...(mode === 'distance' && !hasDistance ? { disabled: '' } : {}),
-    })
-    axisButtons.set(mode, button)
-    axes.append(button)
-  }
-  const rangePicker = buildActivityRangePicker(d, text, nextRange => {
-    range = nextRange
-    axisButtons
-      .get('distance')
-      ?.toggleAttribute(
-        'disabled',
-        !hasDistance || (range != null && range.endDistanceKm <= range.startDistanceKm),
-      )
-    if (axis === 'distance' && range && range.endDistanceKm <= range.startDistanceKm) {
-      axis = 'time'
-      for (const [key, item] of axisButtons) item.setAttribute('aria-pressed', String(key === axis))
-    }
-    state.selectedFraction = 0
-    draw()
-  })
-  toolbar.append(header, rangePicker.element)
-  stage.append(plotPanel, scrollHint, controls)
+
+  const plot = buildWorkspacePlot(d, presentation, traces, selected, distanceKm =>
+    map?.showCursors(distanceKm),
+  )
+  toolbar.append(header, plot.rangePicker)
+  stage.append(plot.plotPanel, plot.scrollHint, controls)
   host.append(toolbar)
   if (hasGps) host.append(mapPanel)
   host.append(stage)
@@ -487,7 +141,7 @@ const buildWorkspace = (
       windCaptured.setAttribute('datetime', archive.capturedAt)
       windCaptured.textContent = `captured ${archive.capturedAt.slice(0, 10)}`
       windCaptured.title = `Captured ${archive.capturedAt}. Native chart traces use their own elapsed clock; distance follows the recorded route clock.`
-      draw()
+      plot.draw()
     } catch (error) {
       if (windRequest.signal.aborted || !host.isConnected) return
       windStatus.hidden = false
@@ -510,54 +164,26 @@ const buildWorkspace = (
       if (selected.has(traceId)) selected.delete(traceId)
       else selected.add(traceId)
       button.setAttribute('aria-pressed', String(selected.has(traceId)))
-      draw()
+      plot.draw()
     }
     const nextAxis = button.dataset.workspaceAxis
-    if (nextAxis === 'time' || nextAxis === 'distance') {
-      axis = nextAxis
-      for (const [key, item] of axisButtons) item.setAttribute('aria-pressed', String(key === axis))
-      draw()
-    }
+    if (nextAxis === 'time' || nextAxis === 'distance') plot.setAxis(nextAxis)
   }
   host.addEventListener('click', onClick)
-  const cleanupGraph = bindActivityComparisonGraph(
-    graph,
-    state,
-    show,
-    (_source, restore) => restore(),
-    (_source, restore) => restore(),
-    () => {},
-    0.005,
-  )
-  draw()
+  plot.draw()
   if (archiveReference) void loadWind()
-  const resize = new ResizeObserver(() => {
-    fitLapLabels()
-    scrollHint.hidden = chart.scrollWidth <= plotPanel.clientWidth
-  })
-  resize.observe(plotPanel)
-  resize.observe(chart)
   if (hasGps)
     map = mountActivityComparisonMap(mapHost, [d], {
       unavailableText: text('map unavailable'),
       distance: presentation.distance,
-      onScrub: distanceKm => {
-        const [start, end] = bounds()
-        const index = activityScrubIndexAt(d.route, distanceKm)
-        const point = d.route[index]
-        const position = axis === 'time' ? point?.elapsedS : distanceKm
-        if (position == null) return
-        show(Math.min(1, Math.max(0, (position - start) / Math.max(end - start, 0.001))))
-      },
-      onLeave: () => show(state.selectedFraction ?? state.fraction),
+      onScrub: plot.onScrub,
+      onLeave: plot.onLeave,
     })
   return () => {
     windRequest.abort()
-    resize.disconnect()
-    cleanupGraph()
+    plot.dispose()
     map?.destroy()
     host.removeEventListener('click', onClick)
-    rangePicker.dispose()
     mapControls.dispose()
   }
 }

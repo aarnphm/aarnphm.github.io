@@ -1,13 +1,14 @@
 import type { StravaActivityDetail, StravaMapPoint } from '../../../plugins/stores/strava'
 import type { DistanceSystem } from '../../../util/triathlon-presentation'
-import type { TriathlonMapboxMap } from '../maps/mapbox'
+import type { MapboxMarker, TriathlonMapboxMap } from '../maps/mapbox'
 import type { GeoFC } from '../maps/model'
 import { applyMapElevation, applyMapTerrain } from '../../../util/mapbox-overlays'
 import { activityCompareColor } from '../../../util/triathlon-card'
 import { mapRoutePointAtDistance } from '../../../util/triathlon-map-route'
 import { applyMonochromeMapPalette } from '../../scripts/mapbox-client'
-import { createMapboxMap, type MapboxPointerEvent } from '../maps/mapbox'
-import { emptyFC, fcBounds, gpsSegments, segmentFeatures } from '../maps/model'
+import { createMapboxScene, type MapboxPointerEvent } from '../maps/mapbox'
+import { fcBounds, gpsSegments, segmentFeatures } from '../maps/model'
+import { el } from '../runtime/dom'
 import {
   mapboxStyleUrl,
   readTriMap3d,
@@ -33,6 +34,8 @@ interface ComparisonRoute {
   segments: readonly (readonly StravaMapPoint[])[]
   startKm: number
   endKm: number
+  cursor: HTMLElement
+  marker: MapboxMarker | null
 }
 
 const ROUTE_DASHES: readonly (readonly number[] | null)[] = [
@@ -78,6 +81,8 @@ export const mountActivityComparisonMap = (
         segments,
         startKm: Math.min(...distances),
         endKm: Math.max(...distances),
+        cursor: el('span', 'tri-route-map-cursor', undefined, { 'aria-hidden': 'true' }),
+        marker: null,
       },
     ]
   })
@@ -98,30 +103,20 @@ export const mountActivityComparisonMap = (
         ? '#100f0f'
         : '#fff9f3'
 
-  const cursorFeatures = (): GeoFC => {
-    const distanceKm = cursorDistanceKm
-    if (distanceKm == null) return emptyFC()
-    return {
-      type: 'FeatureCollection',
-      features: routes.flatMap(route => {
-        if (hidden.has(route.id) || distanceKm < route.startKm || distanceKm > route.endKm)
-          return []
-        const point = mapRoutePointAtDistance(route.segments, distanceKm)
-        return point
-          ? [
-              {
-                type: 'Feature',
-                properties: { color: routeColor(route) },
-                geometry: { type: 'Point', coordinates: [point.lng, point.lat] },
-              },
-            ]
-          : []
-      }),
-    }
-  }
-
+  // Reuse native markers so scrubbing doesn't repaint the GeoJSON map layers.
   const drawCursors = (): void => {
-    if (ready) map?.getSource('tri-cmp-dot')?.setData(cursorFeatures())
+    for (const route of routes) {
+      const point =
+        ready &&
+        cursorDistanceKm != null &&
+        !hidden.has(route.id) &&
+        cursorDistanceKm >= route.startKm &&
+        cursorDistanceKm <= route.endKm
+          ? mapRoutePointAtDistance(route.segments, cursorDistanceKm)
+          : null
+      if (point) route.marker?.setLngLat([point.lng, point.lat])
+      route.cursor.style.visibility = point ? 'visible' : 'hidden'
+    }
   }
 
   const installLayers = (): void => {
@@ -140,6 +135,8 @@ export const mountActivityComparisonMap = (
     )
     for (const route of routes) {
       const sourceId = routeSourceId(route)
+      route.cursor.style.backgroundColor = routeColor(route)
+      route.cursor.style.borderColor = casing
       if (!current.getSource(sourceId))
         current.addSource(sourceId, { type: 'geojson', data: routeFeatures(route) })
       if (!current.getLayer(`${sourceId}-casing`))
@@ -171,20 +168,6 @@ export const mountActivityComparisonMap = (
           },
         })
     }
-    if (!current.getSource('tri-cmp-dot'))
-      current.addSource('tri-cmp-dot', { type: 'geojson', data: emptyFC() })
-    if (!current.getLayer('tri-cmp-dot'))
-      current.addLayer({
-        id: 'tri-cmp-dot',
-        type: 'circle',
-        source: 'tri-cmp-dot',
-        paint: {
-          'circle-radius': 4,
-          'circle-color': ['get', 'color'],
-          'circle-stroke-width': 1.6,
-          'circle-stroke-color': casing,
-        },
-      })
     ready = true
     drawCursors()
   }
@@ -231,6 +214,7 @@ export const mountActivityComparisonMap = (
     if (!current) return
     const sequence = ++styleSequence
     ready = false
+    drawCursors()
     current.setStyle(mapboxStyleUrl(readTriMapStyle(), readTriMapTheme()))
     current.once('style.load', () => {
       if (disposed || sequence !== styleSequence) return
@@ -285,24 +269,30 @@ export const mountActivityComparisonMap = (
   window.addEventListener(TRI_MAP_ELEVATION_EVENT, onElevationChange)
   document.addEventListener('themechange', onThemeChange)
 
-  void createMapboxMap(
+  void createMapboxScene(
     container,
     mapboxStyleUrl(readTriMapStyle(), readTriMapTheme()),
     readTriMap3d(),
-  ).then(created => {
+  ).then(scene => {
     if (disposed) {
-      created?.remove()
+      scene?.map.remove()
       return
     }
-    if (!created) {
+    if (!scene) {
       container.classList.add('tri-compare-map--down')
       container.textContent = options.unavailableText
       return
     }
-    map = created
-    created.on('mousemove', onPointerMove)
-    created.on('mouseout', onPointerOut)
-    created.once('load', () => {
+    map = scene.map
+    for (const route of routes) {
+      const start = route.segments[0][0]
+      route.marker = new scene.Marker({ element: route.cursor, occludedOpacity: 0 })
+        .setLngLat([start.lng, start.lat])
+        .addTo(map)
+    }
+    map.on('mousemove', onPointerMove)
+    map.on('mouseout', onPointerOut)
+    map.once('load', () => {
       if (disposed) return
       installLayers()
       fitRoutes()
@@ -339,6 +329,7 @@ export const mountActivityComparisonMap = (
       window.removeEventListener(TRI_MAP_ELEVATION_EVENT, onElevationChange)
       document.removeEventListener('themechange', onThemeChange)
       if (scrubFrame) window.cancelAnimationFrame(scrubFrame)
+      for (const route of routes) route.marker?.remove()
       map?.remove()
       map = null
       ready = false

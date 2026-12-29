@@ -358,6 +358,17 @@
   }
 }
 
+.tri-route-map-cursor {
+  visibility: hidden;
+  // Mapbox writes pointer-events inline when it updates marker occlusion.
+  pointer-events: none !important;
+  box-sizing: content-box;
+  width: 8px;
+  height: 8px;
+  border: 1.6px solid;
+  border-radius: 50%;
+}
+
 .tri-workspace-map {
   height: clamp(16rem, 32dvh, 28rem);
   overflow: hidden;
@@ -402,6 +413,16 @@
   min-width: 0;
   flex: 1 1 auto;
   font-variant-numeric: tabular-nums;
+}
+
+// Keep the axis switches and rows of readings stable as digits change during a scrub.
+.tri-workspace .tri-workspace-position {
+  flex-basis: 22rem;
+
+  .tri-workspace-current-value {
+    flex: 0 0 14ch;
+    flex-wrap: nowrap;
+  }
 }
 
 .tri-workspace-values {

@@ -57,7 +57,14 @@ export interface TriathlonMapboxMap {
   setTerrain(terrain: { source: string; exaggeration: number } | null): void
 }
 
+export interface MapboxMarker {
+  setLngLat(location: [number, number]): MapboxMarker
+  addTo(map: TriathlonMapboxMap): MapboxMarker
+  remove(): void
+}
+
 interface MapboxLibrary {
+  Marker: new (options: { element: HTMLElement; occludedOpacity: number }) => MapboxMarker
   Map: new (options: {
     container: HTMLElement
     style: string
@@ -73,15 +80,15 @@ interface MapboxLibrary {
   }) => TriathlonMapboxMap
 }
 
-export const createMapboxMap = async (
+export const createMapboxScene = async (
   container: HTMLElement,
   style: string,
   threeDimensional: boolean,
   initialBounds: [[number, number], [number, number]] | null = DEFAULT_OVERVIEW_BOUNDS,
-): Promise<TriathlonMapboxMap | null> => {
+) => {
   const library: MapboxLibrary | null = await loadMapbox()
   if (!library) return null
-  return new library.Map({
+  const map = new library.Map({
     container,
     style,
     bounds: initialBounds ?? DEFAULT_OVERVIEW_BOUNDS,
@@ -89,4 +96,9 @@ export const createMapboxMap = async (
     attributionControl: false,
     pitch: threeDimensional ? 55 : 0,
   })
+  return { map, Marker: library.Marker }
 }
+
+export const createMapboxMap = async (
+  ...args: Parameters<typeof createMapboxScene>
+): Promise<TriathlonMapboxMap | null> => (await createMapboxScene(...args))?.map ?? null
