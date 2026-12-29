@@ -1,7 +1,8 @@
+import type { Source } from './answer/links'
+import type { Budget } from './budget'
 import type { AgentEnv } from './env'
-import type { Source } from './links'
-import type { Toolbox } from './tools'
-import { timedFetch } from './timed-fetch'
+import type { Toolbox } from './tool'
+import { timedFetch } from './http'
 
 /** Helium list price in USD per million tokens. Thought tokens bill as output. */
 const PRICE = { input: 1.5, cached: 0.075, output: 7.5 }
@@ -59,107 +60,111 @@ type Interaction = {
 
 const said = (text: string) => ({ type: 'user_input', content: [{ type: 'text', text }] })
 
-/**
- * Lets the model look things up until it answers. Google stores nothing, so every turn resends the
- * steps so far, unchanged. `onUsage` runs after each turn and returns whether another may be paid for.
- */
-export async function converse(
-  env: AgentEnv,
-  request: { system: string; input: string; tools: Toolbox },
-  onUsage: (usage: Usage) => boolean,
-): Promise<Outcome> {
-  const steps: object[] = [said(request.input)]
-  const lookups: Lookup[] = []
-  const searches: string[] = []
-  let affordable = true
-  const began = Date.now()
-  for (let turn = 1; ; turn++) {
-    const last = turn >= MAX_TURNS || !affordable || Date.now() - began > MAX_MS
-    if (last) steps.push(said('No more lookups are possible. Answer with what you have found.'))
-    const result = await interact(env, {
-      input: steps,
-      tools: request.tools.definitions,
-      system_instruction: request.system,
-      generation_config: {
-        thinking_level: env.GEMINI_THINKING,
-        max_output_tokens: 8192,
-        tool_choice: last ? 'none' : 'auto',
-      },
-    })
-    affordable = onUsage(usageOf(result))
-    const output = result.steps ?? []
-    const calls = output.filter(step => step.type === 'function_call')
-    for (const { type, arguments: args } of output) {
-      if (type !== 'google_search_call') continue
-      const queries = Array.isArray(args?.queries) ? args.queries.map(String) : []
-      searches.push(...queries)
-      lookups.push({ name: 'google_search', args: { queries } })
+/** Gemini Helium. Every call is charged to the budget here, so no caller has to remember it. */
+export class Gemini {
+  readonly spent: Usage = { usd: 0, input: 0, cached: 0, output: 0 }
+
+  constructor(
+    private env: AgentEnv,
+    private budget: Budget,
+  ) {}
+
+  /**
+   * Lets the model look things up until it answers. Google stores nothing, so every turn resends
+   * the steps so far, unchanged.
+   */
+  async converse(request: { system: string; input: string; tools: Toolbox }): Promise<Outcome> {
+    const steps: object[] = [said(request.input)]
+    const lookups: Lookup[] = []
+    const searches: string[] = []
+    const began = Date.now()
+    for (let turn = 1; ; turn++) {
+      const late = turn >= MAX_TURNS || Date.now() - began > MAX_MS
+      const last = late || (turn > 1 && !this.budget.left())
+      if (last) steps.push(said('No more lookups are possible. Answer with what you have found.'))
+      const output = await this.interact({
+        input: steps,
+        tools: request.tools.definitions,
+        system_instruction: request.system,
+        generation_config: {
+          thinking_level: this.env.GEMINI_THINKING,
+          max_output_tokens: 8192,
+          tool_choice: last ? 'none' : 'auto',
+        },
+      })
+      const calls = output.filter(step => step.type === 'function_call')
+      for (const { type, arguments: args } of output) {
+        if (type !== 'google_search_call') continue
+        const queries = Array.isArray(args?.queries) ? args.queries.map(String) : []
+        searches.push(...queries)
+        lookups.push({ name: 'google_search', args: { queries } })
+      }
+      if (last || !calls.length) {
+        const citations = citationsOf(output)
+        return { text: textOf(output), turns: turn, lookups, searches, citations }
+      }
+      steps.push(...output)
+      const results = calls.map(async call => {
+        const lookup = { name: call.name ?? '', args: call.arguments ?? {} }
+        lookups.push(lookup)
+        const text = await request.tools.run(lookup.name, lookup.args)
+        const result = [{ type: 'text', text }]
+        return { type: 'function_result', call_id: call.id, name: call.name, result }
+      })
+      steps.push(...(await Promise.all(results)))
     }
-    if (last || !calls.length) {
-      return {
-        text: textOf(output),
-        turns: turn,
-        lookups,
-        searches,
-        citations: citationsOf(output),
+  }
+
+  /** One question with no memory and no access to the chat. */
+  async ask(request: { system: string; parts: object[]; tools?: object[]; thinking?: string }) {
+    const steps = await this.interact({
+      input: [{ type: 'user_input', content: request.parts }],
+      system_instruction: request.system,
+      generation_config: { thinking_level: request.thinking ?? 'low', max_output_tokens: 8192 },
+      ...(request.tools ? { tools: request.tools } : {}),
+    })
+    return { text: textOf(steps), steps }
+  }
+
+  /** One turn. A busy model is asked again here, so an answer keeps the lookups it already made. */
+  private async interact(body: object) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const result = await this.post(body)
+        const usage = usageOf(result)
+        this.budget.charge(usage)
+        for (const key of ['usd', 'input', 'cached', 'output'] as const) {
+          this.spent[key] += usage[key]
+        }
+        return result.steps ?? []
+      } catch (error) {
+        if (!(error instanceof GeminiError) || !error.retryable || attempt >= TRIES) throw error
+        await new Promise(done => setTimeout(done, Number(this.env.POLL_ACTIVE_MS) * 0.1 * attempt))
       }
     }
-    steps.push(...output)
-    const results = calls.map(async call => {
-      const lookup = { name: call.name ?? '', args: call.arguments ?? {} }
-      lookups.push(lookup)
-      const text = await request.tools.run(lookup.name, lookup.args)
-      const result = [{ type: 'text', text }]
-      return { type: 'function_result', call_id: call.id, name: call.name, result }
-    })
-    steps.push(...(await Promise.all(results)))
   }
-}
 
-/** One question with no memory and no access to the chat. */
-export async function ask(
-  env: AgentEnv,
-  request: { system: string; parts: object[]; tools?: object[]; thinking?: string },
-) {
-  const result = await interact(env, {
-    input: [{ type: 'user_input', content: request.parts }],
-    system_instruction: request.system,
-    generation_config: { thinking_level: request.thinking ?? 'low', max_output_tokens: 8192 },
-    ...(request.tools ? { tools: request.tools } : {}),
-  })
-  const steps = result.steps ?? []
-  return { text: textOf(steps), steps, usage: usageOf(result) }
-}
-
-/** One turn. A busy model is asked again here, so an answer keeps the lookups it already made. */
-async function interact(env: AgentEnv, body: object) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await post(env, body)
-    } catch (error) {
-      if (!(error instanceof GeminiError) || !error.retryable || attempt >= TRIES) throw error
-      await new Promise(done => setTimeout(done, Number(env.POLL_ACTIVE_MS) * 0.1 * attempt))
+  private async post(body: object) {
+    const origin = this.env.GEMINI_ORIGIN ?? 'https://generativelanguage.googleapis.com'
+    const request = {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-goog-api-key': this.env.GEMINI_API_KEY ?? '',
+      },
+      body: JSON.stringify({ model: this.env.GEMINI_MODEL, store: false, ...body }),
     }
-  }
-}
-
-async function post(env: AgentEnv, body: object) {
-  const origin = env.GEMINI_ORIGIN ?? 'https://generativelanguage.googleapis.com'
-  const request = {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY ?? '' },
-    body: JSON.stringify({ model: env.GEMINI_MODEL, store: false, ...body }),
-  }
-  try {
-    return await timedFetch(`${origin}/v1beta/interactions`, request, TIMEOUT_MS, response => {
-      const { ok, status } = response
-      if (!ok) throw new GeminiError(`HTTP ${status}`, status === 429 || status >= 500)
-      return response.json<Interaction>()
-    })
-  } catch (error) {
-    if (error instanceof GeminiError) throw error
-    // Also a reply that is cut off or is not JSON.
-    throw new GeminiError(error instanceof Error ? error.name : 'network error', true)
+    try {
+      return await timedFetch(`${origin}/v1beta/interactions`, request, TIMEOUT_MS, response => {
+        const { ok, status } = response
+        if (!ok) throw new GeminiError(`HTTP ${status}`, status === 429 || status >= 500)
+        return response.json<Interaction>()
+      })
+    } catch (error) {
+      if (error instanceof GeminiError) throw error
+      // Also a reply that is cut off or is not JSON.
+      throw new GeminiError(error instanceof Error ? error.name : 'network error', true)
+    }
   }
 }
 

@@ -9,3 +9,15 @@ function cell(value: Cell) {
 export function toCsv(header: string[], rows: Cell[][]) {
   return [header, ...rows].map(row => row.map(cell).join(',')).join('\n')
 }
+
+/** Times as people in the chat see them: YYYY-MM-DD HH:MM. They sort as text. */
+export type Clock = (ts: number) => string
+
+export function clock(timeZone: string): Clock {
+  const format = new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    dateStyle: 'short',
+    timeStyle: 'short',
+  })
+  return ts => format.format(ts)
+}
