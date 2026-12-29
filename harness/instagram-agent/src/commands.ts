@@ -1,10 +1,12 @@
-import type { ChatMessage, ChatUser, Tag } from './instagram'
+import type { ChatMessage, ChatUser, Tag } from './instagram-data'
 
 export type Command =
   | { kind: 'ask'; text: string }
   | { kind: 'set-prompt'; prompt: string }
   | { kind: 'show-prompt' }
   | { kind: 'reset-prompt' }
+  | { kind: 'show-usage' }
+  | { kind: 'show-memory' }
 
 export type Self = { fbid: string; username: string }
 
@@ -31,7 +33,7 @@ export function isAddressed(message: ChatMessage, self: Self) {
 /** Turns `@username` into a tag that notifies, for people who are in the chat right now. */
 export function findTags(text: string, members: ChatUser[]): Tag[] {
   const byName = new Map(members.map(member => [member.username.toLowerCase(), member.fbid]))
-  return [...text.matchAll(/(?<![\w.])@([\w.]+)/g)].flatMap(match => {
+  return [...text.matchAll(/(?<![\w./])@([\w.]+)/g)].flatMap(match => {
     let name = match[1]!.toLowerCase()
     // Usernames may end in a dot, but so do sentences.
     while (!byName.has(name) && name.endsWith('.')) name = name.slice(0, -1)
@@ -48,6 +50,8 @@ export function parseCommand(text: string, username: string): Command {
   const prompt = /^system\s*:\s*([\s\S]+)$/i.exec(body)?.[1]?.trim()
   if (prompt) return { kind: 'set-prompt', prompt }
   if (/^system\s*[?:]?$/i.test(body)) return { kind: 'show-prompt' }
+  if (/^usage\s*\??$/i.test(body)) return { kind: 'show-usage' }
+  if (/^memor(y|ies)\s*\??$/i.test(body)) return { kind: 'show-memory' }
   if (/^reset[.!]?$/i.test(body)) return { kind: 'reset-prompt' }
   return { kind: 'ask', text: body }
 }

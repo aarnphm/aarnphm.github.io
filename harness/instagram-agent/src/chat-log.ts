@@ -1,4 +1,5 @@
 import { toCsv } from './csv'
+import { linksIn } from './links'
 import { displayName, namesOf, type Person } from './names'
 
 export type LogRow = {
@@ -24,7 +25,7 @@ export class ChatLog {
   private folded: string[] | null = null
 
   constructor(
-    private rows: LogRow[],
+    readonly rows: LogRow[],
     people: Person[],
     private at: (ts: number) => string,
   ) {
@@ -77,8 +78,17 @@ export class ChatLog {
     )
   }
 
+  links() {
+    return this.rows.flatMap(row => linksIn(row.text))
+  }
+
   daysCsv() {
     return toCsv(['day', 'messages'], this.tally(this.rows, 'day').slice(-DAYS))
+  }
+
+  /** Messages from one moment to another, both included. */
+  span(from: number, to: number) {
+    return this.csv(this.rows.filter(row => row.ts >= from && row.ts <= to))
   }
 
   recentCsv(limit: number) {

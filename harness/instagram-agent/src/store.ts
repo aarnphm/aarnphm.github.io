@@ -1,7 +1,7 @@
 import type { LogRow } from './chat-log'
 import type { Usage } from './gemini'
-import type { ChatMessage, ChatUser } from './instagram'
 import { mentions, type Self } from './commands'
+import { type ChatMessage, type ChatUser, postCode } from './instagram-data'
 import { cleanName, displayName, type Person } from './names'
 
 export type StoredMessage = {
@@ -14,14 +14,6 @@ export type StoredMessage = {
 }
 export type ImportedMessage = { ts: number; name: string; kind: 'text' | 'media'; text: string }
 export type Job = { message_id: string; attempts: number; next_at: number }
-export type OutboxRow = {
-  message_id: string
-  idx: number
-  send_id: string
-  text: string
-  tries: number
-  tried_at: number | null
-}
 export type Prompt = { text: string; set_by: string; set_at: number }
 
 const SCHEMA = `
@@ -42,13 +34,10 @@ CREATE TABLE IF NOT EXISTS jobs (
   message_id TEXT PRIMARY KEY, sender TEXT NOT NULL, created_at INTEGER NOT NULL,
   status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS outbox (
-  message_id TEXT NOT NULL, idx INTEGER NOT NULL, send_id TEXT NOT NULL, text TEXT NOT NULL,
-  tries INTEGER NOT NULL DEFAULT 0, tried_at INTEGER, sent_at INTEGER, PRIMARY KEY (message_id, idx)
-);
 CREATE TABLE IF NOT EXISTS prompts (
   id INTEGER PRIMARY KEY, text TEXT NOT NULL, set_by TEXT NOT NULL, set_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS answers (at INTEGER NOT NULL, sender TEXT NOT NULL, usd REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS spend (
   day TEXT PRIMARY KEY, usd REAL NOT NULL, answers INTEGER NOT NULL,
   input INTEGER NOT NULL, cached INTEGER NOT NULL
@@ -61,6 +50,12 @@ export class Store {
   constructor(private storage: DurableObjectStorage) {
     this.sql = storage.sql
     this.sql.exec(SCHEMA)
+    const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(messages)').toArray()
+    for (const name of ['files', 'seen']) {
+      if (!columns.some(column => column.name === name)) {
+        this.sql.exec(`ALTER TABLE messages ADD COLUMN ${name} TEXT`)
+      }
+    }
   }
 
   get<T>(key: string): T | null {
@@ -97,6 +92,18 @@ export class Store {
     return this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM messages').one().n
   }
 
+  countSince(ts: number) {
+    return this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM messages WHERE ts > ?', ts).one()
+      .n
+  }
+
+  /** Messages read from Instagram itself, without the ones from an export. */
+  countRead() {
+    return this.sql
+      .exec<{ n: number }>("SELECT COUNT(*) AS n FROM messages WHERE id NOT LIKE 'export:%'")
+      .one().n
+  }
+
   /**
    * Saves one unbroken run of messages and queues the ones that need an answer, atomically: a
    * message is never recorded without its job. Stored messages inside the run that Instagram no
@@ -112,15 +119,19 @@ export class Store {
       for (const message of messages.toReversed().toSorted((a, b) => a.ts - b.ts)) {
         const isNew = !this.has(message.id)
         this.sql.exec(
-          `INSERT INTO messages (id, ts, sender, kind, text, reply_to) VALUES (?, ?, ?, ?, ?, ?)
-           ON CONFLICT (id) DO UPDATE SET text = excluded.text, edited = 1
-           WHERE messages.text <> excluded.text`,
+          `INSERT INTO messages (id, ts, sender, kind, text, reply_to, files)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET
+             edited = edited OR (kind = 'text' AND text <> excluded.text),
+             text = excluded.text, files = excluded.files
+           WHERE text <> excluded.text OR files IS NOT excluded.files`,
           message.id,
           message.ts,
           message.sender,
           message.kind,
           message.text,
           message.replyTo,
+          message.files.length ? JSON.stringify(message.files) : null,
         )
         if (isNew && needsAnswer(message)) {
           this.sql.exec(
@@ -158,6 +169,30 @@ export class Store {
       .toArray()
   }
 
+  /** What can be opened in a message: its files, or the post it shares. */
+  media(rowid: number) {
+    const row = this.sql
+      .exec<{ kind: string; text: string; files: string | null; seen: string | null }>(
+        'SELECT kind, text, files, seen FROM messages WHERE rowid = ?',
+        rowid,
+      )
+      .toArray()[0]
+    const files: string[] = row?.files ? JSON.parse(row.files) : []
+    const post = row ? postCode(row.text) : null
+    return row && (files.length || post) ? { files, post, seen: row.seen } : null
+  }
+
+  /** The number `media` takes, for a message that has something to open. */
+  mediaId(id: string) {
+    const row = this.sql.exec<{ n: number }>('SELECT rowid AS n FROM messages WHERE id = ?', id)
+    const rowid = row.toArray()[0]?.n
+    return rowid !== undefined && this.media(rowid) ? rowid : null
+  }
+
+  saveSeen(rowid: number, text: string) {
+    this.sql.exec('UPDATE messages SET seen = ? WHERE rowid = ?', text, rowid)
+  }
+
   /** Everyone's display name by id. */
   names() {
     return new Map(this.people().map(person => [person.fbid, displayName(person)]))
@@ -189,7 +224,8 @@ export class Store {
     const toBot = new Set<number>()
     const rows = this.sql
       .exec<LogRow & { reply_sender: string | null }>(
-        `SELECT m.rowid AS id, m.ts, m.sender, m.text, r.rowid AS reply_to, r.sender AS reply_sender
+        `SELECT m.rowid AS id, m.ts, m.sender, r.rowid AS reply_to, r.sender AS reply_sender,
+           m.text || COALESCE(' | seen: ' || m.seen, '') AS text
          FROM messages m LEFT JOIN messages r ON r.id = m.reply_to
          WHERE m.ts <= ? ORDER BY m.ts, m.rowid`,
         until,
@@ -264,7 +300,18 @@ export class Store {
   sizes() {
     const rows = (table: string) =>
       this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`).one().n
-    const tables = ['messages', 'users', 'nicknames', 'jobs', 'outbox', 'prompts', 'spend', 'meta']
+    const tables = [
+      'messages',
+      'users',
+      'nicknames',
+      'jobs',
+      'outbox',
+      'prompts',
+      'memories',
+      'tree',
+      'spend',
+      'meta',
+    ]
     const { oldest } = this.sql
       .exec<{ oldest: number | null }>('SELECT MIN(ts) AS oldest FROM messages')
       .one()
@@ -317,53 +364,6 @@ export class Store {
     this.sql.exec('UPDATE jobs SET status = ? WHERE message_id = ?', status, id)
   }
 
-  /** Persists the whole reply before any of it is sent, so a crash resumes instead of re-asking. */
-  answerJob(id: string, parts: string[], sendId: () => string) {
-    this.storage.transactionSync(() => {
-      parts.forEach((text, idx) => {
-        this.sql.exec(
-          'INSERT INTO outbox (message_id, idx, send_id, text) VALUES (?, ?, ?, ?)',
-          id,
-          idx,
-          sendId(),
-          text,
-        )
-      })
-      this.closeJob(id, 'done')
-    })
-  }
-
-  unsent() {
-    return this.sql
-      .exec<OutboxRow>(
-        `SELECT o.* FROM outbox o JOIN jobs j ON j.message_id = o.message_id
-         WHERE o.sent_at IS NULL ORDER BY j.created_at, o.message_id, o.idx`,
-      )
-      .toArray()
-  }
-
-  markTried(row: OutboxRow) {
-    this.sql.exec(
-      'UPDATE outbox SET tries = tries + 1, tried_at = ? WHERE message_id = ? AND idx = ?',
-      Date.now(),
-      row.message_id,
-      row.idx,
-    )
-  }
-
-  markSent(row: OutboxRow) {
-    this.sql.exec(
-      'UPDATE outbox SET sent_at = ? WHERE message_id = ? AND idx = ?',
-      Date.now(),
-      row.message_id,
-      row.idx,
-    )
-  }
-
-  dropReply(id: string) {
-    this.sql.exec('DELETE FROM outbox WHERE message_id = ? AND sent_at IS NULL', id)
-  }
-
   /** True when a send whose response was lost did reach the chat. */
   arrived(self: string, text: string, since: number) {
     return (
@@ -406,8 +406,26 @@ export class Store {
     )
   }
 
-  countAnswer(day: string) {
+  countAnswer(day: string, sender: string, usd: number) {
     this.sql.exec('UPDATE spend SET answers = answers + 1 WHERE day = ?', day)
+    this.sql.exec('INSERT INTO answers VALUES (?, ?, ?)', Date.now(), sender, usd)
+  }
+
+  /** Totals for every day that starts with `prefix`, such as a month. */
+  spendSince(prefix: string) {
+    return this.sql
+      .exec<{ usd: number; answers: number }>(
+        `SELECT COALESCE(SUM(usd), 0) AS usd, COALESCE(SUM(answers), 0) AS answers
+         FROM spend WHERE day >= ?`,
+        prefix,
+      )
+      .one()
+  }
+
+  answersBySender() {
+    return this.sql
+      .exec<{ at: number; sender: string }>('SELECT at, sender FROM answers ORDER BY at')
+      .toArray()
   }
 
   spend(day: string) {

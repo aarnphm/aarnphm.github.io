@@ -3,10 +3,23 @@
  * mautrix-meta (AGPL-3.0, github.com/mautrix/meta at fcd011b, pkg/instameow and pkg/messagix).
  */
 
+import {
+  type Json,
+  type MessagePage,
+  pick,
+  postId,
+  type Tag,
+  type Thread,
+  toPage,
+  toUser,
+} from './instagram-data'
+import { timedFetch } from './timed-fetch'
+
 const DOCS = {
   thread: { id: '37117700834487428', name: 'IGDThreadDetailQuery' },
   page: { id: '27502152406082940', name: 'IGDMessageListOffMsysQuery' },
   send: { id: '26911679871773184', name: 'IGDirectTextSendMutation' },
+  sendPhoto: { id: '25766288509716264', name: 'IGDirectMediaSendMutation' },
 }
 const DEFAULT_APP_ID = '936619743392459'
 const PLEASE_LOG_IN = 1357001
@@ -20,30 +33,11 @@ const USER_AGENT =
 
 /** Instagram wants a person: login, checkpoint, consent or suspension. Never retried. */
 export class HaltError extends Error {}
+/** Instagram answered, and said no. */
+export class RejectedError extends Error {}
 export class RateLimitError extends Error {}
 class StaleTokensError extends Error {}
 
-export type ChatUser = { fbid: string; igid: string; username: string; fullName: string }
-export type ChatMessage = {
-  id: string
-  ts: number
-  sender: string
-  kind: 'text' | 'media' | 'event'
-  text: string
-  replyTo: string | null
-  replyToSender: string | null
-  mentions: string[]
-}
-/** A tag inside a sent message. Offsets count UTF-16 units, as JavaScript strings do. */
-export type Tag = { offset: number; length: number; fbid: string }
-export type MessagePage = { messages: ChatMessage[]; older: string | null }
-export type Thread = {
-  id: string
-  title: string
-  viewer: ChatUser
-  users: ChatUser[]
-  page: MessagePage
-}
 type Tokens = {
   dtsg: string
   lsd: string
@@ -58,8 +52,6 @@ type Tokens = {
 }
 /** Survives restarts: Instagram rotates cookies, so the stored copy outranks the secret. */
 export type Session = { cookies: Record<string, string>; claim: string; tokens: Tokens | null }
-
-type Json = Record<string, any>
 
 export function parseCookies(header: string) {
   const pairs = header.split(';').map(part => {
@@ -128,50 +120,6 @@ function readTokens(html: string): Tokens {
   }
 }
 
-function toUser(raw: Json): ChatUser {
-  return {
-    fbid: String(raw.interop_messaging_user_fbid ?? ''),
-    igid: String(raw.id ?? raw.pk ?? ''),
-    username: String(raw.username ?? ''),
-    fullName: String(raw.full_name ?? ''),
-  }
-}
-
-function describe(raw: Json): Pick<ChatMessage, 'kind' | 'text'> {
-  const content: Json = raw.content ?? {}
-  const type = String(content.__typename ?? raw.content_type ?? '')
-  if (/admin/i.test(type)) return { kind: 'event', text: String(raw.igd_snippet ?? '') }
-  const text = raw.text_body || content.text_body
-  if (text) return { kind: 'text', text: String(text) }
-  const share: Json | undefined = content.xma
-  if (share) {
-    const parts = [share.xmaTitle || share.title_text, share.caption_body_text, share.target_url]
-    return { kind: 'media', text: `[shared] ${parts.filter(Boolean).join(' | ')}` }
-  }
-  return { kind: 'media', text: `[${raw.igd_snippet || type || 'attachment'}]` }
-}
-
-function toMessage(raw: Json): ChatMessage {
-  const quoted: Json | null = raw.replied_to_message ?? null
-  return {
-    id: String(raw.message_id ?? raw.id),
-    ts: Number(raw.timestamp_ms),
-    sender: String(raw.sender_fbid ?? ''),
-    ...describe(raw),
-    replyTo: raw.replied_to_message_id ?? quoted?.message_id ?? null,
-    replyToSender: quoted?.sender_fbid ? String(quoted.sender_fbid) : null,
-    mentions: (raw.mentions ?? []).map((mention: Json) => String(mention.user_fbid)),
-  }
-}
-
-function toPage(raw: Json | undefined): MessagePage {
-  const info: Json = raw?.page_info ?? {}
-  return {
-    messages: (raw?.edges ?? []).map((edge: Json) => toMessage(edge.node)),
-    older: info.has_next_page ? (info.end_cursor ?? null) : null,
-  }
-}
-
 function explain(parsed: Json) {
   const first: Json = parsed.errors?.find(Boolean) ?? {}
   const parts = [
@@ -225,6 +173,35 @@ export class InstagramClient {
     return toPage(data.fetch__SlideThread?.as_ig_direct_thread?.slide_messages)
   }
 
+  /** The files and caption of a post or reel. */
+  async post(code: string) {
+    const tokens = this.session.tokens ?? (await this.loadTokens())
+    const response = await this.request(`/api/v1/media/${postId(code)}/info/`, {
+      headers: {
+        accept: '*/*',
+        referer: `${this.origin}/p/${code}/`,
+        'sec-fetch-dest': 'empty',
+        'sec-fetch-mode': 'cors',
+        'sec-fetch-site': 'same-origin',
+        'x-asbd-id': '359341',
+        'x-csrftoken': this.session.cookies.csrftoken ?? '',
+        'x-ig-app-id': tokens.appId,
+        'x-ig-www-claim': this.session.claim || '0',
+        'x-requested-with': 'XMLHttpRequest',
+      },
+    })
+    const item: Json = (JSON.parse(response) as Json).items?.[0] ?? {}
+    const files = [item, ...(item.carousel_media ?? [])]
+      .map(
+        (part: Json) =>
+          pick(part.video_versions, 480) ?? pick(part.image_versions2?.candidates, 720),
+      )
+      .filter(Boolean)
+      .map(String)
+    // A carousel repeats its first slide as the cover.
+    return { files: [...new Set(files)], caption: String(item.caption?.text ?? '') }
+  }
+
   async send(
     threadId: string,
     message: { text: string; replyTo: string | null; sendId: string; tags: Tag[] },
@@ -251,6 +228,61 @@ export class InstagramClient {
     return String(sent.message_id ?? sent.id ?? '')
   }
 
+  /** Uploads a PNG without posting it, and returns its id. A refusal never halts the bot. */
+  async upload(png: Uint8Array, name: string) {
+    const tokens = this.session.tokens ?? (await this.loadTokens())
+    const own = this.origin === 'https://www.instagram.com'
+    const host = own ? 'https://rupload.instagram.com' : this.origin
+    const query = new URLSearchParams(this.webFields(tokens))
+    const headers = {
+      accept: '*/*',
+      'accept-language': 'en-US,en;q=0.9',
+      'content-type': 'application/octet-stream',
+      cookie: this.cookieHeader(),
+      'ig-u-ds-user-id': this.session.cookies.ds_user_id ?? '',
+      image_type: 'FILE_ATTACHMENT',
+      offset: '0',
+      origin: this.origin,
+      referer: `${this.origin}/`,
+      'sec-fetch-dest': 'empty',
+      'sec-fetch-mode': 'cors',
+      'sec-fetch-site': 'same-site',
+      'user-agent': USER_AGENT,
+      'x-entity-length': String(png.length),
+      'x-entity-name': `${name}.png`,
+      'x-entity-type': 'image/png',
+      'x-ig-d': 'www',
+    }
+    const url = `${host}/messenger_image/${crypto.randomUUID()}?${query}`
+    const init = {
+      method: 'POST',
+      headers,
+      body: new Blob([png as BlobPart]),
+      redirect: 'manual' as const,
+    }
+    const answer = await timedFetch<string>(url, init, 30_000, async response => {
+      return `${response.status} ${await response.text()}`
+    }).catch(String)
+    // The id is too long for a JSON number, so its digits are read from the text.
+    const id = /^200 [\s\S]*"media_id"\s*:\s*"?(\d+)/.exec(answer)?.[1]
+    if (!id) throw new RejectedError(`photo upload: ${answer.slice(0, 200)}`)
+    return id
+  }
+
+  async sendPhoto(
+    threadId: string,
+    { photo, replyTo, sendId }: { photo: string; replyTo: string | null; sendId: string },
+  ) {
+    await this.query(DOCS.sendPhoto, {
+      attachment_fbid: photo,
+      thread_id: threadId,
+      offline_threading_id: sendId,
+      reply_to_message_id: replyTo,
+      forwarded_from_thread_id: null,
+      is_forwarded_from_own_message: null,
+    })
+  }
+
   private async query(
     doc: { id: string; name: string },
     variables: Json,
@@ -267,7 +299,7 @@ export class InstagramClient {
   }
 
   private async loadTokens() {
-    const response = await this.request('/direct/inbox/', {
+    const page = await this.request('/direct/inbox/', {
       headers: {
         accept: 'text/html',
         'sec-fetch-dest': 'document',
@@ -275,9 +307,32 @@ export class InstagramClient {
         'sec-fetch-site': 'none',
       },
     })
-    this.session.tokens = readTokens(await response.text())
+    this.session.tokens = readTokens(page)
     this.save(this.session)
     return this.session.tokens
+  }
+
+  /** Fields the web client adds to every request. */
+  private webFields(tokens: Tokens) {
+    return {
+      __d: 'www',
+      __user: tokens.userId,
+      __a: '1',
+      __req: (++this.requests).toString(36),
+      __hs: tokens.site.hs,
+      __ccg: tokens.connection,
+      __rev: tokens.site.rev,
+      __s: tokens.webSession,
+      __comet_req: tokens.cometReq,
+      __jssesw: '1',
+      __hsi: tokens.site.hsi,
+      fb_dtsg: tokens.dtsg,
+      jazoest: tokens.jazoest,
+      lsd: tokens.lsd,
+      __spin_r: tokens.site.rev,
+      __spin_b: tokens.site.spinB,
+      __spin_t: tokens.site.spinT,
+    }
   }
 
   private async graphql(doc: { id: string; name: string }, variables: Json, tokens: Tokens) {
@@ -299,23 +354,7 @@ export class InstagramClient {
         ...(this.session.claim ? { 'x-ig-www-claim': this.session.claim } : {}),
       },
       body: new URLSearchParams({
-        __d: 'www',
-        __user: tokens.userId,
-        __a: '1',
-        __req: (++this.requests).toString(36),
-        __hs: tokens.site.hs,
-        __ccg: tokens.connection,
-        __rev: tokens.site.rev,
-        __s: tokens.webSession,
-        __comet_req: tokens.cometReq,
-        __jssesw: '1',
-        __hsi: tokens.site.hsi,
-        fb_dtsg: tokens.dtsg,
-        jazoest: tokens.jazoest,
-        lsd: tokens.lsd,
-        __spin_r: tokens.site.rev,
-        __spin_b: tokens.site.spinB,
-        __spin_t: tokens.site.spinT,
+        ...this.webFields(tokens),
         fb_api_caller_class: 'RelayModern',
         fb_api_req_friendly_name: doc.name,
         variables: JSON.stringify(variables),
@@ -323,7 +362,7 @@ export class InstagramClient {
         doc_id: doc.id,
       }),
     })
-    const body = (await response.text()).replace(/^for \(;;\);/, '')
+    const body = response.replace(/^for \(;;\);/, '')
     let parsed: Json
     try {
       parsed = JSON.parse(body)
@@ -339,37 +378,38 @@ export class InstagramClient {
     }
     const data: Json | undefined = parsed.data
     if (!data || !Object.values(data).some(Boolean)) {
-      throw new Error(`${doc.name} failed: ${explain(parsed)}`)
+      throw new RejectedError(`${doc.name} failed: ${explain(parsed)}`)
     }
     return data
   }
 
   private async request(path: string, init: RequestInit) {
-    const cookie = Object.entries(this.session.cookies)
+    const headers = {
+      ...(init.headers as Record<string, string>),
+      'accept-language': 'en-US,en;q=0.9',
+      'user-agent': USER_AGENT,
+      cookie: this.cookieHeader(),
+    }
+    const request = { ...init, redirect: 'manual' as const, headers }
+    return timedFetch(this.origin + path, request, 30_000, async response => {
+      if (response.status >= 300 && response.status < 400) {
+        const target = new URL(response.headers.get('location') ?? '/', this.origin)
+        throw new HaltError(`redirected to ${target.pathname}`)
+      }
+      this.keepCookies(response)
+      if (response.status === 429) throw new RateLimitError(path)
+      if (response.status === 401 || response.status === 403) {
+        throw new HaltError(`HTTP ${response.status} on ${path}`)
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status} on ${path}`)
+      return response.text()
+    })
+  }
+
+  private cookieHeader() {
+    return Object.entries(this.session.cookies)
       .map(([name, value]) => `${name}=${value}`)
       .join('; ')
-    const response = await fetch(this.origin + path, {
-      ...init,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(30_000),
-      headers: {
-        ...(init.headers as Record<string, string>),
-        'accept-language': 'en-US,en;q=0.9',
-        'user-agent': USER_AGENT,
-        cookie,
-      },
-    })
-    if (response.status >= 300 && response.status < 400) {
-      const target = new URL(response.headers.get('location') ?? '/', this.origin)
-      throw new HaltError(`redirected to ${target.pathname}`)
-    }
-    this.keepCookies(response)
-    if (response.status === 429) throw new RateLimitError(path)
-    if (response.status === 401 || response.status === 403) {
-      throw new HaltError(`HTTP ${response.status} on ${path}`)
-    }
-    if (!response.ok) throw new Error(`HTTP ${response.status} on ${path}`)
-    return response
   }
 
   private keepCookies(response: Response) {

@@ -2,6 +2,7 @@ import type { ChatAgent } from './agent'
 
 export type AgentEnv = {
   CHAT: DurableObjectNamespace<ChatAgent>
+  BROWSER: BrowserRun
   VERSION: WorkerVersionMetadata
   GEMINI_API_KEY?: string
   INSTAGRAM_COOKIES?: string
@@ -10,6 +11,7 @@ export type AgentEnv = {
   GEMINI_MODEL: string
   GEMINI_THINKING: string
   DAILY_USD: string
+  WEB_SEARCH: string
   TIME_ZONE: string
   POLL_ACTIVE_MS: string
   POLL_IDLE_MS: string

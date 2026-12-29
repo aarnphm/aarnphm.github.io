@@ -2,7 +2,8 @@ import type { ChatLog } from './chat-log'
 import { toCsv } from './csv'
 
 const RECENT = 40
-const MAX_PART = 950
+/** Instagram caps a message at 1,000 characters. */
+export const MAX_PART = 950
 const MAX_PARTS = 4
 
 export function clock(timeZone: string) {
@@ -21,10 +22,13 @@ export function buildInput(options: {
   self: { fbid: string; username: string }
   asker: string
   request: string
-  quoted: { sender: string; text: string } | undefined
+  quoted: { sender: string; text: string; media: number | null } | undefined
+  memories: string
+  /** The summary of the whole chat. First, because it changes least and the start is cached. */
+  chat: string
   at: (ts: number) => string
 }) {
-  const { log, members, self, asker, request, quoted, at } = options
+  const { log, members, self, asker, request, quoted, memories, chat, at } = options
   const facts = [
     ['now', at(Date.now())],
     ['weekday', new Date(`${at(Date.now()).slice(0, 10)}T12:00Z`).toUTCString().slice(0, 3)],
@@ -36,29 +40,34 @@ export function buildInput(options: {
       ? [
           ['asker_replies_to', log.name(quoted.sender)],
           ['message_replied_to', quoted.text],
+          ['id_for_view_media', quoted.media],
         ]
       : []),
   ]
   const others = new Set([...members].filter(fbid => fbid !== self.fbid))
   return [
+    ...(chat ? [`chat.csv (everything before the newest messages)\n${chat}`] : []),
     `facts.csv\n${toCsv(['field', 'value'], facts)}`,
     `people.csv\n${log.peopleCsv(others)}`,
+    `memories.csv\n${memories}`,
     `days.csv\n${log.daysCsv()}`,
     `recent.csv (the newest messages only)\n${log.recentCsv(RECENT)}`,
     `${log.name(asker)} to @${self.username}: ${request || '(only mentioned you)'}`,
   ].join('\n\n')
 }
 
-/** Instagram shows Markdown literally and caps a message at 1,000 characters. */
+/** Instagram shows Markdown literally, and long answers need more than one message. */
 export function toParts(answer: string) {
   let rest = answer
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/^#{1,6} +/gm, '')
-    .replace(/^\* /gm, '- ')
+    .replace(/^([ \t]*)[*-] +/gm, '$1• ')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=$|[\s).,!?:;])/gm, '$1$2')
     .replace(/[\u201c\u201d]/g, '"')
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/(\d)\s*[\u2013\u2014]\s*(?=\d)/g, '$1 to ')
-    .replace(/^[\u2013\u2014]\s*/gm, '- ')
+    .replace(/^[\u2013\u2014]\s*/gm, '• ')
     .replace(/[ \t]*[\u2013\u2014][ \t]*/g, ', ')
     .trim()
   const parts: string[] = []

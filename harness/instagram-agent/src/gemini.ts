@@ -1,10 +1,16 @@
 import type { AgentEnv } from './env'
+import type { Source } from './links'
 import type { Toolbox } from './tools'
+import { timedFetch } from './timed-fetch'
 
 /** Helium list price in USD per million tokens. Thought tokens bill as output. */
 const PRICE = { input: 1.5, cached: 0.075, output: 7.5 }
+/** Per search. The first 5,000 a month are free, but counting them all keeps the limit safe. */
+const SEARCH_USD = 0.014
 const TIMEOUT_MS = 45_000
 const MAX_TURNS = 10
+/** After this long the model has to answer with what it has. */
+const MAX_MS = 60_000
 const TRIES = 3
 
 export class GeminiError extends Error {
@@ -18,14 +24,26 @@ export class GeminiError extends Error {
 
 export type Usage = { usd: number; input: number; cached: number; output: number }
 export type Lookup = { name: string; args: Record<string, unknown> }
-export type Outcome = { text: string; turns: number; lookups: Lookup[] }
+export type Outcome = {
+  text: string
+  turns: number
+  lookups: Lookup[]
+  /** Web pages Google ties the answer to, and what was searched for them. */
+  citations: Source[]
+  searches: string[]
+}
 
 type Step = {
   type: string
   id?: string
   name?: string
   arguments?: Record<string, unknown>
-  content?: { type: string; text?: string }[]
+  content?: {
+    type: string
+    text?: string
+    annotations?: { type: string; url?: string; title?: string }[]
+  }[]
+  result?: { url: string; status: string }[]
 }
 type Interaction = {
   steps?: Step[]
@@ -34,6 +52,8 @@ type Interaction = {
     total_cached_tokens?: number
     total_output_tokens?: number
     total_thought_tokens?: number
+    total_tool_use_tokens?: number
+    grounding_tool_count?: { type: string; count: number }[]
   }
 }
 
@@ -50,9 +70,11 @@ export async function converse(
 ): Promise<Outcome> {
   const steps: object[] = [said(request.input)]
   const lookups: Lookup[] = []
+  const searches: string[] = []
   let affordable = true
+  const began = Date.now()
   for (let turn = 1; ; turn++) {
-    const last = turn >= MAX_TURNS || !affordable
+    const last = turn >= MAX_TURNS || !affordable || Date.now() - began > MAX_MS
     if (last) steps.push(said('No more lookups are possible. Answer with what you have found.'))
     const result = await interact(env, {
       input: steps,
@@ -67,16 +89,46 @@ export async function converse(
     affordable = onUsage(usageOf(result))
     const output = result.steps ?? []
     const calls = output.filter(step => step.type === 'function_call')
-    if (last || !calls.length) return { text: textOf(output), turns: turn, lookups }
+    for (const { type, arguments: args } of output) {
+      if (type !== 'google_search_call') continue
+      const queries = Array.isArray(args?.queries) ? args.queries.map(String) : []
+      searches.push(...queries)
+      lookups.push({ name: 'google_search', args: { queries } })
+    }
+    if (last || !calls.length) {
+      return {
+        text: textOf(output),
+        turns: turn,
+        lookups,
+        searches,
+        citations: citationsOf(output),
+      }
+    }
     steps.push(...output)
-    for (const call of calls) {
+    const results = calls.map(async call => {
       const lookup = { name: call.name ?? '', args: call.arguments ?? {} }
       lookups.push(lookup)
-      const found = request.tools.run(lookup.name, lookup.args)
-      const answer = { call_id: call.id, name: call.name, result: [{ type: 'text', text: found }] }
-      steps.push({ type: 'function_result', ...answer })
-    }
+      const text = await request.tools.run(lookup.name, lookup.args)
+      const result = [{ type: 'text', text }]
+      return { type: 'function_result', call_id: call.id, name: call.name, result }
+    })
+    steps.push(...(await Promise.all(results)))
   }
+}
+
+/** One question with no memory and no access to the chat. */
+export async function ask(
+  env: AgentEnv,
+  request: { system: string; parts: object[]; tools?: object[]; thinking?: string },
+) {
+  const result = await interact(env, {
+    input: [{ type: 'user_input', content: request.parts }],
+    system_instruction: request.system,
+    generation_config: { thinking_level: request.thinking ?? 'low', max_output_tokens: 8192 },
+    ...(request.tools ? { tools: request.tools } : {}),
+  })
+  const steps = result.steps ?? []
+  return { text: textOf(steps), steps, usage: usageOf(result) }
 }
 
 /** One turn. A busy model is asked again here, so an answer keeps the lookups it already made. */
@@ -93,25 +145,22 @@ async function interact(env: AgentEnv, body: object) {
 
 async function post(env: AgentEnv, body: object) {
   const origin = env.GEMINI_ORIGIN ?? 'https://generativelanguage.googleapis.com'
-  let response: Response
+  const request = {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY ?? '' },
+    body: JSON.stringify({ model: env.GEMINI_MODEL, store: false, ...body }),
+  }
   try {
-    response = await fetch(`${origin}/v1beta/interactions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY ?? '' },
-      body: JSON.stringify({ model: env.GEMINI_MODEL, store: false, ...body }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+    return await timedFetch(`${origin}/v1beta/interactions`, request, TIMEOUT_MS, response => {
+      const { ok, status } = response
+      if (!ok) throw new GeminiError(`HTTP ${status}`, status === 429 || status >= 500)
+      return response.json<Interaction>()
     })
   } catch (error) {
+    if (error instanceof GeminiError) throw error
+    // Also a reply that is cut off or is not JSON.
     throw new GeminiError(error instanceof Error ? error.name : 'network error', true)
   }
-  if (!response.ok) {
-    await response.body?.cancel()
-    throw new GeminiError(
-      `HTTP ${response.status}`,
-      response.status === 429 || response.status >= 500,
-    )
-  }
-  return response.json<Interaction>()
 }
 
 function textOf(steps: Step[]) {
@@ -123,10 +172,19 @@ function textOf(steps: Step[]) {
     .trim()
 }
 
+function citationsOf(steps: Step[]) {
+  return steps
+    .flatMap(step => step.content ?? [])
+    .flatMap(part => part.annotations ?? [])
+    .filter(note => note.type === 'url_citation')
+    .map(({ url = '', title = '' }) => ({ url, title: title || url }))
+}
+
 function usageOf({ usage }: Interaction): Usage {
-  const input = usage?.total_input_tokens ?? 0
+  const input = (usage?.total_input_tokens ?? 0) + (usage?.total_tool_use_tokens ?? 0)
+  const searches = (usage?.grounding_tool_count ?? []).reduce((sum, tool) => sum + tool.count, 0)
   const cached = usage?.total_cached_tokens ?? 0
   const output = (usage?.total_output_tokens ?? 0) + (usage?.total_thought_tokens ?? 0)
   const cost = (input - cached) * PRICE.input + cached * PRICE.cached + output * PRICE.output
-  return { usd: cost / 1_000_000, input, cached, output }
+  return { usd: cost / 1_000_000 + searches * SEARCH_USD, input, cached, output }
 }
