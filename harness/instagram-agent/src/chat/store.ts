@@ -1,8 +1,9 @@
-import type { LogRow } from './chat-log'
-import type { Usage } from './gemini'
+import type { Session } from '../instagram/client'
+import type { Clock } from '../text'
+import { type ChatMessage, type ChatUser, postCode } from '../instagram/data'
 import { mentions, type Self } from './commands'
-import { type ChatMessage, type ChatUser, postCode } from './instagram-data'
-import { cleanName, displayName, type Person } from './names'
+import { ChatLog, type LogRow } from './log'
+import { cleanName, displayName, type Person } from './people'
 
 export type StoredMessage = {
   id: string
@@ -16,6 +17,27 @@ export type ImportedMessage = { ts: number; name: string; kind: 'text' | 'media'
 export type Job = { message_id: string; attempts: number; next_at: number }
 export type Prompt = { text: string; set_by: string; set_at: number }
 
+type Problem = { message: string; at: number }
+/** Every single value that is kept between polls. */
+type Meta = {
+  state: { mode: 'running' | 'paused' | 'halted'; reason?: string; at: number }
+  session: Session
+  /** Fingerprint of the cookies the session started from, to notice new ones. */
+  seed: string
+  self: Self
+  startedAt: number
+  lastPoll: number
+  failures: number
+  lastError: Problem
+  answerError: Problem
+  lastAnswer: object
+  backfill: { cursor: string | null; done: boolean }
+  /** How the group talks, when to look again, and what it has read. */
+  voice: { text?: string; next: number; until: number }
+  treeSize: string
+  learnAfter: number
+}
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS users (
@@ -26,7 +48,7 @@ CREATE TABLE IF NOT EXISTS nicknames (
 );
 CREATE TABLE IF NOT EXISTS messages (
   id TEXT PRIMARY KEY, ts INTEGER NOT NULL, sender TEXT NOT NULL, kind TEXT NOT NULL,
-  text TEXT NOT NULL, reply_to TEXT, edited INTEGER NOT NULL DEFAULT 0
+  text TEXT NOT NULL, reply_to TEXT, edited INTEGER NOT NULL DEFAULT 0, files TEXT, seen TEXT
 );
 CREATE INDEX IF NOT EXISTS messages_ts ON messages (ts, id);
 CREATE INDEX IF NOT EXISTS messages_sender ON messages (sender, ts);
@@ -36,39 +58,31 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 CREATE TABLE IF NOT EXISTS prompts (
   id INTEGER PRIMARY KEY, text TEXT NOT NULL, set_by TEXT NOT NULL, set_at INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS answers (at INTEGER NOT NULL, sender TEXT NOT NULL, usd REAL NOT NULL);
-CREATE TABLE IF NOT EXISTS spend (
-  day TEXT PRIMARY KEY, usd REAL NOT NULL, answers INTEGER NOT NULL,
-  input INTEGER NOT NULL, cached INTEGER NOT NULL
 );`
 
-/** Everything the agent remembers: who is in the chat, what they wrote, and what it owes them. */
+/** Who is in the chat, what they wrote, which of it needs an answer, and the bot's own state. */
 export class Store {
   private sql: SqlStorage
 
-  constructor(private storage: DurableObjectStorage) {
+  constructor(
+    private storage: DurableObjectStorage,
+    private at: Clock,
+  ) {
     this.sql = storage.sql
     this.sql.exec(SCHEMA)
-    const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(messages)').toArray()
-    for (const name of ['files', 'seen']) {
-      if (!columns.some(column => column.name === name)) {
-        this.sql.exec(`ALTER TABLE messages ADD COLUMN ${name} TEXT`)
-      }
-    }
   }
 
-  get<T>(key: string): T | null {
+  get<K extends keyof Meta>(key: K): Meta[K] | null {
     const row = this.sql.exec<{ value: string }>('SELECT value FROM meta WHERE key = ?', key)
     const value = row.toArray()[0]?.value
     return value === undefined ? null : JSON.parse(value)
   }
 
-  set(key: string, value: unknown) {
+  set<K extends keyof Meta>(key: K, value: Meta[K]) {
     this.sql.exec('INSERT OR REPLACE INTO meta VALUES (?, ?)', key, JSON.stringify(value))
   }
 
-  delete(key: string) {
+  delete(key: keyof Meta) {
     this.sql.exec('DELETE FROM meta WHERE key = ?', key)
   }
 
@@ -220,7 +234,7 @@ export class Store {
    * What people wrote to each other up to `until`, oldest first: the bot's own messages and the
    * ones addressed to it are left out. They stay stored, since replies and retries look them up.
    */
-  conversation(until: number, self: Self): LogRow[] {
+  chatLog(until: number, self: Self) {
     const toBot = new Set<number>()
     const rows = this.sql
       .exec<LogRow & { reply_sender: string | null }>(
@@ -235,7 +249,7 @@ export class Store {
       const own = row.sender === self.fbid || row.reply_sender === self.fbid
       if (own || mentions(row.text, self.username)) toBot.add(row.id)
     }
-    return rows
+    const kept: LogRow[] = rows
       .filter(row => !toBot.has(row.id))
       .map(({ id, ts, sender, text, reply_to }) => ({
         id,
@@ -244,6 +258,7 @@ export class Store {
         text,
         reply_to: reply_to !== null && toBot.has(reply_to) ? null : reply_to,
       }))
+    return new ChatLog(kept, this.people(), this.at)
   }
 
   /**
@@ -298,31 +313,24 @@ export class Store {
   }
 
   sizes() {
-    const rows = (table: string) =>
-      this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`).one().n
-    const tables = [
-      'messages',
-      'users',
-      'nicknames',
-      'jobs',
-      'outbox',
-      'prompts',
-      'memories',
-      'tree',
-      'spend',
-      'meta',
-    ]
-    const { oldest } = this.sql
-      .exec<{ oldest: number | null }>('SELECT MIN(ts) AS oldest FROM messages')
+    const tables = this.sql
+      .exec<{ name: string }>(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\' ORDER BY name",
+      )
+      .toArray()
+    const rows = ({ name }: { name: string }) =>
+      this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM "${name}"`).one().n
+    const { oldestMessage } = this.sql
+      .exec<{ oldestMessage: number | null }>('SELECT MIN(ts) AS oldestMessage FROM messages')
       .one()
     return {
       bytes: this.sql.databaseSize,
-      oldestMessage: oldest,
-      rows: Object.fromEntries(tables.map(table => [table, rows(table)])),
+      oldestMessage,
+      rows: Object.fromEntries(tables.map(table => [table.name, rows(table)])),
     }
   }
 
-  log(username: string | null) {
+  newest(username: string | null) {
     return this.sql
       .exec(
         `SELECT m.ts, COALESCE(u.username, m.sender) AS user, m.kind, m.text, m.reply_to, m.edited
@@ -392,48 +400,5 @@ export class Store {
       setBy,
       Date.now(),
     )
-  }
-
-  addSpend(day: string, { usd, input, cached }: Usage) {
-    this.sql.exec(
-      `INSERT INTO spend VALUES (?, ?, 0, ?, ?) ON CONFLICT (day) DO UPDATE SET
-         usd = usd + excluded.usd,
-         input = input + excluded.input, cached = cached + excluded.cached`,
-      day,
-      usd,
-      input,
-      cached,
-    )
-  }
-
-  countAnswer(day: string, sender: string, usd: number) {
-    this.sql.exec('UPDATE spend SET answers = answers + 1 WHERE day = ?', day)
-    this.sql.exec('INSERT INTO answers VALUES (?, ?, ?)', Date.now(), sender, usd)
-  }
-
-  /** Totals for every day that starts with `prefix`, such as a month. */
-  spendSince(prefix: string) {
-    return this.sql
-      .exec<{ usd: number; answers: number }>(
-        `SELECT COALESCE(SUM(usd), 0) AS usd, COALESCE(SUM(answers), 0) AS answers
-         FROM spend WHERE day >= ?`,
-        prefix,
-      )
-      .one()
-  }
-
-  answersBySender() {
-    return this.sql
-      .exec<{ at: number; sender: string }>('SELECT at, sender FROM answers ORDER BY at')
-      .toArray()
-  }
-
-  spend(day: string) {
-    return this.sql
-      .exec<{ usd: number; answers: number; input: number; cached: number }>(
-        'SELECT usd, answers, input, cached FROM spend WHERE day = ?',
-        day,
-      )
-      .toArray()[0]
   }
 }

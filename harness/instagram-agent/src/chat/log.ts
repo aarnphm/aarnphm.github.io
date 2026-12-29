@@ -1,6 +1,7 @@
-import { toCsv } from './csv'
-import { linksIn } from './links'
-import { displayName, namesOf, type Person } from './names'
+import { linksIn } from '../answer/links'
+import { type Clock, toCsv } from '../text'
+import { ToolError } from '../tool'
+import { displayName, namesOf, type Person } from './people'
 
 export type LogRow = {
   id: number
@@ -10,9 +11,6 @@ export type LogRow = {
   reply_to: number | null
 }
 type Range = { person?: string; after?: string; before?: string }
-
-/** A request the model can fix, such as a bad date. The message is sent back to it. */
-export class QueryError extends Error {}
 
 const MAX_TEXT = 600
 const DAYS = 30
@@ -27,7 +25,7 @@ export class ChatLog {
   constructor(
     readonly rows: LogRow[],
     people: Person[],
-    private at: (ts: number) => string,
+    private at: Clock,
   ) {
     this.people = new Map(people.map(person => [person.fbid, person]))
     this.position = new Map(rows.map((row, index) => [row.id, index]))
@@ -98,7 +96,7 @@ export class ChatLog {
   /** Messages with any of the terms. Matching ignores case and styled letters. */
   search(query: Range & { terms: string[]; context?: number; limit: number }) {
     const terms = query.terms.map(fold).filter(term => term.trim())
-    if (!terms.length) throw new QueryError('terms is empty')
+    if (!terms.length) throw new ToolError('terms is empty')
     const [from, to] = this.window(query)
     const people = this.senders(query.person)
     const text = (this.folded ??= this.rows.map(row => fold(row.text)))
@@ -188,7 +186,7 @@ export class ChatLog {
 
   private index(id: number) {
     const index = this.position.get(id)
-    if (index === undefined) throw new QueryError(`no message has id ${id}`)
+    if (index === undefined) throw new ToolError(`no message has id ${id}`)
     return index
   }
 
@@ -196,7 +194,7 @@ export class ChatLog {
   private window({ after, before }: Range): [number, number] {
     for (const time of [after, before]) {
       if (time && !/^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/.test(time)) {
-        throw new QueryError(`"${time}" is not YYYY-MM-DD or YYYY-MM-DD HH:MM`)
+        throw new ToolError(`"${time}" is not YYYY-MM-DD or YYYY-MM-DD HH:MM`)
       }
     }
     return [after ? this.firstAt(after) : 0, before ? this.firstAt(before) : this.rows.length]
@@ -226,7 +224,7 @@ export class ChatLog {
       ? exact
       : all.filter(person => person.names.some(n => n.includes(name)))
     if (!found.length) {
-      throw new QueryError(
+      throw new ToolError(
         `nobody is called "${wanted}". People: ${[...this.people.keys()].map(id => this.name(id)).join(', ')}`,
       )
     }

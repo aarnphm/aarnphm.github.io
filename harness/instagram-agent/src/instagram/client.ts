@@ -3,6 +3,7 @@
  * mautrix-meta (AGPL-3.0, github.com/mautrix/meta at fcd011b, pkg/instameow and pkg/messagix).
  */
 
+import { timedFetch } from '../http'
 import {
   type Json,
   type MessagePage,
@@ -12,8 +13,7 @@ import {
   type Thread,
   toPage,
   toUser,
-} from './instagram-data'
-import { timedFetch } from './timed-fetch'
+} from './data'
 
 const DOCS = {
   thread: { id: '37117700834487428', name: 'IGDThreadDetailQuery' },

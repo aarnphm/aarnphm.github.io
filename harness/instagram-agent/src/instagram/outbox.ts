@@ -1,7 +1,7 @@
-import type { Thread } from './instagram-data'
-import type { Store } from './store'
-import { findTags } from './commands'
-import { type InstagramClient, RejectedError } from './instagram'
+import type { Store } from '../chat/store'
+import type { Thread } from './data'
+import { findTags } from '../chat/commands'
+import { type InstagramClient, RejectedError } from './client'
 
 const MAX_TRIES = 5
 const PHOTO_TRIES = 2
@@ -35,12 +35,9 @@ export class Outbox {
     this.sql = storage.sql
     this.sql.exec(`CREATE TABLE IF NOT EXISTS outbox (
       message_id TEXT NOT NULL, idx INTEGER NOT NULL, send_id TEXT NOT NULL, text TEXT NOT NULL,
-      tries INTEGER NOT NULL DEFAULT 0, tried_at INTEGER, sent_at INTEGER, PRIMARY KEY (message_id, idx)
+      tries INTEGER NOT NULL DEFAULT 0, tried_at INTEGER, sent_at INTEGER, image BLOB,
+      PRIMARY KEY (message_id, idx)
     )`)
-    const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(outbox)').toArray()
-    if (!columns.some(column => column.name === 'image')) {
-      this.sql.exec('ALTER TABLE outbox ADD COLUMN image BLOB')
-    }
   }
 
   /** Saves the whole reply and closes its job, or neither. */

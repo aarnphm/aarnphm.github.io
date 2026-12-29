@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatUser, Tag } from './instagram-data'
+import type { ChatMessage, ChatUser, Tag } from '../instagram/data'
 
 export type Command =
   | { kind: 'ask'; text: string }
