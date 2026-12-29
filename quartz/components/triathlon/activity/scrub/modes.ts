@@ -57,8 +57,6 @@ export const setCyclingChartMode = (chart: HTMLElement, mode: CyclingChartMode):
     sibling.dataset.cyclingChartMode = mode
     sibling.classList.remove('tri-elev-wrap--read')
     sibling.classList.remove('tri-chart--hover')
-    const wattsReadout = sibling.querySelector<HTMLElement>('.tri-cycling-watts-readout')
-    if (wattsReadout) wattsReadout.hidden = true
     sibling
       .querySelector('.tri-cycling-watts-heat-cell--active')
       ?.classList.remove('tri-cycling-watts-heat-cell--active')

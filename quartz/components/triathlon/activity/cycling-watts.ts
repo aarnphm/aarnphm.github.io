@@ -2,6 +2,8 @@ import type { TriathlonPresentation } from '../../../util/triathlon-presentation
 import { cyclingWattsCellText } from '../../../util/triathlon-card'
 import { setText } from '../runtime/dom'
 
+const activeCellClass = 'tri-cycling-watts-heat-cell--active'
+
 export function setupCyclingWattsCharts(
   scope: HTMLElement,
   presentation: () => TriathlonPresentation,
@@ -18,10 +20,8 @@ export function setupCyclingWattsCharts(
     return cells
   }
   const clear = (): void => {
-    activeCell?.classList.remove('tri-cycling-watts-heat-cell--active')
+    activeCell?.classList.remove(activeCellClass)
     activeChart?.classList.remove('tri-chart--hover')
-    const readout = activeChart?.querySelector<HTMLElement>('.tri-cycling-watts-readout')
-    if (readout) readout.hidden = true
     activeCell = null
     activeChart = null
   }
@@ -53,13 +53,13 @@ export function setupCyclingWattsCharts(
       chart.dataset.triTrace === 'power-balance',
       presentation().locale,
     )
-    if (activeCell !== cell) clear()
-    activeCell = cell
+    if (activeChart !== chart) activeChart?.classList.remove('tri-chart--hover')
+    if (activeCell !== cell) activeCell?.classList.remove(activeCellClass)
     activeChart = chart
-    cell.classList.add('tri-cycling-watts-heat-cell--active')
-    chart.classList.add('tri-chart--hover')
+    activeCell = cell
+    chart.classList.toggle('tri-chart--hover', true)
+    cell.classList.toggle(activeCellClass, true)
     setText(readout, value)
-    readout.hidden = false
     graph.setAttribute('aria-valuenow', String(selected))
     graph.setAttribute('aria-valuetext', value)
   }
@@ -77,6 +77,8 @@ export function setupCyclingWattsCharts(
       event.target instanceof Element
         ? event.target.closest<SVGRectElement>('.tri-cycling-watts-heat-cell')
         : null
+    // Keyboard mode changes can clear the highlight without moving the pointer.
+    if (cell === activeCell && cell?.classList.contains(activeCellClass)) return
     const graph = cell?.closest<SVGSVGElement>('.tri-cycling-watts-heatmap')
     if (!cell || !graph) {
       if (activeCell) restoreFocus()

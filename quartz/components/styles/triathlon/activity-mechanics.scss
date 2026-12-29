@@ -25,24 +25,6 @@
   > :is(.tri-power-balance-summary, .tri-cycling-dynamics-summary) {
     min-width: 0;
   }
-
-  // Keep scrub values in the caption flow so they cannot cover the averages.
-  > :is(.tri-fig-readout, .tri-cycling-watts-readout) {
-    position: static;
-    order: 1;
-    flex-basis: 100%;
-    min-width: 0;
-    min-height: 1lh;
-    height: auto;
-    padding: 0;
-    transform: none;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: right;
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 .tri-cycling-chart-modes {
@@ -156,18 +138,39 @@
   outline-offset: 2px;
 }
 
-.tri-cycling-watts-readout {
+// Overlay the first caption line, including the mode button underline, without resizing the plot.
+.tri-cycling-watts-readout,
+:is(.tri-power-balance-chart, .tri-torque-effectiveness-chart, .tri-pedal-smoothness-chart)
+  > .tri-elev-cap--summary
+  > .tri-fig-readout {
+  top: 0;
   z-index: 2;
   box-sizing: border-box;
-  height: 100%;
+  height: calc(1lh + 1px);
   max-width: 100%;
   padding-block: 0;
+  padding-inline-end: 0;
+  transform: none;
   font-size: inherit;
+  white-space: nowrap;
   background: var(--light);
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: right;
+
+  @container (max-width: 40rem) {
+    width: 100%;
+  }
+}
+
+.tri-cycling-watts-readout {
+  visibility: hidden;
+}
+
+.tri-chart--hover .tri-cycling-watts-readout {
+  visibility: visible;
 }
 
 .tri-power-balance-reference {

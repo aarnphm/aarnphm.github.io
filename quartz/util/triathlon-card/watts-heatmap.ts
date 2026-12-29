@@ -191,7 +191,8 @@ export const buildWattsHeatmap = <N>(
   return {
     svg,
     wattsTicks: axis.ticks,
-    readout: f.el('span', 'tri-chart-readout tri-cycling-watts-readout', undefined, { hidden: '' }),
+    // Seed a text node so even the first hover updates in place via setText.
+    readout: f.el('span', 'tri-chart-readout tri-cycling-watts-readout', '–'),
   }
 }
 
