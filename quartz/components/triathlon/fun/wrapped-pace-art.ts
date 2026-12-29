@@ -112,11 +112,7 @@ function laced(ctx: Pen, { paper, foam, line, color, trim }: Colorway) {
     trim,
     3.5,
   )
-  panel(
-    'M74 225 Q124 238 186 236 Q214 235 236 228 Q214 244 168 244 Q112 245 74 225 Z',
-    trim,
-    3.5,
-  )
+  panel('M74 225 Q124 238 186 236 Q214 235 236 228 Q214 244 168 244 Q112 245 74 225 Z', trim, 3.5)
 }
 
 // The LightSpray version: one sprayed filament from heel to toe, with no laces or seams.
