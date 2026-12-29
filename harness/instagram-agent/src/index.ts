@@ -1,5 +1,5 @@
+import type { ImportedMessage } from './chat/store'
 import type { AgentEnv } from './env'
-import type { ImportedMessage } from './store'
 import { ChatAgent } from './agent'
 
 export { ChatAgent }
@@ -36,9 +36,6 @@ export default {
     }
     if (route === 'GET /users') return Response.json(await chat(env).users())
     if (route === 'GET /memory') return Response.json(await chat(env).memories())
-    if (route === 'DELETE /memory') {
-      return Response.json(await chat(env).forgetMemory(url.searchParams.get('name') ?? ''))
-    }
     if (route === 'POST /voice') return Response.json(await chat(env).learnVoice())
     if (route === 'POST /ask') {
       const { username, request: question } = await request.json<Record<string, string>>()

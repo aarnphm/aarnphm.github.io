@@ -1,0 +1,75 @@
+import type { Budget } from '../budget'
+import type { Self } from '../chat/commands'
+import type { Store } from '../chat/store'
+import type { AgentEnv } from '../env'
+import type { InstagramClient } from '../instagram/client'
+import type { Part } from '../instagram/outbox'
+import type { Memory } from '../memory'
+import type { Clock } from '../text'
+import { chatTools, nicknameTool } from '../chat/tools'
+import { Gemini } from '../gemini'
+import { toolbox } from '../tool'
+import { formulaTool } from './formula'
+import { linksIn, sourceList, tidyLinks } from './links'
+import { buildInput, MAX_PART, toParts } from './message'
+import { Opener } from './opener'
+import { systemPrompt } from './prompt'
+
+export type Deps = { env: AgentEnv; store: Store; budget: Budget; memory: Memory; at: Clock }
+export type Request = {
+  self: Self
+  members: Set<string>
+  asker: string
+  text: string
+  quoted: { id: string; sender: string; text: string } | undefined
+  /** The chat is read as it was then. */
+  until: number
+  /** A dry run may not change notes or names. */
+  dry: boolean
+}
+
+/** Works out the answer to one request, as the messages to send. */
+export async function think(deps: Deps, instagram: InstagramClient, request: Request) {
+  const { env, store, budget, memory, at } = deps
+  const { self, asker, quoted, dry } = request
+  const gemini = new Gemini(env, budget)
+  const log = store.chatLog(request.until, self)
+  const asked = [...linksIn(request.text), ...linksIn(quoted?.text ?? '')]
+  const opener = new Opener({ env, store, budget, gemini, instagram, log }, asked)
+  const picture: Part[] = []
+  const tools = [
+    ...chatTools(log),
+    memory.zoomTool(log),
+    ...opener.tools(),
+    formulaTool(env.BROWSER, picture),
+    ...(dry ? [] : [...memory.noteTools(log.name(asker)), nicknameTool(store, asker)]),
+  ]
+  const { text, citations, searches, turns, lookups } = await gemini.converse({
+    system: systemPrompt(self.username, store.prompt(), memory.voice()),
+    input: buildInput({
+      log,
+      members: request.members,
+      self,
+      asker,
+      request: request.text,
+      quoted: quoted && { ...quoted, media: store.mediaId(quoted.id) },
+      summary: memory.summary(),
+      notes: memory.notesCsv(),
+      at,
+    }),
+    tools: toolbox(tools, env.WEB_SEARCH === 'on'),
+  })
+  const known = [...opener.links(), ...citations.map(source => source.url)]
+  const said = tidyLinks(text, known) || "Gemini didn't return any text for that one."
+  const list = sourceList(
+    [...citations, ...opener.sources],
+    citations.length ? searches : [],
+    MAX_PART,
+  )
+  const parts: Part[] = [
+    ...toParts(said).map(part => ({ text: part })),
+    ...picture,
+    ...(list ? [{ text: list }] : []),
+  ]
+  return { parts, turns, lookups, spent: gemini.spent }
+}

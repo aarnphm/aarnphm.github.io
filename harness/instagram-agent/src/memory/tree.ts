@@ -1,7 +1,7 @@
-import type { ChatLog, LogRow } from './chat-log'
-import type { AgentEnv } from './env'
-import { toCsv } from './csv'
-import { ask, type Usage } from './gemini'
+import type { ChatLog, LogRow } from '../chat/log'
+import type { Gemini } from '../gemini'
+import { type Clock, toCsv } from '../text'
+import { ToolError } from '../tool'
 
 /**
  * A summary of the whole chat that fades with age, after the memory tree in UniiChat
@@ -35,7 +35,7 @@ const SYSTEM = (
 export class Tree {
   constructor(
     private sql: SqlStorage,
-    private at: (ts: number) => string,
+    private at: Clock,
   ) {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS tree (
       level INTEGER NOT NULL, i INTEGER NOT NULL, from_ts INTEGER NOT NULL, to_ts INTEGER NOT NULL,
@@ -64,7 +64,7 @@ export class Tree {
   }
 
   /** Writes the next few lines, newest first. Returns whether there may be more to write. */
-  async build(env: AgentEnv, self: string, log: ChatLog, charge: (usage: Usage) => void) {
+  async build(gemini: Gemini, self: string, log: ChatLog) {
     const next = this.missing()
     const lines = next.map(async node => {
       const source = node.level
@@ -75,12 +75,11 @@ export class Tree {
       const task = node.level
         ? 'Merge these two neighbouring lines into one, in order of time.'
         : 'Turn these messages into one line.'
-      const { text, usage } = await ask(env, {
+      const { text } = await gemini.ask({
         system: SYSTEM(self),
         parts: [{ type: 'text', text: `${task}\n\n${source}` }],
         thinking: 'minimal',
       })
-      charge(usage)
       // With no answer, such as a refusal, the start of the source is better than asking forever.
       this.write(node, shorten(text || source))
     })
@@ -110,7 +109,7 @@ export class Tree {
   zoom(name: string, log: ChatLog) {
     const [level, i] = name.split('/').map(Number)
     const node = this.nodes('level = ? AND i = ?', level ?? -1, i ?? 0)[0]
-    if (!node) return `Error: there is no line "${name}" in chat.csv.`
+    if (!node) throw new ToolError(`there is no line "${name}" in chat.csv`)
     return node.level ? this.csv(this.halves(node)) : log.span(node.from_ts, node.to_ts)
   }
 

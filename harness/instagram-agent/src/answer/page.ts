@@ -1,5 +1,5 @@
-import { readBody, ReadError } from './body'
-import { timedFetch } from './timed-fetch'
+import { readBody, timedFetch } from '../http'
+import { ToolError } from '../tool'
 
 const MAX_BYTES = 3_000_000
 const MAX_SHOWN = 40_000
@@ -27,11 +27,11 @@ export async function fetchPage(browser: BrowserRun, url: string) {
     const html = response.ok && type === 'text/html'
     return { status: response.status, base: response.url || url, text, html }
   }).catch(error => {
-    if (error instanceof ReadError) throw error
+    if (error instanceof ToolError) throw error
     return null
   })
   if (site?.status === 404 || site?.status === 410) {
-    throw new ReadError('the page does not exist any more')
+    throw new ToolError('the page does not exist any more')
   }
   const markdown = site?.text ?? (site?.html ? await render(browser, url) : null)
   return site && markdown !== null ? toPage(markdown, site.base) : null

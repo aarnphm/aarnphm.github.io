@@ -1,13 +1,43 @@
 import katex from 'katex'
-import { readBody, ReadError } from './body'
+import type { Part } from '../instagram/outbox'
+import { readBody } from '../http'
+import { string, text, type Tool, ToolError } from '../tool'
+import { MAX_PART } from './message'
 
+const MAX_DRAWN = 5
 const SCALE = 3
 const MAX_WIDTH = 760
 const MAX_BYTES = 1_500_000
 const KATEX = `https://cdn.jsdelivr.net/npm/katex@${katex.version}/dist/`
 
-/** Draws LaTeX as a picture, since Instagram shows it as code. Returns a PNG. */
-export async function drawFormula(browser: BrowserRun, latex: string) {
+/** Draws LaTeX as a picture, since Instagram shows it as code. The last one drawn is `picture[0]`. */
+export function formulaTool(browser: BrowserRun, picture: Part[]): Tool {
+  let drawn = 0
+  return {
+    name: 'show_formula',
+    description:
+      'Draws one formula as a picture that is sent right after your message. Use it when plain characters cannot show the formula clearly.',
+    properties: {
+      latex: string(
+        'The formula in LaTeX for KaTeX, without dollar signs. Put several lines in one aligned block.',
+      ),
+      plain: string(
+        'The same formula in plain characters such as x², √ and ≤. It is sent if the picture cannot be.',
+      ),
+    },
+    required: ['latex', 'plain'],
+    async run(args) {
+      const [latex, plain] = [text(args.latex), text(args.plain)]
+      if (!latex || !plain) throw new ToolError('latex and plain are both needed')
+      if (++drawn > MAX_DRAWN) throw new ToolError('no more tries, so write it as plain text')
+      const image = await drawFormula(browser, latex)
+      picture[0] = { text: plain.slice(0, MAX_PART), image }
+      return 'Done. The picture will follow your message. Only the last one you draw is sent.'
+    },
+  }
+}
+
+async function drawFormula(browser: BrowserRun, latex: string) {
   const html = page(toHtml(latex))
   const response = await browser
     .quickAction('screenshot', {
@@ -20,12 +50,12 @@ export async function drawFormula(browser: BrowserRun, latex: string) {
     .catch(error => console.warn('browser failed:', String(error)))
   if (!response?.ok || !response.headers.get('content-type')?.startsWith('image/png')) {
     console.warn('formula not drawn:', response?.status, (await response?.text())?.slice(0, 300))
-    throw new ReadError('the picture could not be drawn, so write the formula as plain text')
+    throw new ToolError('the picture could not be drawn, so write the formula as plain text')
   }
   const png = new Uint8Array(await (await readBody(response, MAX_BYTES)).arrayBuffer())
   // The width is in the file's header.
   if (new DataView(png.buffer).getUint32(16) > MAX_WIDTH * SCALE) {
-    throw new ReadError('it is too wide for a phone, so break it over lines with aligned')
+    throw new ToolError('it is too wide for a phone, so break it over lines with aligned')
   }
   return png
 }
@@ -44,7 +74,7 @@ function toHtml(latex: string) {
       },
     })
   } catch (error) {
-    throw new ReadError(error instanceof Error ? error.message.slice(0, 300) : 'bad LaTeX')
+    throw new ToolError(error instanceof Error ? error.message.slice(0, 300) : 'bad LaTeX')
   }
 }
 
