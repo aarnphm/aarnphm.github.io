@@ -1,0 +1,314 @@
+.tri-bike-plan {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--ledger-line);
+}
+
+.tri-bike-output {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  font: 0.75rem/1.5 var(--codeFont);
+  font-variant-numeric: tabular-nums;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.tri-bike-facts,
+.tri-bike-facts > div,
+.tri-bike-profile figcaption {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+
+  > span {
+    white-space: nowrap;
+  }
+}
+
+.tri-bike-facts {
+  justify-content: space-between;
+  > div:last-child {
+    color: var(--dark);
+  }
+}
+
+.tri-bike-projection {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-areas: 'splits course';
+  gap: 1.5rem;
+}
+
+.tri-bike-profile {
+  grid-area: course;
+  container: bike-course / inline-size;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  figcaption {
+    justify-content: space-between;
+    padding-block: 0.4rem;
+    border-block: 1px solid var(--ledger-line);
+    font: inherit;
+    color: var(--dark);
+    gap: 0.35rem;
+  }
+}
+
+.tri-bike-drawing {
+  --calendar-leg: var(--hp-ink);
+  --calendar-surface: var(--ledger-surface);
+  display: grid;
+  gap: 0.75rem;
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    fill: none;
+
+    path,
+    line {
+      vector-effect: non-scaling-stroke;
+    }
+  }
+
+  .tri-bike-map circle {
+    fill: var(--control-accent-ink);
+    stroke: var(--light);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .tri-bike-map {
+    height: auto;
+    aspect-ratio: 16 / 10;
+    max-height: 15rem;
+    stroke: var(--calendar-leg);
+
+    path {
+      stroke-width: 2;
+    }
+  }
+}
+
+.tri-bike-plot {
+  position: relative;
+  min-width: 0;
+  svg {
+    height: 4rem;
+  }
+  .tri-bike-split-mark {
+    stroke: var(--darkgray);
+    stroke-dasharray: 2 4;
+  }
+  .tri-bike-pin {
+    stroke: var(--control-accent-ink);
+    stroke-width: 1.5;
+  }
+  .tri-bike-handle {
+    stroke: var(--control-accent-ink);
+    stroke-linecap: round;
+    stroke-width: 8;
+  }
+
+  // The range covers the profile. Its marker and focus ring stay in the plot.
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: ew-resize;
+  }
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--dark);
+    outline-offset: 2px;
+  }
+}
+
+.tri-hp table.tri-bike-checkpoints {
+  grid-area: splits;
+  display: table;
+  height: 100%;
+  margin: 0;
+  width: 100%;
+  font: inherit;
+  border-collapse: collapse;
+
+  td,
+  th {
+    border: none;
+    border-bottom: 1px solid var(--ledger-line);
+    padding: 0.45rem clamp(0.3rem, 1cqi, 0.8rem);
+    font: inherit;
+    color: var(--dark);
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  th {
+    color: var(--darkgray);
+    &:first-child {
+      text-align: left;
+    }
+  }
+
+  tbody tr {
+    cursor: pointer;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not([aria-current]) {
+        background: var(--ledger-surface);
+      }
+    }
+    @media (pointer: coarse) {
+      height: 44px;
+    }
+  }
+
+  button {
+    background: none;
+    border: 0;
+    color: inherit;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: 2px;
+    }
+  }
+
+  tr[aria-current] {
+    background: var(--ledger-selected);
+    th {
+      color: var(--dark);
+    }
+  }
+}
+
+.tri-bike-assumptions {
+  font: 0.75rem/1.5 var(--codeFont);
+
+  summary,
+  button {
+    color: var(--dark);
+    width: fit-content;
+    cursor: pointer;
+    font: inherit;
+    line-height: 26px;
+
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      line-height: 44px;
+    }
+  }
+
+  button {
+    flex: none;
+    border: 1px solid var(--darkgray);
+    padding: 0 0.6rem;
+    background: none;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--ledger-selected);
+      }
+    }
+  }
+}
+
+.tri-bike-conditions {
+  th > div {
+    display: grid;
+    grid-template-columns: 16rem 1fr;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    padding-inline-end: 1rem;
+  }
+
+  label {
+    color: var(--dark);
+  }
+
+  .tri-rw-field {
+    grid-template-columns: 6rem 4.5ch;
+    align-items: center;
+    justify-content: end;
+    text-align: end;
+    gap: 0.5rem;
+    white-space: nowrap;
+
+    input {
+      font-size: max(12px, 0.75rem);
+
+      @media (pointer: coarse) {
+        height: 44px;
+        font-size: 16px;
+      }
+    }
+  }
+}
+
+.tri-bike-notes {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  gap: 0.75rem 1rem;
+
+  p {
+    flex: 1 1 32rem;
+    max-width: 100ch;
+    margin: 0;
+    font: inherit;
+  }
+}
+
+@container run-rest (max-width: 52rem) {
+  .tri-bike-projection {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'course' 'splits';
+    gap: 1rem;
+  }
+
+  .tri-bike-drawing .tri-bike-map {
+    max-height: 12rem;
+  }
+
+  .tri-hp table.tri-bike-checkpoints {
+    height: auto;
+  }
+
+  .tri-bike-conditions th > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container bike-course (max-width: 26rem) {
+  .tri-bike-profile figcaption {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    text-align: center;
+  }
+}
+
+@container run-rest (max-width: 24rem) {
+  .tri-bike-plan .tri-rw-eq {
+    font-size: 12px;
+  }
+
+  .tri-bike-conditions .tri-rw-field {
+    grid-template-columns: 5rem 4.5ch;
+  }
+}

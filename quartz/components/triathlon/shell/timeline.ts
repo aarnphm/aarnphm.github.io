@@ -12,8 +12,8 @@ import {
 } from '../../scripts/performance-sample'
 import { createDomFactory, el, setText, svg } from '../runtime/dom'
 import { TRI_POWER_FILTER_EVENT } from '../runtime/preferences'
+import { OPEN_PANEL_SELECTOR } from './panels'
 
-const OPEN_PANEL_SELECTOR = '.tri-calc-open, .tri-map-open, .tri-analytics-open, .tri-calendar-open'
 const DROP_TONE_COUNT = 8
 
 export const setup = (root: HTMLElement, context: TriathlonContext): (() => void) | null => {

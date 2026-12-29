@@ -5,6 +5,7 @@ import { rafEvent } from '../analytics/scrub-primitives'
 import { clampN } from '../analytics/shared'
 import { el } from '../runtime/dom'
 import { setupLapSelect } from './high-park/lap-select'
+import { setupWrapped } from './wrapped'
 
 type N = number | null
 type Profile = [w: N[], hr: N[], cad: N[], spd: N[]]
@@ -211,11 +212,18 @@ export const setupHighParkHover = (
   }
 
   // Units: server-rendered text and the map's scale bar swap in place; open drop-downs redraw.
-  const unitButton = panel.querySelector<HTMLButtonElement>('.tri-hp-unit')
+  const unitButton = root.querySelector<HTMLButtonElement>('.tri-hp-unit')
+  const showUnit = (imperial: boolean) => {
+    const unitLabel = unitButton?.querySelector('span')
+    if (unitLabel) unitLabel.textContent = imperial ? 'imperial' : 'metric'
+    unitButton?.setAttribute(
+      'aria-label',
+      imperial ? 'imperial, switch to metric' : 'metric, switch to imperial',
+    )
+  }
   const syncUnits = () => {
     const imperial = unitControl.imperial()
-    const unitLabel = unitButton?.querySelector('span')
-    if (unitLabel) unitLabel.textContent = imperial ? 'mph' : 'km/h'
+    showUnit(imperial)
     for (const node of panel.querySelectorAll<HTMLElement>('.tri-hp-u'))
       node.textContent = (imperial ? node.dataset.imperial : node.dataset.metric) ?? ''
     const bar = panel.querySelector<HTMLElement>('.tri-hp-scale-bar')
@@ -223,51 +231,99 @@ export const setupHighParkHover = (
     hide()
     for (const [slot, { sport, ride }] of slots) draw(slot, sport, ride)
   }
-  const onUnitClick = () => unitControl.toggle()
-
-  // The panel scrolls on desktop; on small screens the document scrolls instead.
-  const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.tri-fun-sections a'))
-  // Quartz updates the fragment without moving keyboard focus. Restore the inner scroll on reload too.
-  const focusSection = () => {
-    const link = links.find(item => item.hash === window.location.hash)
-    if (!link) return
-    const heading = panel.querySelector<HTMLElement>(link.hash)
-    heading?.focus({ preventScroll: true })
-    heading?.scrollIntoView({ behavior: 'instant' })
+  const standalone = root.dataset.triView === 'fun'
+  const wrapped = setupWrapped(panel, unitControl.imperial, standalone)
+  const onUnitClick = () => {
+    if (wrapped?.restoreUnits()) showUnit(unitControl.imperial())
+    else unitControl.toggle()
   }
-  window.addEventListener('hashchange', focusSection)
-  focusSection()
-
-  const solver = panel.querySelector('.tri-rw')
-  const sections = new IntersectionObserver(
-    ([entry]) => {
-      const current = entry.intersectionRatio >= 0.1 ? '#tri-rw-title' : '#high-park'
-      for (const link of links) {
-        if (link.hash === current) link.setAttribute('aria-current', 'location')
-        else link.removeAttribute('aria-current')
-      }
-    },
-    { threshold: 0.1 },
+  const tabs = Array.from(
+    root.querySelectorAll<HTMLButtonElement>('.tri-fun-sections [role="tab"]'),
   )
-  if (solver) sections.observe(solver)
+  const panes = panel.querySelectorAll<HTMLElement>('.tri-fun-pane')
+  const select = (id: string, fragment?: string) => {
+    for (const pane of panes) pane.hidden = pane.id !== id
+    for (const tab of tabs) {
+      const active = tab.getAttribute('aria-controls') === id
+      tab.tabIndex = active ? 0 : -1
+      tab.setAttribute('aria-selected', String(active))
+    }
+    hide()
+    if (id === 'wrapped' && wrapped) {
+      const hash = wrapped.open(fragment)
+      showUnit(wrapped.imperial())
+      return hash
+    }
+    wrapped?.pause()
+    showUnit(unitControl.imperial())
+    return '#' + id
+  }
+  const fromHash = () => {
+    const { hash } = window.location
+    if (/^#wrapped(?:-|$)/.test(hash)) select('wrapped', hash)
+    else select(['#solver', '#tri-rw-title'].includes(hash) ? 'solver' : 'high-park')
+  }
+  const tabEvents = new AbortController()
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener(
+      'click',
+      () => {
+        const id = tab.getAttribute('aria-controls')
+        if (!id) return
+        const fragment = select(id)
+        if (standalone) history.replaceState(history.state, '', fragment)
+      },
+      { signal: tabEvents.signal },
+    )
+    tab.addEventListener(
+      'keydown',
+      event => {
+        let next: number
+        switch (event.key) {
+          case 'Home':
+            next = 0
+            break
+          case 'End':
+            next = tabs.length - 1
+            break
+          case 'ArrowLeft':
+            next = (index + tabs.length - 1) % tabs.length
+            break
+          case 'ArrowRight':
+            next = (index + 1) % tabs.length
+            break
+          default:
+            return
+        }
+        event.preventDefault()
+        tabs[next].focus({ preventScroll: true })
+        tabs[next].click()
+      },
+      { signal: tabEvents.signal },
+    )
+  }
+  syncUnits()
+  if (standalone) {
+    window.addEventListener('hashchange', fromHash, { signal: tabEvents.signal })
+    fromHash()
+  }
 
   panel.addEventListener('pointermove', onMove.onEvent)
   panel.addEventListener('pointerleave', onLeave)
-  panel.addEventListener('scroll', hide, { passive: true })
+  panel.addEventListener('scroll', hide, { passive: true, capture: true })
   panel.addEventListener('toggle', onToggle, true)
   unitButton?.addEventListener('click', onUnitClick)
   window.addEventListener('tri:unit', syncUnits)
-  syncUnits()
   // A drop-down left open (a back/forward restore) renders now.
   for (const details of panel.querySelectorAll<HTMLDetailsElement>('.tri-hp-log details[open]'))
     onToggle({ target: details } as unknown as Event)
   return () => {
-    window.removeEventListener('hashchange', focusSection)
-    sections.disconnect()
+    tabEvents.abort()
+    wrapped?.destroy()
     onMove.cancel()
     panel.removeEventListener('pointermove', onMove.onEvent)
     panel.removeEventListener('pointerleave', onLeave)
-    panel.removeEventListener('scroll', hide)
+    panel.removeEventListener('scroll', hide, true)
     panel.removeEventListener('toggle', onToggle, true)
     unitButton?.removeEventListener('click', onUnitClick)
     window.removeEventListener('tri:unit', syncUnits)

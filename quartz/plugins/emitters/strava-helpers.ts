@@ -49,7 +49,7 @@ export const triathlonDescription = (
 ): string => {
   switch (view) {
     case 'fun':
-      return 'High Park main-road loops, tracked separately for cycling and running.'
+      return 'Triathlon wrapped, High Park cycling and running loops, and race split solvers.'
     case 'tools':
       return 'Triathlon gear, fuel, pace conversions, and race-distance reference data.'
     case 'calc':

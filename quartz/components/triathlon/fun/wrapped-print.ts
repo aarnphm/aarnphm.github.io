@@ -1,0 +1,114 @@
+import type { WrappedYear } from '../../../util/triathlon-wrapped'
+import { drawWrappedArt, type WrappedPalette } from './wrapped-art'
+import { drawStopwatch, drawWeek } from './wrapped-dials'
+import { drawFtp } from './wrapped-ftp-art'
+import { drawRacePace } from './wrapped-pace-art'
+import { drawPostage } from './wrapped-postage'
+import { stamp, type WrappedStory } from './wrapped-stories'
+import { drawWatts } from './wrapped-watts-art'
+
+export const wrappedLoopMs = 6000
+export const wrappedFps = 30
+
+// The poster itself is the export surface. Print colours follow the selected edition
+// independently of whether the surrounding reader is currently in dark mode.
+export function printWrapped(
+  canvas: HTMLCanvasElement,
+  year: WrappedYear,
+  stories: WrappedStory[],
+  index: number,
+  dark: boolean,
+  target = canvas,
+) {
+  const ctx = target.getContext('2d')
+  if (!ctx) return () => {}
+  const style = getComputedStyle(canvas)
+  const token = (name: string) => style.getPropertyValue('--' + name).trim()
+  const reverse = dark !== (document.documentElement.getAttribute('saved-theme') === 'dark')
+  const palette: WrappedPalette = {
+    paper: token(reverse ? 'dark' : 'light'),
+    ink: token(reverse ? 'light' : 'dark'),
+    swim: token('tri-swim'),
+    bike: token('tri-bike'),
+    run: token('tri-run'),
+    accent: token('tri-accent'),
+  }
+  const story = stories[index]
+  const title = token('bodyFont')
+  const mono = token('codeFont')
+  const { ink, paper } = palette
+  const stripe = [palette.swim, palette.bike, palette.run]
+  ctx.fillStyle = paper
+  ctx.fillRect(0, 0, 1080, 1350)
+  ctx.fillStyle = ink
+  ctx.textAlign = 'left'
+  ctx.font = '37px ' + mono
+  ctx.letterSpacing = '0px'
+  const month = year.month ? stamp(year.first).split(' ')[0].toUpperCase() + ' ' : ''
+  ctx.fillText(`${month}${year.year}  /  ${story.label.toUpperCase()}`, 56, 77)
+
+  const fit = (text: string, y: number, size: number, width: number, weight: number) => {
+    ctx.textAlign = 'left'
+    const tracking = -size * (weight === 500 ? 0.033 : 0.014)
+    ctx.letterSpacing = tracking + 'px'
+    ctx.font = `${weight} ${size}px ${title}`
+    const factor = Math.min(1, width / ctx.measureText(text).width)
+    ctx.font = `${weight} ${size * factor}px ${title}`
+    ctx.letterSpacing = tracking * factor + 'px'
+    ctx.fillText(text, 48, y)
+    ctx.letterSpacing = '0px'
+  }
+  fit(story.value, story.headline ? 224 : 257, 128, 966, 500)
+  if (story.headline) fit(story.headline, 304, 52, 966, 400)
+
+  const cell = 1002 / story.facts.length
+  story.facts.forEach(([label, value], i) => {
+    const x = 56 + i * cell
+    ctx.fillStyle = stripe[i % stripe.length]
+    ctx.fillRect(x, 1093, cell - 34, 8)
+    ctx.fillStyle = ink
+    ctx.font = '37px ' + mono
+    ctx.fillText(label, x, 1153, cell - 32)
+    ctx.font = '45px ' + mono
+    ctx.fillText(value, x, 1216, cell - 32)
+  })
+  ctx.fillRect(56, 1258, 968, 2)
+  ctx.font = '37px ' + mono
+  ctx.fillText('aarnphm/wrapped', 56, 1314)
+  ctx.textAlign = 'right'
+  ctx.fillText(String(year.year), 1024, 1314)
+
+  // Only repaint the illustration. The same plates drive the live preview and the detached clip.
+  return (phase: number) => {
+    ctx.save()
+    ctx.translate(0, 362)
+    ctx.beginPath()
+    ctx.rect(0, 0, 1080, 645)
+    ctx.clip()
+    ctx.fillStyle = paper
+    ctx.fillRect(0, 0, 1080, 645)
+    switch (story.id) {
+      case 'ftp':
+        drawFtp(ctx, palette, phase, story.ftp, mono)
+        break
+      case 'pace':
+        drawRacePace(ctx, palette, phase, story.gain, dark)
+        break
+      case 'power':
+        drawWatts(ctx, palette, phase)
+        break
+      case 'places':
+        drawPostage(ctx, year.places, palette, phase, mono)
+        break
+      case 'prs':
+        drawStopwatch(ctx, palette, phase, story.seconds, story.saved)
+        break
+      case 'week':
+        drawWeek(ctx, story, palette, mono)
+        break
+      default:
+        drawWrappedArt(ctx, story.id, year, palette, phase)
+    }
+    ctx.restore()
+  }
+}

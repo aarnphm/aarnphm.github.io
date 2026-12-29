@@ -1,6 +1,7 @@
 @use '../../../styles/pdf-instrument' as instrument;
 
-.tri-rw {
+.tri-rw,
+.tri-bike-plan {
   @include instrument.tokens;
   container: run-rest / inline-size;
   display: grid;
@@ -66,6 +67,36 @@
   width: 100%;
   gap: 0.75rem;
   margin-top: 0.25rem;
+}
+
+.tri-rw-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 2rem;
+
+  fieldset {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 0.4rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 0 0.5rem;
+    color: var(--dark);
+  }
+
+  .tri-rw-format {
+    color: var(--darkgray);
+  }
 }
 
 .tri-rw-field {
@@ -244,6 +275,10 @@
 }
 
 @container run-rest (max-width: 48rem) {
+  .tri-rw-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .tri-rw-fields {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

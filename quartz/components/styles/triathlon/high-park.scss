@@ -1,67 +1,60 @@
 @use './foundations' as *;
 
-.tri-fun {
-  position: relative;
+.tri-fun-toolbar {
+  container: fun-toolbar / inline-size;
+  min-width: 0;
   width: 100%;
-  max-width: var(--tri-page-w);
-}
-
-.tri-fun-sections {
-  position: absolute;
-  top: 1.75rem;
-  left: calc(100% - 1px);
   display: flex;
-  flex-direction: column;
-  border: 1px solid var(--darkgray);
-  background: var(--light);
-  font: 0.75rem/1.4 var(--codeFont);
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  overflow-x: auto;
+  @include thin-scrollbar;
+}
 
-  a {
-    display: flex;
-    align-items: center;
+.tri-fun-toolbar .tri-fun-sections {
+  flex: none;
+  max-width: none;
+}
+
+.tri-fun-toolbar .tri-fun-sections button {
+  font-size: var(--text-meta);
+  & + button {
+    border-inline-start: 1px solid var(--ledger-line);
+  }
+}
+
+@container fun-toolbar (max-width: 390px) {
+  .tri-fun-toolbar .tri-fun-sections button {
+    padding-inline: clamp(0.12rem, calc(15cqw - 2.6rem), 0.25rem);
+  }
+}
+
+@container fun-toolbar (max-width: 310px) {
+  .tri-fun-toolbar .tri-hp-unit {
+    min-width: 9.5ch;
     justify-content: center;
-    min-block-size: 26px;
-    padding-inline: 0.75rem;
-    color: var(--darkgray);
-    text-decoration: none;
-    white-space: nowrap;
-
-    @media (pointer: coarse) {
-      min-block-size: 44px;
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      &:hover {
-        background: var(--ledger-surface);
-      }
-    }
-
-    &[aria-current],
-    &[aria-current]:hover {
-      background: color-mix(in srgb, var(--tri-accent) 18%, var(--ledger-surface));
-      color: var(--dark);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--dark);
-      outline-offset: -2px;
+    padding-inline: 0.2rem;
+    &::after {
+      display: none;
     }
   }
 }
 
-.tri-hp-head,
-.tri-rw-head h2 {
-  scroll-margin-block-start: 1.75rem;
-}
-
-@media (48rem < width <= 76rem) {
-  .tri-fun {
-    max-width: min(var(--tri-page-w), calc(100vw - 7rem));
-  }
-
-  .tri-fun-sections {
-    writing-mode: vertical-rl;
-    flex-direction: row;
+.tri-fun-pane {
+  min-height: 0;
+  min-width: 0;
+  padding-inline: 4px;
+  margin-inline: -4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  @include thin-scrollbar;
+  &:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 2rem;
   }
 }
 
@@ -76,31 +69,20 @@
   --hp-mid: color-mix(in srgb, var(--tri-bike) 58%, var(--light));
   --hp-high: color-mix(in srgb, #d0a215 34%, var(--light));
   display: grid;
-  align-content: start;
-  gap: 2.25rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1.25rem;
   box-sizing: border-box;
   // Same window as tools, analytics and the calendar: page width, viewport height, scrolls inside.
   width: 100%;
   max-width: var(--tri-page-w);
-  --hp-window: calc(100dvh - 7rem);
-  height: var(--hp-window);
+  height: calc(100dvh - 7rem);
   min-width: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 1.75rem 2rem 3rem;
+  padding: 1.75rem 2rem;
   border: 1px solid var(--gray);
   border-radius: var(--radius-none);
   background: var(--light);
   color: var(--darkgray);
   font-family: var(--bodyFont);
-  @include thin-scrollbar;
-
-  // Leave room to land on the solver without the end of the ride log above it.
-  > .tri-rw {
-    min-height: calc(var(--hp-window) - 4.75rem);
-    align-content: start;
-  }
-
   h1,
   h2 {
     margin: 0;
@@ -139,24 +121,17 @@
   --hp-high: color-mix(in srgb, #d0a215 22%, var(--light));
 }
 
-.tri-hp-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
 .tri-hp-unit {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  min-width: 9ch;
-  min-height: 24px;
+  min-width: 12ch;
+  min-height: 26px;
   padding: 0 0.5rem;
   border: 1px solid var(--darkgray);
   background: none;
   color: var(--dark);
-  font: 0.72rem var(--codeFont);
+  font: var(--text-meta) var(--codeFont);
   cursor: pointer;
 
   &::after {
@@ -170,12 +145,12 @@
   }
 
   @media (pointer: coarse) {
-    min-height: 44px;
+    min-height: 46px;
   }
 
   &:focus-visible {
     outline: 2px solid var(--dark);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 }
 
@@ -226,6 +201,10 @@
   top: 0;
   left: 0;
   z-index: 1;
+}
+
+.tri-fun-toolbar .tri-fun-sections,
+.tri-hp-map .tri-hp-dims {
   height: auto;
   border-color: var(--darkgray);
 
@@ -653,35 +632,9 @@
 }
 
 @media all and (max-width: 48rem) {
-  .tri-fun-sections {
-    position: sticky;
-    inset: 0 auto auto;
-    z-index: 3;
-    flex-direction: row;
-
-    a {
-      flex: 1;
-    }
-  }
-
-  .tri-hp-head {
-    scroll-margin-block-start: 4rem;
-  }
-
-  // document-defaults already reserves 4rem above a fragment on mobile.
-  .tri-rw-head h2 {
-    scroll-margin-block-start: 0;
-  }
-
   .tri-hp {
-    height: auto;
-    overflow: visible;
-    padding: 0.5rem 0 3rem;
+    padding: 0.5rem 0;
     border: none;
-
-    > .tri-rw {
-      min-height: var(--hp-window);
-    }
   }
 
   .tri-hp-spread {
@@ -740,6 +693,58 @@
     }
     .tri-hp-toggle {
       grid-area: toggle;
+    }
+  }
+}
+
+.tri-fun-panel {
+  .tri-fun-close {
+    font: var(--text-ui) / 1 var(--codeFont);
+    color: var(--darkgray);
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: -2px;
+    }
+  }
+
+  .tri-fun-toolbar {
+    flex: 1;
+    gap: 0.5rem;
+  }
+
+  > .tri-ana-bar {
+    justify-content: flex-end;
+  }
+
+  > .tri-ana-body {
+    min-height: 0;
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+
+  .tri-hp {
+    min-height: 0;
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr);
+    padding: 0;
+    border: none;
+  }
+
+  @media (pointer: coarse) {
+    .tri-fun-close {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    > .tri-ana-bar {
+      gap: 0.4rem;
+      padding: 0.45rem 0.65rem;
+    }
+
+    > .tri-ana-body {
+      padding: 1rem;
     }
   }
 }

@@ -46,6 +46,7 @@ import {
   triathlonPreviewSlug,
 } from '../../util/triathlon-preview'
 import { buildStravaActivityIndex } from '../../util/triathlon-shortcut'
+import { wrappedEditions } from '../../util/triathlon-wrapped'
 import { buildDataFeed, parseVo2Lab } from '../stores/analytics'
 import { buildMatchedRides, emptyMatchedRides } from '../stores/matched-rides'
 import { buildMatchedRuns, emptyMatchedRuns } from '../stores/matched-runs'
@@ -145,8 +146,36 @@ export const Strava: QuartzEmitterPlugin<Partial<FullPageLayout>> = userOpts => 
       })
       const detailArtifacts = serializeStravaDetails(detailPayload)
       const equipment = buildTriathlonEquipment(cache)
+      const highParkLoops = buildHighParkLoops(Object.values(payload.details), cache?.streams)
+      // The log sets membership (details can include older power records). Sum tracked
+      // metres before rounding, as the season totals do, rather than adding display values.
+      const wrapped = wrappedEditions(
+        payload.days.flatMap(({ date, items }) =>
+          items.flatMap(({ id, sport, durationS }) => {
+            const activity = trackedCache?.activities[id]
+            if (!activity) return []
+            return [
+              {
+                id,
+                date,
+                sport,
+                movingTimeS: durationS,
+                distanceKm: activity.distance / 1000,
+                elevationM: activity.totalElevationGain,
+                location: payload.details[id]?.location,
+                virtual: payload.details[id]?.virtual,
+              },
+            ]
+          }),
+        ),
+        highParkLoops,
+        analytics.bestEfforts,
+        calendars,
+        payload.zones.ftp,
+      )
       const triathlonRenderData: TriathlonRenderData = {
-        highParkLoops: buildHighParkLoops(Object.values(payload.details), cache?.streams),
+        highParkLoops,
+        wrapped,
         analytics,
         weather: weather?.current ?? null,
         equipment,

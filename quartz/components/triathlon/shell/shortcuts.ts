@@ -5,6 +5,7 @@ import { blurFocusedPanelSearch } from './command-palette'
 import { isEditable } from './command-palette'
 import { mapDetailMetricTabForKey } from './command-palette'
 import { toggleSearchFocus } from './command-palette'
+import { closeHomePanels, toggleHomePanel } from './panels'
 
 export const setupShortcuts = (root: HTMLElement): (() => void) => {
   let waitingForG = false
@@ -129,28 +130,6 @@ export const setupShortcuts = (root: HTMLElement): (() => void) => {
     return true
   }
 
-  const modalChords: Record<string, { btn: string; openClass: string; close: string }> = {
-    a: { btn: '.tri-analytics-btn', openClass: 'tri-analytics-open', close: '.tri-ana-close' },
-    c: { btn: '.tri-calc-btn', openClass: 'tri-calc-open', close: '.tri-calc-close' },
-    e: { btn: '.tri-calendar-btn', openClass: 'tri-calendar-open', close: '.tri-calendar-close' },
-    m: { btn: '.tri-map-btn', openClass: 'tri-map-open', close: '.tri-map-close' },
-  }
-  const closeOpenModals = (except?: string) => {
-    for (const k in modalChords) {
-      if (k === except) continue
-      const mc = modalChords[k]
-      if (root.classList.contains(mc.openClass)) root.querySelector<HTMLElement>(mc.close)?.click()
-    }
-  }
-  const toggleModal = (key: string) => {
-    const mc = modalChords[key]
-    if (root.classList.contains(mc.openClass)) {
-      root.querySelector<HTMLElement>(mc.close)?.click()
-      return
-    }
-    closeOpenModals(key)
-    root.querySelector<HTMLElement>(mc.btn)?.click()
-  }
   const runChord = (key: string): boolean => {
     if (subView) {
       const path = subpageNav[key]
@@ -158,17 +137,14 @@ export const setupShortcuts = (root: HTMLElement): (() => void) => {
       go(path)
       return true
     }
-    if (key === 'a' || key === 'c' || key === 'e' || key === 'm' || key === 't') {
-      toggleModal(key)
-      return true
-    }
+    if (toggleHomePanel(root, key)) return true
     if (key === 'g') {
-      closeOpenModals()
+      closeHomePanels(root)
       root.querySelector<HTMLElement>('.tri-gear-btn')?.click()
       return true
     }
     if (key === 'p') {
-      closeOpenModals()
+      closeHomePanels(root)
       root.querySelector<HTMLElement>('.tri-pace-btn')?.click()
       return true
     }

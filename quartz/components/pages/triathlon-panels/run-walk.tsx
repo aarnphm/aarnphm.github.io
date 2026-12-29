@@ -66,6 +66,12 @@ export const RUN_WALK_FIELDS: readonly {
   { key: 'restPaceSecKm', label: 'rest pace', kind: 'pace', solves: 'rest' },
 ]
 
+export const isIntervalField = (key: keyof RunWalkInput) =>
+  key === 'runSec' || key === 'restSec' || key === 'restPaceSecKm'
+
+const raceFields = RUN_WALK_FIELDS.filter(field => !isIntervalField(field.key))
+const intervalFields = RUN_WALK_FIELDS.filter(field => isIntervalField(field.key))
+
 export const RUN_WALK_SOLVERS = RUN_WALK_FIELDS.flatMap(({ label, solves }) =>
   solves ? [{ label, value: solves }] : [],
 )
@@ -112,6 +118,35 @@ export const RunWalkPanel = ({ renderData }: { renderData?: TriathlonRenderData 
   const values = solved.ok ? solved : input
   const share = solved.ok ? solved.runShare : 1
   const circumference = 2 * Math.PI * DIAL_R
+  const renderField = (field: (typeof RUN_WALK_FIELDS)[number]) => {
+    const unit = unitLabel(field.kind)
+    const isSolved = field.solves === unknown
+    return (
+      <label key={field.key} class="tri-rw-field">
+        <span>
+          {field.label}
+          {unit && (
+            <span class="tri-rw-u" data-metric={unit.metric} data-imperial={unit.imperial}>
+              {' '}
+              {unit.imperial}
+            </span>
+          )}
+        </span>
+        <input
+          type="text"
+          inputMode={field.kind === 'distance' ? 'decimal' : 'text'}
+          autocomplete="off"
+          spellcheck={false}
+          data-field={field.key}
+          value={formatRunWalkField(field.kind, values[field.key], true)}
+          readOnly={isSolved}
+          aria-readonly={isSolved ? 'true' : undefined}
+          data-solved={isSolved ? '' : undefined}
+        />
+      </label>
+    )
+  }
+
   return (
     <section
       class="tri-rw"
@@ -120,9 +155,7 @@ export const RunWalkPanel = ({ renderData }: { renderData?: TriathlonRenderData 
       data-threshold={vThr ? 1000 / vThr : undefined}
     >
       <div class="tri-rw-head">
-        <h2 id="tri-rw-title" tabindex={-1}>
-          run / walk solver
-        </h2>
+        <h2 id="tri-rw-title">run / walk</h2>
         <div
           class="tri-rw-eq"
           role="math"
@@ -155,35 +188,20 @@ export const RunWalkPanel = ({ renderData }: { renderData?: TriathlonRenderData 
             </tr>
           </tbody>
         </table>
-        <div class="tri-rw-fields">
-          {RUN_WALK_FIELDS.map(field => {
-            const unit = unitLabel(field.kind)
-            const isSolved = field.solves === unknown
-            return (
-              <label key={field.key} class="tri-rw-field">
-                <span>
-                  {field.label}
-                  {unit && (
-                    <span class="tri-rw-u" data-metric={unit.metric} data-imperial={unit.imperial}>
-                      {' '}
-                      {unit.imperial}
-                    </span>
-                  )}
-                </span>
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  spellcheck={false}
-                  data-field={field.key}
-                  value={formatRunWalkField(field.kind, values[field.key], true)}
-                  readOnly={isSolved}
-                  aria-readonly={isSolved ? 'true' : undefined}
-                  data-solved={isSolved ? '' : undefined}
-                />
-              </label>
-            )
-          })}
+        <div class="tri-rw-groups">
+          <fieldset>
+            <legend>race target</legend>
+            {raceFields.map(renderField)}
+          </fieldset>
+          <fieldset aria-labelledby="tri-rw-interval-title" aria-describedby="tri-rw-format">
+            <legend>
+              <span id="tri-rw-interval-title">intervals</span>
+              <span class="tri-rw-format" id="tri-rw-format">
+                mm:ss or seconds
+              </span>
+            </legend>
+            {intervalFields.map(renderField)}
+          </fieldset>
         </div>
       </div>
       <p class="tri-rw-status" role="status" aria-live="polite" />

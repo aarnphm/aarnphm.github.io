@@ -45,7 +45,7 @@ test('native record and activity row use the same canonical day anchor', () => {
   assert.match(html, /<summary>.*<span class="tri-hp-ride">morning &amp; park<\/span>/s)
   assert.match(
     html,
-    /<button class="tri-hp-unit"[^>]*><span data-site-cursor-bracket[^>]*>mph<\/span><\/button>/,
+    /<button class="tri-hp-unit"[^>]*><span data-site-cursor-bracket[^>]*>imperial<\/span><\/button>/,
   )
   assert.match(html, /morning &amp; park/)
   assert.match(html, /3:20/)

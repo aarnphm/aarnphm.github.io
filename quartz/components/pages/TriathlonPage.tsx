@@ -34,6 +34,7 @@ import {
   GearPanel,
   MapPanel,
 } from './triathlon-panels'
+import { FunOverlay } from './triathlon-panels/dialog-views'
 
 const PX_PER_MIN = 2.4
 const NORMALIZED_PX_PER_MIN = 1.2
@@ -386,10 +387,16 @@ export default (() => {
               <span data-i18n="calculator">calculator</span>
               <ShortcutHint>g c</ShortcutHint>
             </button>
-            <a class="tri-fun-link tri-key-anchor internal" href="/triathlon/fun">
+            <button
+              class="tri-fun-btn tri-key-anchor"
+              type="button"
+              aria-controls="tri-fun-panel"
+              aria-expanded="false"
+              aria-haspopup="dialog"
+            >
               <span data-i18n="fun">fun</span>
               <ShortcutHint>g u</ShortcutHint>
-            </a>
+            </button>
             <a
               class="tri-credit"
               href="https://rauno.me/run"
@@ -405,6 +412,7 @@ export default (() => {
         <AnalyticsPanel />
         <MapPanel />
         <CalendarOverlay renderData={fileData.triathlonRenderData} />
+        <FunOverlay />
       </article>
     )
   }

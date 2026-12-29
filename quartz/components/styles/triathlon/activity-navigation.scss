@@ -92,7 +92,14 @@
   gap: 0.6rem;
   padding: 0.4rem 0.85rem;
   font-family: var(--codeFont);
+  font-size: var(--text-meta);
   cursor: pointer;
+
+  @media (pointer: coarse) {
+    box-sizing: border-box;
+    min-height: 44px;
+    align-items: center;
+  }
 }
 
 .tri-cmdk-row--on {
@@ -100,14 +107,12 @@
 }
 
 .tri-cmdk-row-label {
-  font-size: 0.78rem;
   color: var(--dark);
 }
 
 .tri-cmdk-row-hint {
   margin-left: auto;
-  font-size: 0.62rem;
-  color: var(--gray);
+  color: color-mix(in srgb, var(--darkgray) 90%, var(--dark));
 }
 
 .tri-cmdk-empty {

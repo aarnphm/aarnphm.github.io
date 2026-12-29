@@ -5,10 +5,8 @@ import {
   parseRunWalkField,
   solveRunWalk,
   type RunWalkInput,
-  type RunWalkResult,
   type RunWalkUnknown,
 } from '../../../util/run-walk-solver'
-import { buildSelect, type SelectGroup } from '../../controls/select'
 import {
   DEFAULT_RUN_WALK_SOLVER,
   RUN_WALK_FIELDS,
@@ -16,10 +14,12 @@ import {
   RUN_WALK_RACES,
   RUN_WALK_ROAD,
   RUN_WALK_SOLVERS,
+  isIntervalField,
   runWalkSplitSec,
   type RunWalkPattern,
   type RunWalkRace,
 } from '../../pages/triathlon-panels/run-walk'
+import { solverSelect } from './solver-select'
 
 const SOLVED_FIELD: Record<RunWalkUnknown, keyof RunWalkInput> = {
   finish: 'finishSec',
@@ -39,6 +39,7 @@ export const setupRunWalkSolver = (
   if (!panel) return null
   const raceCell = panel.querySelector<HTMLElement>('#tri-rw-race')
   const intervalCell = panel.querySelector<HTMLElement>('#tri-rw-intervals')
+  const intervalTitle = panel.querySelector<HTMLElement>('#tri-rw-interval-title')
   const solveCell = panel.querySelector<HTMLElement>('#tri-rw-solve')
   if (!raceCell || !intervalCell || !solveCell) return null
   const controller = new AbortController()
@@ -60,7 +61,9 @@ export const setupRunWalkSolver = (
   let unknown = DEFAULT_RUN_WALK_SOLVER.value
   let race: RunWalkRace | null = RUN_WALK_RACES[0]
   let finishEdited = false
-  const pattern = RUN_WALK_PATTERNS[0]
+  let pattern: RunWalkPattern | null = RUN_WALK_PATTERNS[0]
+  // A forecast can arrive mid-keystroke. Preserve only an actual edit, not an untouched focus.
+  let editing: HTMLInputElement | null = null
   const paceSecKm = Number(panel.dataset.pace)
   const forecasts = new Map<number, number>()
   const modelSplit = () =>
@@ -73,20 +76,31 @@ export const setupRunWalkSolver = (
     runPaceSecKm: paceSecKm,
     restPaceSecKm: pattern.restPaceSecKm,
   }
-  let result: RunWalkResult = solveRunWalk(unknown, state)
-
   const paceText = (secKm: number, imperial: boolean) =>
     `${formatRunWalkField('pace', secKm, imperial)}${imperial ? '/mi' : '/km'}`
 
-  const write = (skip?: HTMLInputElement) => {
+  const customize = () => {
+    pattern = null
+    intervals.setSelected(null)
+  }
+
+  const update = () => {
+    const result = solveRunWalk(unknown, state)
+    if (result.ok) {
+      const key = SOLVED_FIELD[unknown]
+      state[key] = result[key]
+      // Solving for a rest duration or pace can also change the selected pattern.
+      if (pattern && isIntervalField(key) && Math.round(state[key]) !== pattern[key]) customize()
+    }
     const imperial = options.imperial()
+    if (intervalTitle) intervalTitle.textContent = pattern ? 'intervals' : 'custom intervals'
     for (const [key, input] of inputs) {
       const solved = SOLVED_FIELD[unknown] === key
       input.readOnly = solved
       input.toggleAttribute('data-solved', solved)
       if (solved) input.setAttribute('aria-readonly', 'true')
       else input.removeAttribute('aria-readonly')
-      if (input === skip) continue
+      if (input === editing) continue
       input.removeAttribute('aria-invalid')
       input.value = solved && !result.ok ? '–' : formatRunWalkField(kind(key), state[key], imperial)
     }
@@ -100,7 +114,8 @@ export const setupRunWalkSolver = (
         modelOut.dataset.modelSource = forecasts.has(race.distanceM) ? 'pace-model' : 'calibration'
       else delete modelOut.dataset.modelSource
     }
-    if (status) status.textContent = result.ok ? '' : result.reason
+    if (status && !editing?.hasAttribute('aria-invalid'))
+      status.textContent = result.ok ? '' : result.reason
     if (!result.ok) {
       for (const key of ['even', 'cost', 'share', 'cycles', 'rested', 'threshold', 'vertex']) {
         const cell = out(key)
@@ -154,38 +169,12 @@ export const setupRunWalkSolver = (
     }
   }
 
-  const solve = () => {
-    result = solveRunWalk(unknown, state)
-    if (result.ok) state[SOLVED_FIELD[unknown]] = result[SOLVED_FIELD[unknown]]
-  }
-
   const applyModelFinish = () => {
     const model = modelSplit()
     if (unknown !== 'finish' && model > 0) state.finishSec = Math.round(model / 60) * 60
   }
 
-  const select = <T>(
-    cell: HTMLElement,
-    groups: SelectGroup<T>[],
-    selected: T,
-    change: (value: T) => void,
-  ) => {
-    const picker = buildSelect({
-      id: `${cell.id}-options`,
-      label: cell.previousElementSibling!.textContent,
-      groups,
-      selected,
-      floating: true,
-      onSelect: value => {
-        change(value)
-        solve()
-        write()
-      },
-    })
-    cell.replaceChildren(picker.element)
-    signal.addEventListener('abort', picker.mount(), { once: true })
-    return picker
-  }
+  const select = solverSelect(signal, update)
   const choices = <T extends { label: string }>(items: readonly T[]) =>
     items.map(value => ({ value, label: value.label }))
   const custom = { value: null, label: 'custom' }
@@ -210,7 +199,16 @@ export const setupRunWalkSolver = (
     [{ options: [...choices(RUN_WALK_PATTERNS), custom] }],
     pattern,
     selected => {
-      if (!selected) return
+      pattern = selected
+      if (!selected) {
+        // The picker restores focus to its trigger after onSelect returns.
+        queueMicrotask(() => {
+          const run = inputs.get('runSec')
+          run?.focus()
+          run?.select()
+        })
+        return
+      }
       state.runSec = selected.runSec
       state.restSec = selected.restSec
       state.restPaceSecKm = selected.restPaceSecKm
@@ -227,6 +225,7 @@ export const setupRunWalkSolver = (
       if (!(input instanceof HTMLInputElement) || input.readOnly) return
       const key = RUN_WALK_FIELDS.find(item => item.key === input.dataset.field)?.key
       if (!key) return
+      editing = input
       const value = parseRunWalkField(kind(key), input.value, options.imperial())
       if (Number.isNaN(value)) {
         input.setAttribute('aria-invalid', 'true')
@@ -240,17 +239,20 @@ export const setupRunWalkSolver = (
         race = null
         races.setSelected(null)
       }
-      if (key === 'runSec' || key === 'restSec' || key === 'restPaceSecKm')
-        intervals.setSelected(null)
-      solve()
-      write(input)
+      if (pattern && isIntervalField(key)) customize()
+      update()
     },
     { signal },
   )
   // Leaving a field puts back the canonical text, or the last good value after a bad entry.
-  panel.addEventListener('change', () => write(), { signal })
-  const onUnit = () => write()
-  window.addEventListener('tri:unit', onUnit)
+  const commitEdit = () => {
+    if (!editing) return
+    editing = null
+    update()
+  }
+  panel.addEventListener('change', commitEdit, { signal })
+  panel.addEventListener('focusout', commitEdit, { signal })
+  window.addEventListener('tri:unit', update, { signal })
 
   // Replace the flat calibrated estimate with the pace model's run split at each race distance.
   const refine = async () => {
@@ -275,17 +277,12 @@ export const setupRunWalkSolver = (
       forecasts.set(distanceM, 1000 / forecast.mu)
       if (race?.distanceM === distanceM) {
         if (!finishEdited) applyModelFinish()
-        solve()
-        write()
+        update()
       }
     }
-    write()
   }
 
-  write()
+  update()
   void refine()
-  return () => {
-    controller.abort()
-    window.removeEventListener('tri:unit', onUnit)
-  }
+  return () => controller.abort()
 }

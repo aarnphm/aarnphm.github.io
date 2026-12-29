@@ -156,6 +156,7 @@ const triWindows = [
   ['tri-analytics-open', '.tri-analytics'],
   ['tri-map-open', '.tri-map'],
   ['tri-calendar-open', '.tri-calendar-panel'],
+  ['tri-fun-open', '.tri-fun-panel'],
   ['tri-calc-open', '.tri-calc'],
 ] as const
 const triWindowSelector = triWindows.map(([, selector]) => selector).join(', ')

@@ -13,7 +13,8 @@
 
 .triathlon.tri-panels-fullscreen .tri-analytics,
 .triathlon.tri-panels-fullscreen .tri-map,
-.triathlon.tri-panels-fullscreen .tri-calendar-panel {
+.triathlon.tri-panels-fullscreen .tri-calendar-panel,
+.triathlon.tri-panels-fullscreen .tri-fun-panel {
   border: none;
 }
 
@@ -21,11 +22,24 @@
   width: var(--tri-modal-w);
 }
 
+// A full-height Fun window has no ledge for the pet above the controls.
+body:has(.tri-fun-open.tri-panels-fullscreen) > .garden-pet {
+  visibility: hidden;
+}
+
 .sidepanel-container .triathlon:not([data-tri-view]) {
   --tri-modal-w: 100%;
   --tri-modal-h: 100%;
 
-  :is(.tri-gear, .tri-pace, .tri-analytics, .tri-map, .tri-calendar-panel, .tri-calc) {
+  :is(
+    .tri-gear,
+    .tri-pace,
+    .tri-analytics,
+    .tri-map,
+    .tri-calendar-panel,
+    .tri-fun-panel,
+    .tri-calc
+  ) {
     position: fixed;
     inset: 0;
     box-sizing: border-box;
@@ -62,7 +76,8 @@
 
   .tri-analytics,
   .tri-map,
-  .tri-calendar-panel {
+  .tri-calendar-panel,
+  .tri-fun-panel {
     border: none;
   }
 
@@ -77,7 +92,8 @@
 
 .tri-analytics-scrim,
 .tri-map-scrim,
-.tri-calendar-scrim {
+.tri-calendar-scrim,
+.tri-fun-scrim {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -90,7 +106,8 @@
 
 .tri-analytics-open .tri-analytics-scrim,
 .tri-map-open .tri-map-scrim,
-.tri-calendar-open .tri-calendar-scrim {
+.tri-calendar-open .tri-calendar-scrim,
+.tri-fun-open .tri-fun-scrim {
   opacity: 1;
   visibility: visible;
   transition:
@@ -100,7 +117,8 @@
 
 .tri-analytics,
 .tri-map,
-.tri-calendar-panel {
+.tri-calendar-panel,
+.tri-fun-panel {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -134,7 +152,8 @@
 
 .tri-analytics-open .tri-analytics,
 .tri-map-open .tri-map,
-.tri-calendar-open .tri-calendar-panel {
+.tri-calendar-open .tri-calendar-panel,
+.tri-fun-open .tri-fun-panel {
   opacity: 1;
   visibility: visible;
   content-visibility: visible;
@@ -159,7 +178,8 @@
 @media (prefers-reduced-motion: reduce) {
   .tri-analytics,
   .tri-map,
-  .tri-calendar-panel {
+  .tri-calendar-panel,
+  .tri-fun-panel {
     transform: translate(-50%, var(--tri-modal-y));
     transition:
       opacity 0.15s ease,
@@ -169,7 +189,8 @@
 
   .tri-analytics-open .tri-analytics,
   .tri-map-open .tri-map,
-  .tri-calendar-open .tri-calendar-panel {
+  .tri-calendar-open .tri-calendar-panel,
+  .tri-fun-open .tri-fun-panel {
     transform: translate(-50%, var(--tri-modal-y));
     transition:
       opacity 0.15s ease,
@@ -229,6 +250,10 @@
 }
 
 @media (max-width: 48rem), (pointer: coarse) and (max-height: 30rem) {
+  body:has(.tri-fun-open, [data-tri-view='fun'] #wrapped:not([hidden])) > .garden-pet {
+    visibility: hidden;
+  }
+
   .tri-subnav {
     box-sizing: border-box;
     flex-wrap: nowrap;

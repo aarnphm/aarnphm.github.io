@@ -7,7 +7,9 @@ import {
   type HighParkSport,
   type HighParkVisit,
 } from '../../../util/high-park-loops'
+import { BikePlanPanel } from './bike-plan'
 import { RunWalkPanel } from './run-walk'
+import { WrappedPanel } from './wrapped'
 
 const clock = (seconds: number): string => {
   const rounded = Math.round(seconds)
@@ -396,20 +398,52 @@ export const HighParkPanel = ({
   const bike = loops.cycling
   const run = loops.running
   return (
-    <div class="tri-fun">
-      <nav class="tri-fun-sections" aria-label="fun sections">
-        <a href="#high-park" aria-current="location">
-          High Park
-        </a>
-        <a href="#tri-rw-title">run / walk</a>
-      </nav>
-      <div class="tri-hp" tabindex={-1} data-keyboard-scroll-scope>
-        <div class="tri-hp-head" id="high-park" tabindex={-1}>
-          <h1 class="tri-hp-title">High Park</h1>
-          <button class="tri-hp-unit" type="button" aria-label="switch mph and km/h">
-            <span data-site-cursor-bracket>mph</span>
+    <div class="tri-fun tri-hp" tabindex={-1} data-keyboard-scroll-scope>
+      <div class="tri-fun-toolbar">
+        <div class="tri-fun-sections" role="tablist" aria-label="training tools">
+          <button
+            type="button"
+            role="tab"
+            id="tri-fun-park-tab"
+            aria-controls="high-park"
+            aria-selected="true"
+          >
+            High Park
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tri-fun-solver-tab"
+            aria-controls="solver"
+            aria-selected="false"
+            tabindex={-1}
+          >
+            solver
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tri-fun-wrapped-tab"
+            aria-controls="wrapped"
+            aria-selected="false"
+            tabindex={-1}
+          >
+            wrapped
           </button>
         </div>
+        <button class="tri-hp-unit" type="button" aria-label="imperial, switch to metric">
+          <span data-site-cursor-bracket>imperial</span>
+        </button>
+      </div>
+      <section
+        class="tri-fun-pane"
+        id="high-park"
+        role="tabpanel"
+        aria-labelledby="tri-fun-park-tab"
+        tabindex={0}
+        data-keyboard-scroll
+      >
+        <h1 class="tri-hp-title">High Park</h1>
         {bike.activities.length > 0 ? (
           <>
             <div class="tri-hp-spread">
@@ -440,8 +474,20 @@ export const HighParkPanel = ({
             <span>running</span> no full loop on foot yet.
           </p>
         )}
+      </section>
+      <section
+        class="tri-fun-pane"
+        id="solver"
+        role="tabpanel"
+        aria-labelledby="tri-fun-solver-tab"
+        tabindex={0}
+        data-keyboard-scroll
+        hidden
+      >
         <RunWalkPanel renderData={renderData} />
-      </div>
+        <BikePlanPanel renderData={renderData} />
+      </section>
+      <WrappedPanel years={renderData?.wrapped} />
     </div>
   )
 }
