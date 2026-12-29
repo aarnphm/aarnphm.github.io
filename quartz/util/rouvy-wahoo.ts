@@ -13,11 +13,14 @@ export interface RouvyWahooPlan {
   duplicate: RawStravaActivity | null
 }
 
-export function isRouvyActivity(activity: RawStravaActivity): boolean {
-  return activity.sportType === 'VirtualRide' && /rouvy/i.test(activity.deviceName ?? '')
+export function pairedRidePlatform(activity: RawStravaActivity): 'Zwift' | 'ROUVY' | null {
+  if (activity.sportType !== 'VirtualRide') return null
+  const device = activity.deviceName?.trim().toLowerCase()
+  if (device === 'zwift') return 'Zwift'
+  return device?.includes('rouvy') ? 'ROUVY' : null
 }
 
-function coversRouvy(activity: RawStravaActivity, source: RecordingWindow): boolean {
+function coversRide(activity: RawStravaActivity, source: RecordingWindow): boolean {
   const start = Date.parse(activity.startDate)
   const nativeStart = Date.parse(source.startDate)
   const duration = source.elapsedTimeS ?? 0
@@ -58,10 +61,10 @@ export function planRouvyWahooPairs(
   recordings: readonly WahooActivity[],
   since: string,
 ): RouvyWahooPlan[] {
-  const routes = activities.filter(isRouvyActivity)
+  const routes = activities.filter(pairedRidePlatform)
   const candidates = routes.flatMap(canonical =>
     recordings
-      .filter(source => source.sport === 'bike' && coversRouvy(canonical, source))
+      .filter(source => source.sport === 'bike' && coversRide(canonical, source))
       .map(wahoo => ({ canonical, wahoo })),
   )
   return candidates.flatMap(pair => {

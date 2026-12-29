@@ -105,3 +105,19 @@ test('pair remains importable after Strava duplicate is removed', () => {
   assert.equal(pairs.length, 1)
   assert.equal(pairs[0].duplicate, null)
 })
+
+test('pairs a Zwift device with Indoor Cycling despite different trainer distance', () => {
+  const zwift = {
+    ...rouvy,
+    name: '2 hour turbo long',
+    deviceName: 'Zwift',
+    startDate: '2026-10-16T15:41:59Z',
+    elapsedTime: 4638,
+    distance: 44000,
+  }
+  const pairs = planRouvyWahooPairs([zwift, duplicate], [wahoo], '2026-10-16')
+  assert.equal(pairs.length, 1)
+  assert.equal(pairs[0].canonical.id, zwift.id)
+  assert.equal(pairs[0].duplicate?.id, duplicate.id)
+  assert.deepEqual(planRouvyWahooPairs([zwift, { ...rouvy, id: '2' }], [wahoo], '2026-10-16'), [])
+})

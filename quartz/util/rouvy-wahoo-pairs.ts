@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import type { StravaRawCache } from '../plugins/stores/strava'
 import type { WahooData } from '../plugins/stores/wahoo'
 import { parseWahooFitLink, type ActivityTrackingEntry } from '../plugins/stores/tracking'
-import { isRouvyActivity, isWahooStravaDuplicate, type RecordingWindow } from './rouvy-wahoo'
+import { pairedRidePlatform, isWahooStravaDuplicate, type RecordingWindow } from './rouvy-wahoo'
 import { stravaId } from './strava-id'
 import { isRecord } from './type-guards'
 
@@ -86,7 +86,7 @@ export function pairedActivityTracking(
     const canonical = strava?.activities[String(pair.canonicalId)]
     if (
       !canonical ||
-      !isRouvyActivity(canonical) ||
+      !pairedRidePlatform(canonical) ||
       Date.parse(canonical.startDate) !== Date.parse(pair.canonicalStartDate)
     )
       continue
@@ -97,7 +97,7 @@ export function pairedActivityTracking(
       virtual: true,
       ...existing,
       wahooFitPath: existing?.wahooFitPath ?? pair.fitPath,
-      power: existing?.power ?? 'wahoo',
+      power: existing?.power ?? (pairedRidePlatform(canonical) === 'Zwift' ? 'strava' : 'wahoo'),
     })
   }
   return [...result.values()]
@@ -120,7 +120,7 @@ export function withoutPairedWahooDuplicates(
     )
     if (
       !canonical ||
-      !isRouvyActivity(canonical) ||
+      !pairedRidePlatform(canonical) ||
       !route?.time ||
       route.time.length < 2 ||
       route.latlng.length !== route.time.length ||

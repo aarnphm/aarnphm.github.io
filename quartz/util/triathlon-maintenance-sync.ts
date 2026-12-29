@@ -3,11 +3,17 @@ import fs from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import type { RawStravaActivity } from '../plugins/stores/strava'
+import {
+  pairedActivityTracking,
+  readRouvyWahooPairs,
+  withoutPairedWahooDuplicates,
+} from './rouvy-wahoo-pairs'
 import { readStravaCacheFile, stravaCachePath } from './strava-cache-file'
 import { calculateDistances } from './triathlon-maintenance-sync/calculate'
 import { maintenanceDocument } from './triathlon-maintenance-sync/document'
 import { bikeId, distanceRecords } from './triathlon-maintenance-sync/records'
 import { isRecord } from './type-guards'
+import { loadTrackedWahooFits } from './wahoo-tracking'
 
 export function reconcileMaintenanceDistances(
   source: string,
@@ -45,7 +51,14 @@ export async function syncMaintenanceDistances(notePath = 'content/triathlon.md'
     if (!cache) return
     const target = await fs.realpath(notePath)
     const source = await fs.readFile(target, 'utf8')
-    const result = reconcileMaintenanceDistances(source, cache.activities)
+    // A trainer copy marked Ride would otherwise add outdoor tire and brake mileage.
+    const pairs = readRouvyWahooPairs().filter(
+      pair => pair.duplicateStravaId && cache.activities[pair.duplicateStravaId],
+    )
+    const tracking = pairedActivityTracking(pairs, [], cache)
+    const wahoo = loadTrackedWahooFits(null, cache, tracking)
+    const rides = withoutPairedWahooDuplicates(cache, pairs, tracking, wahoo)
+    const result = reconcileMaintenanceDistances(source, rides?.activities ?? cache.activities)
     const changed = result.source !== source
     if (changed) {
       const temporary = `${target}.tmp-${randomUUID()}`

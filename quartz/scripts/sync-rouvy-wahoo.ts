@@ -48,20 +48,22 @@ export async function syncRouvyWahooPairs(): Promise<void> {
     for (const plan of plans) {
       const route = strava.streams?.[String(plan.canonical.id)]
       if (!route?.time || route.time.length < 2 || route.latlng.length !== route.time.length) {
-        console.warn(`[rouvy-wahoo] waiting for complete ROUVY streams: ${plan.canonical.id}`)
+        console.warn(
+          `[rouvy-wahoo] waiting for complete virtual ride streams: ${plan.canonical.id}`,
+        )
         continue
       }
       const previous = pairs.find(pair => pair.canonicalId === plan.canonical.id)
       if (previous && previous.workoutId !== plan.wahoo.workoutId)
         throw new Error(
-          `ROUVY ${plan.canonical.id} already has a different archived Wahoo recording`,
+          `Ride ${plan.canonical.id} already has a different archived Wahoo recording`,
         )
       if (
         pairs.some(
           pair => pair.workoutId === plan.wahoo.workoutId && pair.canonicalId !== plan.canonical.id,
         )
       )
-        throw new Error(`Wahoo ${plan.wahoo.workoutId} already belongs to another ROUVY activity`)
+        throw new Error(`Wahoo ${plan.wahoo.workoutId} already belongs to another virtual ride`)
       const date = plan.canonical.startDateLocal.slice(2, 10)
       let fitPath = previous?.fitPath ?? `triathlon/wahoo/${date}.fit`
       let bytes = await readOptional(resolve('content', fitPath))
@@ -106,7 +108,7 @@ export async function syncRouvyWahooPairs(): Promise<void> {
       else pairs.push(pair)
       if (plan.duplicate)
         console.log(
-          `[rouvy-wahoo] archived ${fitPath}; keep Strava ${pair.canonicalId}; pending confirmed Strava deletion: ${plan.duplicate.id}`,
+          `[rouvy-wahoo] archived ${fitPath}; keep Strava ${pair.canonicalId}; paired Strava duplicate: ${plan.duplicate.id}`,
         )
     }
     if (JSON.stringify(pairs) !== before) {
