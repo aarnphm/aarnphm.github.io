@@ -43,7 +43,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     this.memory = new Memory(storage, this.store, this.budget, gemini, at)
     this.outbox = new Outbox(storage, this.store)
     const { store, budget, memory } = this
-    this.answers = new Answers({ env, store, budget, memory, at }, this.outbox)
+    this.answers = new Answers({ env, store, budget, memory, at }, this.outbox, storage.sql)
   }
 
   /** Called by cron. New cookies clear a halt; a pause lasts until /resume. */
@@ -219,6 +219,11 @@ export class ChatAgent extends DurableObject<AgentEnv> {
 
   memories() {
     return { voice: this.memory.voice(), notes: this.memory.notes() }
+  }
+
+  /** What the newest web answers were based on. */
+  sources() {
+    return this.answers.receipts.newest()
   }
 
   /** Rewrites the note on how the group talks now, instead of once a day. */

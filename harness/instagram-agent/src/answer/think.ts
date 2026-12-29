@@ -10,10 +10,11 @@ import { chatTools, nicknameTool } from '../chat/tools'
 import { Gemini } from '../gemini'
 import { toolbox } from '../tool'
 import { formulaTool } from './formula'
-import { linksIn, sourceList, tidyLinks } from './links'
+import { linksIn, tidyLinks } from './links'
 import { buildInput, MAX_PART, toParts } from './message'
 import { Opener } from './opener'
 import { systemPrompt } from './prompt'
+import { namePages, type Receipt, sourceList } from './sources'
 
 export type Deps = { env: AgentEnv; store: Store; budget: Budget; memory: Memory; at: Clock }
 export type Request = {
@@ -62,17 +63,16 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
     }),
     tools: toolbox(tools, env.WEB_SEARCH === 'on'),
   })
-  const known = [...opener.links(), ...citations.map(source => source.url)]
+  const pages = await namePages(citations)
+  const known = [...opener.links(), ...pages.map(page => page.url).filter(Boolean)]
   const said = tidyLinks(text, known) || "Gemini didn't return any text for that one."
-  const list = sourceList(
-    [...citations, ...opener.sources],
-    citations.length ? searches : [],
-    MAX_PART,
-  )
+  const shown = [...pages, ...opener.sources]
+  const list = sourceList(shown, MAX_PART)
+  const receipt: Receipt | null = list ? { searches, results: citations, shown } : null
   const parts: Part[] = [
     ...toParts(said).map(part => ({ text: part })),
     ...picture,
     ...(list ? [{ text: list }] : []),
   ]
-  return { parts, turns, lookups, spent: gemini.spent }
+  return { parts, receipt, turns, lookups, spent: gemini.spent }
 }

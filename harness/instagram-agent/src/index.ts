@@ -36,6 +36,7 @@ export default {
     }
     if (route === 'GET /users') return Response.json(await chat(env).users())
     if (route === 'GET /memory') return Response.json(await chat(env).memories())
+    if (route === 'GET /sources') return Response.json(await chat(env).sources())
     if (route === 'POST /voice') return Response.json(await chat(env).learnVoice())
     if (route === 'POST /ask') {
       const { username, request: question } = await request.json<Record<string, string>>()

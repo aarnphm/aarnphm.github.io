@@ -5,6 +5,7 @@ import type { Outbox } from '../instagram/outbox'
 import { helpText, parseCommand, type Self } from '../chat/commands'
 import { GeminiError } from '../gemini'
 import { toParts } from './message'
+import { Receipts } from './sources'
 import { type Deps, type Request, think } from './think'
 
 const MAX_ATTEMPTS = 5
@@ -16,10 +17,15 @@ const USER_WINDOW_MS = 10 * 60_000
 
 /** Deals with every message that addresses the bot: commands, limits, retries and answers. */
 export class Answers {
+  readonly receipts: Receipts
+
   constructor(
     private deps: Deps,
     private outbox: Outbox,
-  ) {}
+    sql: SqlStorage,
+  ) {
+    this.receipts = new Receipts(sql)
+  }
 
   /** Sends what is owed, then answers what is waiting. */
   async run(instagram: InstagramClient, thread: Thread, self: Self) {
@@ -55,7 +61,7 @@ export class Answers {
     // Counted before it starts, so a question that crashes the bot cannot hold up the others.
     store.retryJob(job.message_id, Date.now() + Number(env.POLL_ACTIVE_MS) * 2 ** job.attempts)
     try {
-      const { parts } = await this.think(instagram, {
+      const { parts, receipt } = await this.think(instagram, {
         self,
         members: new Set(thread.users.map(user => user.fbid)),
         asker: sender,
@@ -66,6 +72,7 @@ export class Answers {
         dry: false,
       })
       this.outbox.reply(job.message_id, parts)
+      if (receipt) this.receipts.save(job.message_id, receipt)
     } catch (error) {
       const known = error instanceof GeminiError
       const message = error instanceof Error ? error.message : String(error)
@@ -144,10 +151,10 @@ export class Answers {
 
   private async think(instagram: InstagramClient, request: Request) {
     const began = Date.now()
-    const { parts, turns, lookups, spent } = await think(this.deps, instagram, request)
+    const { parts, receipt, turns, lookups, spent } = await think(this.deps, instagram, request)
     this.deps.budget.countAnswer(request.dry ? 'dry run' : request.asker, spent.usd)
     const details = { at: began, ms: Date.now() - began, turns, ...spent, lookups }
     this.deps.store.set('lastAnswer', details)
-    return { parts, ...details }
+    return { parts, receipt, ...details }
   }
 }

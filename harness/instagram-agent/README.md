@@ -44,7 +44,7 @@ Instagram shows a new member only recent messages. To add the rest, someone who 
 | `src/instagram/` | Instagram's requests and data, and the replies still owed to the chat (`outbox.ts`)             |
 | `src/chat/`      | The stored messages, people, waiting questions and bot state, and the tools that search the log |
 | `src/memory/`    | The summary tree, how the group talks, and the notes people asked for                           |
-| `src/answer/`    | One answer from question to messages: commands, limits, prompt, links, media and formulas       |
+| `src/answer/`    | One answer from question to messages: commands, limits, prompt, links, sources, media, formulas |
 | `src/gemini.ts`  | Every model call. It charges `src/budget.ts` itself, so nothing can spend unseen                |
 | `src/tool.ts`    | What a tool is, and how its errors reach the model                                              |
 
@@ -62,7 +62,7 @@ To keep it this size:
 - **Reading the chat.** An answer starts from CSV tables: a summary of the whole chat, facts, people, notes, messages per day and the newest 40 messages. The model finds the rest with tools, in up to 10 turns. Messages to the bot and its answers are left out, so a follow-up should reply to the bot's message.
 - **Summary tree**, after the one in [UniiChat](https://github.com/VictorTaelin/UniiChat). Every 32 messages become one line, and neighbouring lines are merged in pairs, so each line is written once. The model sees about 40 lines, finer for the newest days, and opens one with `zoom` until it reaches the messages. Messages wait 30 minutes, until they can no longer be edited. Learning stops at half of the daily budget.
 - **How the group talks** is one note, rewritten once a day when the chat is quiet and has 80 new messages. Summaries and this note are told to leave out private matters.
-- **Web.** Google search (`WEB_SEARCH`) posts its sources as a second message, with the long links its terms ask for. Links people posted are read as Markdown: from the site, else with Cloudflare Browser Run (10 hours a month are included), else as a summary by Google, which also handles PDFs. A link in an answer must come from the chat, an opened page or a search.
+- **Web.** Google search (`WEB_SEARCH`) is followed by a message with up to 3 sources, each as `[page title](address)`, like links in the answer. Google's redirect links and the searches are saved for 90 days and shown by `insta-agent sources`. Its [terms](https://ai.google.dev/gemini-api/terms) ask for the searches to be shown with the answer, and the bot does not do that. Links people posted are read as Markdown: from the site, else with Cloudflare Browser Run (10 hours a month are included), else as a summary by Google, which also handles PDFs. A link in an answer must come from the chat, an opened page or a search.
 - **Photos, videos, posts and reels** are described in a separate Gemini call that never sees the chat. Descriptions are saved and searchable. Disappearing photos and stories are never opened. One answer opens at most 6 things.
 - **Formulas** are drawn with KaTeX and sent as a photo, because Instagram shows LaTeX as code. If Instagram refuses the photo, plain characters are sent.
 - People are called by their full name, or a nickname they asked for themselves. `@username` in a reply becomes a tag, if that person is in the chat.

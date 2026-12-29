@@ -1,5 +1,6 @@
 import { readBody, timedFetch } from '../http'
 import { ToolError } from '../tool'
+import { tidyTitle } from './links'
 
 const MAX_BYTES = 3_000_000
 const MAX_SHOWN = 40_000
@@ -73,17 +74,6 @@ function toPage(markdown: string, base: string): Page & { thin: boolean } {
   const named = /^---\n[\s\S]*?^title:[ \t]*(.+)$[\s\S]*?^---$/m.exec(text.slice(0, 5000))?.[1]
   const title = named ?? /^#[ \t]+(.+)$/m.exec(text)?.[1] ?? ''
   return { title: tidyTitle(title), text, links: [...links], thin: text.length < MIN_TEXT }
-}
-
-/** A title is shown to the group, so it may not carry links or tag people. */
-function tidyTitle(title: string) {
-  const plain = title
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/https?:\/\/\S+/g, '')
-    .replace(/["*_`\\@]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return plain.length > 90 ? `${plain.slice(0, 89).trimEnd()}…` : plain
 }
 
 /** What the model gets: one stretch of the page, or the passages that contain a term. */

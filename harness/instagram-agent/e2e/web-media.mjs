@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
 
-const GOOGLE = 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/'
-
 /** Checks of sources, links, photos and reels. They ask as Gia, or as dry runs, which have no limit. */
 export async function webAndMedia({ check, reply, until, polls, instagram, gemini, admin }) {
   const ask = async (...turns) => {
@@ -17,15 +15,26 @@ export async function webAndMedia({ check, reply, until, polls, instagram, gemin
     instagram.add('2', '', { text_body: null, content: { __typename: typename, ...content } })
   const file = name => ({ attachment_cdn_url: `${instagram.origin}/files/${name}` })
 
-  await check('a web answer is followed by its sources as Google gave them', async () => {
-    gemini.answer =
-      '# Hours\n* It opens at **9am**, see [the site](https://made.up/page).\n* `Closed` *Mondays*'
+  await check('a web answer names its pages, and keeps Google links in the receipt', async () => {
+    const at = path => `${instagram.origin}${path}`
+    const google = id => at(`/grounding-api-redirect/${id}=`)
+    Object.assign(instagram.pages, {
+      '/grounding-api-redirect/AAA=': { to: '/faq?utm_source=g&team=1' },
+      '/faq?utm_source=g&team=1': {
+        html: '<head><title>\n Max group size &amp; players @ana | Activate Games</title>',
+      },
+      '/grounding-api-redirect/CCC=': { to: '/guarded' },
+      '/guarded': { status: 403, html: '<title>Just a moment...</title>' },
+      '/grounding-api-redirect/DDD=': { status: 404 },
+    })
+    gemini.answer = `# Hours\n* It opens at **9am**, see [the site](https://made.up/page).\n* \`Closed\` *Mondays*`
     gemini.web = {
       queries: ['activate hours'],
       citations: [
-        { title: 'playactivate.com', url: `${GOOGLE}AAA=` },
-        { title: 'playactivate.com', url: `${GOOGLE}BBB=` },
-        { title: 'wikipedia.org', url: `${GOOGLE}CCC=` },
+        { title: 'playactivate.com', url: google('AAA') },
+        { title: 'playactivate.com', url: google('BBB') },
+        { title: 'wikipedia.org', url: google('CCC') },
+        { title: 'morty.app', url: google('DDD') },
       ],
     }
     const from = instagram.sends.length
@@ -37,9 +46,16 @@ export async function webAndMedia({ check, reply, until, polls, instagram, gemin
     assert.equal(answer.text, 'Hours\n• It opens at 9am, see the site.\n• Closed Mondays')
     assert.equal(
       sources.text,
-      `Sources\nplayactivate.com\n${GOOGLE}AAA=\nwikipedia.org\n${GOOGLE}CCC=\nGoogle searches: activate hours`,
+      `Sources\n[Max group size & players ana](${at('/faq?team=1')})\n[wikipedia.org](${at('/guarded')})\nmorty.app`,
     )
     assert.ok(gemini.calls.at(-1).tools.some(tool => tool.type === 'google_search'))
+    const [receipt] = await admin('GET', '/sources')
+    assert.match(receipt.question, /when does it open\?$/)
+    assert.deepEqual(receipt.searches, ['activate hours'])
+    assert.deepEqual(
+      receipt.results.map(source => source.url),
+      ['AAA', 'BBB', 'CCC', 'DDD'].map(google),
+    )
   })
 
   const open = (path, args = {}) => ['open_link', { url: `${instagram.origin}${path}`, ...args }]
@@ -89,10 +105,9 @@ export async function webAndMedia({ check, reply, until, polls, instagram, gemin
       assert.match(none, /None of those words are on the page\.$/)
       assert.deepEqual(instagram.fetched, ['/post?utm_source=ig&id=7'])
       assert.equal(gemini.reads.length, from)
-      const host = new URL(instagram.origin).host
       assert.deepEqual(parts, [
-        `Get tickets: ${instagram.origin}/buy?a=1, skip this, read ${instagram.origin}/post?id=7.`,
-        `Sources\nWinter hike ana (${host})\n${instagram.origin}/post?id=7`,
+        `Get [tickets](${instagram.origin}/buy?a=1), skip this, read ${instagram.origin}/post?id=7.`,
+        `Source\n[Winter hike ana](${instagram.origin}/post?id=7)`,
       ])
     },
   )

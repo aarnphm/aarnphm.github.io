@@ -98,6 +98,10 @@ export async function fakeInstagram() {
       if (request.headers.cookie) chat.rejected.push('a page request carried cookies')
       const markdown = site.markdown && request.headers.accept?.includes('text/markdown')
       const type = markdown ? 'text/markdown' : (site.type ?? 'text/html')
+      if (site.to) {
+        response.writeHead(302, { location: site.to })
+        return response.end()
+      }
       response.writeHead(site.status ?? 200, { 'content-type': `${type}; charset=utf-8` })
       return response.end(markdown ? site.markdown : (site.html ?? ''))
     }

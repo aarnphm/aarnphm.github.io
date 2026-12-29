@@ -98,8 +98,9 @@ export class Opener {
     this.count()
     const page = await this.readPage(link, find)
     const host = new URL(link).host.replace(/^www\./, '')
-    const title = page.title ? `${page.title} (${host})` : host
-    if (!this.asked.includes(link)) this.sources.push({ title, url: cleanLink(link) })
+    if (!this.asked.includes(link)) {
+      this.sources.push({ title: page.title || host, url: cleanLink(link) })
+    }
     this.pageLinks.push(...page.links)
     return page
   }

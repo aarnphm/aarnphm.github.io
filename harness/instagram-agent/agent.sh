@@ -8,6 +8,7 @@
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
 #   insta-agent memory              how it says the group talks, and people's notes
 #   insta-agent voice               relearn how the group talks now, instead of once a day
+#   insta-agent sources             searches and links behind the newest web answers
 #   insta-agent users               who is saved, and how much each wrote
 set -euo pipefail
 from="$PWD"
@@ -94,9 +95,10 @@ case "${1:-}" in
   resume) call POST /resume ;;
   users) call GET /users ;;
   memory) call GET /memory ;;
+  sources) call GET /sources ;;
   voice) call POST /voice 90 ;;
   ask) ask "${2:-}" "${3:-}" ;;
   import) import_history "${2:-}" ;;
   log) call GET "/log${2:+?user=$2}" ;;
-  *) sed -n '2,11p' agent.sh; exit 1 ;;
+  *) sed -n '2,12p' agent.sh; exit 1 ;;
 esac

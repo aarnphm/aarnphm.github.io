@@ -1,8 +1,9 @@
 export type Source = { title: string; url: string }
 
 const URLS = /https?:\/\/[^\s<>"'`|\\^{}[\]]+/g
+/** Markdown links, or bare ones. */
+const LINKS = new RegExp(`\\[([^\\]\\n]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)|${URLS.source}`, 'g')
 const TRACKING = /^(utm_\w+|igsh|igshid|img_index|fbclid|gclid|si|mc_eid|ref_src)$/
-const MAX_SOURCES = 3
 
 /** Links in text, without the punctuation that follows them in a sentence. */
 export function linksIn(text: string) {
@@ -26,6 +27,12 @@ export function linkKey(url: string) {
   }
 }
 
+/** A link as people in the chat see it. Brackets inside it would end it early. */
+export function showLink(title: string, url: string) {
+  const target = url.replaceAll('(', '%28').replaceAll(')', '%29')
+  return `[${title.replace(/[[\]]/g, '')}](${target})`
+}
+
 /** The link without tracking tags. */
 export const cleanLink = (url: string) => clean(new URL(url)).href
 
@@ -38,45 +45,30 @@ function clean(url: URL) {
 }
 
 /**
- * Turns Markdown links into plain ones, and keeps only links that came from the chat, an opened
- * page or a search, spelled as they were there. A link the model made up becomes the name of its
- * site.
+ * Keeps only links that came from the chat, an opened page or a search, spelled as they were there.
+ * A link the model made up becomes its label, or the name of its site.
  */
 export function tidyLinks(text: string, known: Iterable<string>) {
-  const keys = new Map<string, string>()
-  for (const url of known) if (!keys.has(linkKey(url))) keys.set(linkKey(url), url)
-  const show = (url: string) => {
-    if (!URL.canParse(url)) return url
-    const link = keys.get(linkKey(url))
-    return link ? cleanLink(link) : new URL(url).host.replace(/^www\./, '')
-  }
-  const plain = text.replace(
-    /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    (_, label: string, url: string) =>
-      !keys.has(linkKey(url)) || label === url ? (label === url ? url : label) : `${label}: ${url}`,
-  )
-  return plain.replace(URLS, match => {
-    const link = trimLink(match)
-    return show(link) + match.slice(link.length)
+  const links = new Map<string, string>()
+  for (const url of known) if (!links.has(linkKey(url))) links.set(linkKey(url), url)
+  return text.replace(LINKS, (match: string, label: string | undefined, target: string) => {
+    const url = label ? target : trimLink(match)
+    if (!URL.canParse(url)) return match
+    const link = links.get(linkKey(url))
+    const named = label && label !== url
+    if (link && named) return showLink(label, cleanLink(link))
+    const plain = link ? cleanLink(link) : new URL(url).host.replace(/^www\./, '')
+    return named ? label : plain + (label ? '' : match.slice(url.length))
   })
 }
 
-/**
- * The message that follows an answer from the web. Google's terms want its result links shown as
- * given, with the searches, so neither is shortened or resolved.
- */
-export function sourceList(sources: Source[], searches: string[], limit: number) {
-  const unique = new Map<string, Source>()
-  for (const source of sources) if (!unique.has(source.title)) unique.set(source.title, source)
-  if (!unique.size) return null
-  let list = 'Sources'
-  for (const { title, url } of [...unique.values()].slice(0, MAX_SOURCES)) {
-    const next = `${list}\n${title}\n${url}`
-    if (next.length <= limit) list = next
-  }
-  if (searches.length) {
-    const next = `${list}\nGoogle searches: ${[...new Set(searches)].join('; ')}`
-    if (next.length <= limit) list = next
-  }
-  return list
+/** A title is shown to the group, so it may not carry links or tag people. */
+export function tidyTitle(title: string, limit = 90) {
+  const plain = title
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/["*_`\\@]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return plain.length > limit ? `${plain.slice(0, limit - 1).trimEnd()}…` : plain
 }
