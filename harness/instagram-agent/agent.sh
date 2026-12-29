@@ -2,16 +2,20 @@
 # Log the bot in and control it. Run it in your own terminal, not through an agent.
 #   insta-agent login <thread-id>   store the secrets and start (cookies come from the clipboard)
 #   insta-agent status | pause | resume
+#   insta-agent deploy [--fast]    check, deploy and restart (--fast skips the checks)
 #   insta-agent log [username]      newest 1,000 saved messages
 #   insta-agent ask <username> <text>   what it would answer that person, without posting
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
+#   insta-agent memory              the notes it keeps
+#   insta-agent forget <name>       delete one of those notes
+#   insta-agent voice               relearn how the group talks now, instead of once a day
 #   insta-agent users               who is saved, and how much each wrote
 set -euo pipefail
 from="$PWD"
 here="$(dirname "$(realpath "$0")")"
 cd "$here"
 env_file=../../.env
-url="https://a-box-of.aarnphm.workers.dev"
+url="https://i.aarnphm.xyz/api"
 
 value() { sed -n "s/^$1=//p" "$env_file" | tail -1 | sed "s/^[\"']//; s/[\"']\$//"; }
 call() {
@@ -24,8 +28,20 @@ ask() {
   body="$(mktemp)"
   python3 -c 'import json, sys; print(json.dumps({"username": sys.argv[1], "request": sys.argv[2]}))' \
     "${1:?username of the person asking}" "${2:?what they ask}" > "$body"
-  call POST /ask 240 "$body"
+  call POST /ask 240 "$body" | save_pictures
   rm -f "$body"
+}
+
+# Formulas come back as text, so they are saved as files to look at.
+save_pictures() {
+  python3 -c '
+import base64, json, sys, tempfile
+answer = json.load(sys.stdin)
+for picture in answer.get("pictures", []):
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as file:
+        file.write(base64.b64decode(picture["png"]))
+    picture["png"] = file.name
+print(json.dumps(answer, indent=4, ensure_ascii=False))'
 }
 
 # Runs from the caller's folder, so a relative export path works.
@@ -72,13 +88,17 @@ print(json.dumps({
 }
 
 case "${1:-}" in
+  deploy) ./deploy.sh "${2:-}" ;;
   login) login "${2:-}" ;;
   status) call GET /status ;;
   pause) call POST /pause ;;
   resume) call POST /resume ;;
   users) call GET /users ;;
+  memory) call GET /memory ;;
+  forget) call DELETE "/memory?name=${2:?name of the note}" ;;
+  voice) call POST /voice 90 ;;
   ask) ask "${2:-}" "${3:-}" ;;
   import) import_history "${2:-}" ;;
   log) call GET "/log${2:+?user=$2}" ;;
-  *) sed -n '2,8p' agent.sh; exit 1 ;;
+  *) sed -n '2,12p' agent.sh; exit 1 ;;
 esac

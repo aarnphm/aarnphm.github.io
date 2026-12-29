@@ -1,4 +1,6 @@
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { join } from 'node:path'
 
 export const SELF = {
   interop_messaging_user_fbid: '900',
@@ -12,6 +14,8 @@ const USERS = [
   { interop_messaging_user_fbid: '3', id: '13', username: 'cy', full_name: '' },
   { interop_messaging_user_fbid: '4', id: '14', username: 'eve', full_name: 'Eve' },
   { interop_messaging_user_fbid: '5', id: '15', username: 'finn', full_name: 'Finn' },
+  { interop_messaging_user_fbid: '6', id: '16', username: 'gia', full_name: 'Gia' },
+  { interop_messaging_user_fbid: '7', id: '17', username: 'hana', full_name: 'Hana' },
 ]
 const PAGE = 20
 
@@ -39,6 +43,13 @@ export async function fakeInstagram() {
     csrf: 'csrf-0',
     loseNextResponse: false,
     checkpoint: false,
+    /** Posts by number, and every post or file that was asked for. */
+    posts: {},
+    uploads: [],
+    refuseUploads: false,
+    /** Web pages by path: { markdown, html, type, status }. */
+    pages: {},
+    fetched: [],
     add(sender, text, extra = {}) {
       const message = {
         message_id: `m${chat.messages.length + 1}-${Math.random().toString(36).slice(2, 7)}`,
@@ -75,6 +86,23 @@ export async function fakeInstagram() {
       response.writeHead(302, { location: '/challenge/action/' })
       return response.end()
     }
+    const site = chat.pages[request.url]
+    if (site) {
+      chat.fetched.push(request.url)
+      if (request.headers.cookie) chat.rejected.push('a page request carried cookies')
+      const markdown = site.markdown && request.headers.accept?.includes('text/markdown')
+      const type = markdown ? 'text/markdown' : (site.type ?? 'text/html')
+      response.writeHead(site.status ?? 200, { 'content-type': `${type}; charset=utf-8` })
+      return response.end(markdown ? site.markdown : (site.html ?? ''))
+    }
+    if (request.url.startsWith('/files/')) {
+      chat.fetched.push(request.url)
+      if (request.headers.cookie) chat.rejected.push('a file request carried cookies')
+      const type = request.url.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg'
+      if (request.url.includes('expired')) response.writeHead(403)
+      else response.setHeader('content-type', type)
+      return response.end(`bytes of ${request.url}`)
+    }
     if (!request.headers.cookie?.includes('sessionid=s1')) chat.rejected.push('no session cookie')
     if (request.url === '/direct/inbox/') {
       chat.csrf = `csrf-${chat.requests}`
@@ -100,6 +128,22 @@ export async function fakeInstagram() {
         `<html><script type="application/json">${JSON.stringify({ define })}</script></html>`,
       )
     }
+    const post = /^\/api\/v1\/media\/(\d+)\/info\/$/.exec(request.url)?.[1]
+    if (post) {
+      chat.fetched.push(request.url)
+      if (!chat.posts[post]) response.writeHead(400)
+      return response.end(JSON.stringify({ items: chat.posts[post] ? [chat.posts[post]] : [] }))
+    }
+    if (request.url.startsWith('/messenger_image/')) {
+      const query = new URL(request.url, 'http://fake').searchParams
+      if (query.get('fb_dtsg') !== chat.token) chat.rejected.push('an upload had no token')
+      if (chat.refuseUploads) {
+        response.writeHead(403)
+        return response.end('no')
+      }
+      chat.uploads.push({ body, headers: request.headers })
+      return response.end('{"media_id":17900000000000000123}')
+    }
     const form = new URLSearchParams(body)
     if (form.get('fb_dtsg') !== chat.token) return json({ error: 1357004, errorSummary: 'reload' })
     if (request.headers['x-csrftoken'] !== chat.csrf) chat.rejected.push('stale csrf token')
@@ -118,21 +162,28 @@ export async function fakeInstagram() {
       const slide_messages = page(Number(variables.after))
       return json({ data: { fetch__SlideThread: { as_ig_direct_thread: { slide_messages } } } })
     }
-    const text = variables.text.sensitive_string_value
+    const photo = variables.attachment_fbid
+    const text = photo ? '[photo]' : variables.text.sensitive_string_value
     chat.sends.push({
       text,
+      photo,
       replyTo: variables.reply_to_message_id,
       sendId: variables.offline_threading_id,
       mentions: variables.mentions,
       mentionedIds: variables.mentioned_user_ids,
     })
-    const sent = chat.add('900', text)
+    const image = { text_body: null, content: { __typename: 'SlideMessageImageContent' } }
+    const sent = chat.add('900', text, photo ? image : {})
     if (chat.loseNextResponse) {
       chat.loseNextResponse = false
       return request.socket.destroy()
     }
     json({
-      data: { xig_direct_text_send_with_slide_messaging_response: { message_id: sent.message_id } },
+      data: {
+        [`xig_direct_${photo ? 'media' : 'text'}_send_with_slide_messaging_response`]: {
+          message_id: sent.message_id,
+        },
+      },
     })
   })
   return Object.assign(chat, server)
@@ -143,6 +194,11 @@ export async function fakeGemini() {
     /** One entry per turn: the [name, arguments] calls to make before answering. */
     lookups: [],
     ids: 0,
+    /** The web search behind the next answer: { queries, citations }. */
+    web: null,
+    /** Calls that read one page or file, and whether pages open. */
+    reads: [],
+    pagesOpen: true,
     /** The first message the model gets, and what each tool returned in the newest request. */
     first: () => gemini.calls.at(-1).input[0].content[0].text,
     results: () =>
@@ -152,11 +208,40 @@ export async function fakeGemini() {
         .map(step => step.result[0].text),
     calls: [],
     failures: 0,
+    /** Requests for the note on how the group talks, and for lines of the summary tree. */
+    voices: [],
+    lines: [],
+    /** Sent once per number, in place of an answer, with status 200. */
+    nonsense: [],
     answer: 'ok',
     usage: { total_input_tokens: 100, total_output_tokens: 10 },
   }
   const server = await listen((_request, body, response) => {
-    gemini.calls.push(JSON.parse(body))
+    const call = JSON.parse(body)
+    const say = text => {
+      const output = { type: 'model_output', content: [{ type: 'text', text }] }
+      response.end(JSON.stringify({ steps: [output], usage: gemini.usage }))
+    }
+    if (call.system_instruction?.startsWith('You help')) {
+      gemini.voices.push(call)
+      return say('Lowercase, short, lots of lowk.')
+    }
+    if (call.system_instruction?.startsWith('You write the long-term memory')) {
+      gemini.lines.push(call)
+      return say(`line ${gemini.lines.length}`)
+    }
+    if (!call.tools?.some(tool => tool.type === 'function')) {
+      gemini.reads.push(call)
+      const text = `read ${gemini.reads.length}`
+      const url = /https?:\S+/.exec(call.input[0].content[0].text)?.[0]
+      const status = gemini.pagesOpen ? 'success' : 'error'
+      const page = { type: 'url_context_result', result: [{ url, status }] }
+      const output = { type: 'model_output', content: [{ type: 'text', text }] }
+      const steps = call.tools ? [page, output] : [output]
+      return response.end(JSON.stringify({ steps, usage: gemini.usage }))
+    }
+    gemini.calls.push(call)
+    if (gemini.nonsense.length) return response.end(gemini.nonsense.shift())
     if (gemini.failures > 0) {
       gemini.failures--
       response.writeHead(503)
@@ -173,14 +258,64 @@ export async function fakeGemini() {
       const thought = { signature: `signed-${gemini.ids}`, type: 'thought' }
       return response.end(JSON.stringify({ steps: [thought, ...steps], usage: gemini.usage }))
     }
-    const content = [{ type: 'text', text: gemini.answer }]
+    const web = gemini.web
+    gemini.web = null
+    const annotations = web?.citations.map(citation => ({ type: 'url_citation', ...citation }))
+    const content = [{ type: 'text', text: gemini.answer, annotations }]
+    const search = { type: 'google_search_call', arguments: { queries: web?.queries } }
     response.setHeader('content-type', 'application/json')
     response.end(
       JSON.stringify({
-        steps: [{ type: 'thought' }, { type: 'model_output', content }],
+        steps: [{ type: 'thought' }, ...(web ? [search] : []), { type: 'model_output', content }],
         usage: gemini.usage,
       }),
     )
   })
   return Object.assign(gemini, server)
+}
+
+/**
+ * A copy of the Worker's configuration in which the browser is a small fake Worker, because the
+ * local one would download Chrome. It returns the page's HTML, marked as rendered.
+ */
+export function fakeBrowserConfig(folder, harness) {
+  const original = readFileSync(join(harness, 'wrangler.toml'), 'utf8')
+  const binding = '[browser]\nbinding = "BROWSER"'
+  if (!original.includes(binding)) throw new Error('wrangler.toml has no browser binding')
+  const main = join(folder, 'wrangler.toml')
+  const browser = join(folder, 'browser.toml')
+  const service = '[[services]]\nbinding = "BROWSER"\nservice = "browser"\nentrypoint = "Browser"'
+  writeFileSync(
+    main,
+    original
+      .replace(binding, service)
+      .replace(/"\.\/(src\/index\.ts|public)"/g, (_, path) => JSON.stringify(join(harness, path)))
+      .replace(/^"\$schema".*$/m, ''),
+  )
+  writeFileSync(
+    browser,
+    'name = "browser"\nmain = "browser.mjs"\ncompatibility_date = "2026-06-01"\n',
+  )
+  writeFileSync(
+    join(folder, 'browser.mjs'),
+    `import { WorkerEntrypoint } from 'cloudflare:workers'
+export class Browser extends WorkerEntrypoint {
+  async quickAction(action, { url, html: page }) {
+    if (action === 'screenshot') {
+      if (page.includes('crash')) return Response.json({ success: false }, { status: 422 })
+      const header = new DataView(new ArrayBuffer(24))
+      header.setUint32(16, page.includes('wide') ? 4000 : 1080)
+      return new Response(new Blob([header, page]), { headers: { 'content-type': 'image/png' } })
+    }
+    const html = await (await fetch(url)).text()
+    if (action !== 'markdown' || html.includes('crash')) {
+      return Response.json({ success: false, errors: [{ message: 'failed' }] }, { status: 422 })
+    }
+    return Response.json({ success: true, result: html })
+  }
+}
+export default { fetch: () => new Response(null, { status: 404 }) }
+`,
+  )
+  return [main, browser]
 }

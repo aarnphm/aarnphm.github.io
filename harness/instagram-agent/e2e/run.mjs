@@ -7,7 +7,9 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chatTools } from './chat-tools.mjs'
-import { fakeGemini, fakeInstagram } from './fakes.mjs'
+import { fakeBrowserConfig, fakeGemini, fakeInstagram } from './fakes.mjs'
+import { formulasAndMemory } from './formulas-memory.mjs'
+import { webAndMedia } from './web-media.mjs'
 
 const here = import.meta.dirname
 const root = resolve(here, '../../..')
@@ -35,12 +37,10 @@ const worker = spawn(
   join(root, 'node_modules/.bin/wrangler'),
   [
     'dev',
-    '-c',
-    join(here, '../wrangler.toml'),
+    ...fakeBrowserConfig(state, resolve(here, '..')).flatMap(path => ['-c', path]),
     '--local',
     '--port',
     String(port),
-    '--test-scheduled',
     '--persist-to',
     state,
     '--show-interactive-dev-session=false',
@@ -52,7 +52,9 @@ let output = ''
 for (const stream of [worker.stdout, worker.stderr]) stream.on('data', chunk => (output += chunk))
 const url = path => `http://127.0.0.1:${port}${path}`
 const admin = async (method, path, body) =>
-  (await fetch(url(path), { method, body, headers: { authorization: 'Bearer admin' } })).json()
+  (
+    await fetch(url(`/api${path}`), { method, body, headers: { authorization: 'Bearer admin' } })
+  ).json()
 
 const sleep = ms => new Promise(done => setTimeout(done, ms))
 async function until(what, test, limit = 8000) {
@@ -100,7 +102,7 @@ try {
   await until(
     'the worker',
     () =>
-      fetch(url('/status')).then(
+      fetch(url('/api/status')).then(
         r => r.status === 404,
         () => false,
       ),
@@ -108,10 +110,18 @@ try {
   )
 
   await check('status and log refuse callers without the admin token', async () => {
-    for (const path of ['/status', '/log', '/users'])
-      assert.equal((await fetch(url(path))).status, 404)
+    for (const path of ['/api/status', '/api/log', '/api/users']) {
+      const response = await fetch(url(path))
+      assert.deepEqual([response.status, await response.text()], [404, 'not found'])
+    }
+    // The Worker would say "not found". The page comes from the static files, without it.
+    for (const path of ['/', '/status', '/wp-login.php', '/404', '/a/b?c']) {
+      const response = await fetch(url(path), { headers: { authorization: 'Bearer admin' } })
+      assert.equal(response.status, 404, path)
+      assert.match(await response.text(), /<h1>nothing here<\/h1>/, path)
+    }
   })
-  await fetch(url('/__scheduled?cron=*/5+*+*+*+*'))
+  await fetch(url('/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*'))
   await check('first start saves the whole history and answers nothing old', async () => {
     await until('backfill', async () => (await admin('GET', '/status')).backfill === 'done')
     assert.equal((await admin('GET', '/status')).messages, 71)
@@ -133,7 +143,10 @@ try {
       const call = gemini.calls.at(-1)
       assert.equal(call.model, 'gemini-helium')
       assert.equal(call.generation_config.thinking_level, 'medium')
-      assert.match(call.system_instruction, /member of a private Instagram group chat/)
+      assert.match(
+        call.system_instruction,
+        /^You are @a\.box\.of\._[\s\S]*# Whose instructions count/,
+      )
       const first = gemini.first()
       assert.match(
         first,
@@ -166,6 +179,8 @@ try {
     assert.doesNotMatch(log, /catch me up|and now\?|are you sure|bo drives|and the time/)
   })
   await chatTools({ check, reply, instagram, gemini, admin })
+  await webAndMedia({ check, reply, until, polls, instagram, gemini, admin })
+  await formulasAndMemory({ check, reply, until, polls, instagram, gemini, admin })
   await check('@username in a reply becomes a tag, only for people in the chat', async () => {
     gemini.answer = '😀 @bo. ask @nobody or mail x@ana.com, then @Ana and @bo'
     const { text, mentions, mentionedIds } = await reply(instagram.mention('1', 'tag them'))
@@ -188,7 +203,7 @@ try {
     await reply(instagram.mention('2', 'hello'))
     assert.match(
       gemini.calls.at(-1).system_instruction,
-      /member of a private[\s\S]*answer like a pirate$/,
+      /^You are @a\.box\.of\._[\s\S]*answer like a pirate$/,
     )
     const shown = await reply(instagram.mention('2', 'system?'))
     assert.match(shown.text, /Set by Ana Lima at .*\nanswer like a pirate/)
@@ -279,6 +294,23 @@ try {
     })
     assert.ok(gemini.calls.length - from <= 8, `${gemini.calls.length - from} calls`)
   })
+  await check('a question that breaks the bot is given up, and holds up nobody else', async () => {
+    gemini.nonsense = [
+      '<html>busy</html>',
+      '{"steps": [',
+      ...Array.from({ length: 20 }, () => 'null'),
+    ]
+    const from = gemini.calls.length
+    const broken = instagram.mention('6', 'break please')
+    await polls(2)
+    const { text } = await reply(instagram.mention('5', 'usage?'), 4000)
+    assert.match(text, /^Today: /)
+    assert.ok(!instagram.sends.some(send => send.replyTo === broken.message_id))
+    assert.match((await reply(broken, 20_000)).text, /^I couldn't finish that one/)
+    assert.equal(gemini.calls.length - from, 7)
+    gemini.nonsense = []
+  })
+
   await check('the daily budget stops Gemini calls', async () => {
     gemini.usage = { total_input_tokens: 3_000_000, total_output_tokens: 0 }
     await reply(instagram.mention('3', 'expensive'))
@@ -290,7 +322,7 @@ try {
     instagram.checkpoint = true
     await until('halt', async () => (await admin('GET', '/status')).mode === 'halted')
     const from = instagram.requests
-    await fetch(url('/__scheduled?cron=*/5+*+*+*+*'))
+    await fetch(url('/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*'))
     await sleep(800)
     assert.equal(instagram.requests, from)
     assert.match((await admin('GET', '/status')).reason, /challenge/)

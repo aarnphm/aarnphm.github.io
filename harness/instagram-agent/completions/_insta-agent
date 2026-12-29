@@ -7,12 +7,16 @@ case $state in
   command)
     local -a commands=(
       'status:Show whether it is running, spend, prompt and what is stored'
+      'deploy:Check, deploy and restart, or skip the checks with --fast'
       'pause:Stop polling until resume'
       'resume:Start polling with a fresh page'
       'log:Show the newest 1,000 saved messages'
       'ask:Show what it would answer someone, without posting'
       'import:Add older history from an Instagram data export'
       'users:Show who is saved and how much each wrote'
+      'memory:Show the notes it keeps'
+      'forget:Delete one of its notes'
+      'voice:Relearn how the group talks now, instead of once a day'
       'login:Store the bot session and start'
     )
     _describe 'insta-agent command' commands
@@ -20,6 +24,7 @@ case $state in
   argument)
     case $line[1] in
       import) _files -/ ;;
+      deploy) _values 'option' '--fast[skip the checks]' ;;
       log | ask)
         ((CURRENT == 2)) || return
         local -a users
