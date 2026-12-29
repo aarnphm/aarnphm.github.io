@@ -10,6 +10,12 @@
   gap: 0.5rem;
   overflow-x: auto;
   @include thin-scrollbar;
+
+  // Room for the tap areas, which the scroll box would clip.
+  @media (pointer: coarse) {
+    padding-block: 8px;
+    margin-block: -8px;
+  }
 }
 
 .tri-fun-toolbar .tri-fun-sections {
@@ -144,8 +150,10 @@
     }
   }
 
+  @include touch-target;
+
   @media (pointer: coarse) {
-    min-height: 46px;
+    min-height: 30px;
   }
 
   &:focus-visible {
@@ -217,9 +225,11 @@
       outline-color: var(--dark);
     }
 
+    @include touch-target;
+
     @media (pointer: coarse) {
       min-width: 44px;
-      min-height: 44px;
+      min-height: 28px;
     }
   }
 }

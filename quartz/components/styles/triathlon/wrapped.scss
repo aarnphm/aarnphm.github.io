@@ -1,4 +1,5 @@
 @use '../../../styles/pdf-instrument' as instrument;
+@use './foundations' as *;
 
 .tri-fun-pane#wrapped {
   container: wrapped / size;
@@ -12,7 +13,10 @@
   --pdf-instrument-surface: var(--ledger-surface);
 
   @media (pointer: coarse) {
-    --pdf-instrument-height: 46px;
+    --pdf-instrument-height: 30px;
+    // Room above the heading for its tap areas, which the scroll box would clip.
+    padding-block-start: 7px;
+    margin-block-start: -7px;
   }
 
   &:focus-visible {
@@ -90,7 +94,7 @@
 
     @media (pointer: coarse) {
       // Leave the picker and four touch targets intact. “wrapped” spans 3.7em.
-      font-size: clamp(var(--text-ui), (100cqw - 244px) / 3.75, 2.1rem);
+      font-size: clamp(var(--text-ui), (100cqw - 228px) / 3.75, 2.1rem);
     }
   }
 }
@@ -105,6 +109,7 @@
   --control-font-size: var(--text-meta);
 
   .g-select-trigger {
+    @include touch-target;
     min-width: 0;
     width: 53px;
     padding-inline: 0.25rem;
@@ -134,10 +139,8 @@
   button:not([hidden]) {
     @include instrument.cell;
     @include instrument.button(false);
+    @include touch-target;
     white-space: nowrap;
-    @media (pointer: coarse) {
-      min-width: 44px;
-    }
   }
 }
 
@@ -158,6 +161,9 @@
     &:not([data-wrap-play]) {
       @include instrument.button;
       font-size: var(--text-meta);
+      @media (pointer: coarse) {
+        min-width: 40px;
+      }
     }
   }
 }
@@ -208,7 +214,7 @@
     margin: 0;
     min-height: 1.75rem;
     @media (pointer: coarse) {
-      min-height: 44px;
+      min-height: 36px;
     }
     align-items: center;
     text-align: left;
@@ -265,17 +271,15 @@
 .tri-wrap-actions {
   display: flex;
   height: auto;
-  overflow-x: auto;
-  .tri-wrap-copy {
-    display: none;
-    margin-inline-end: 0.18rem;
-  }
   button:not([hidden]) {
     flex: 1 0 auto;
     height: calc(var(--pdf-instrument-height) - 2px);
     padding-inline: 0.35rem;
     &[data-wrap-invert] {
       @include instrument.button;
+      @media (pointer: coarse) {
+        min-width: 40px;
+      }
     }
   }
 }
@@ -319,9 +323,6 @@
   .tri-wrap-actions:has([data-wrapped-clip]:not([hidden])):has([data-wrapped-share]:not([hidden])) {
     span {
       display: none;
-    }
-    .tri-wrap-copy {
-      display: block;
     }
   }
 }

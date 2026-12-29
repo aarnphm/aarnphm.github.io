@@ -1,21 +1,5 @@
 import type { WrappedYear } from '../../../util/triathlon-wrapped'
 
-const CopyLabel = () => (
-  <>
-    <span>copy&nbsp;</span>
-    <svg
-      class="tri-wrap-copy"
-      width="12"
-      height="12"
-      viewBox="0 0 16 16"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <use href="#github-copy" />
-    </svg>
-  </>
-)
-
 const Playback = () => (
   <div class="tri-wrap-player" role="group" aria-label="poster controls">
     <button type="button" data-wrap-prev aria-label="previous poster">
@@ -106,7 +90,7 @@ export const WrappedPanel = ({ years = [] }: { years?: WrappedYear[] }) => (
               video
             </button>
             <button type="button" data-wrapped-copy aria-label="copy link" title="copy link">
-              <CopyLabel />
+              <span>copy&nbsp;</span>
               link
             </button>
             <button
@@ -116,7 +100,7 @@ export const WrappedPanel = ({ years = [] }: { years?: WrappedYear[] }) => (
               aria-label="copy image"
               title="copy image"
             >
-              <CopyLabel />
+              <span>copy&nbsp;</span>
               image
             </button>
           </div>
