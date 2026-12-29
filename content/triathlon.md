@@ -88,7 +88,7 @@ maintenance:
     - - type: CeramicSpeed OSPW RS 5 Spoke
       - bikeId: b18037537
       - id: ceramicspeed
-      - distance: 3223.73
+      - distance: 3264.20
       - range:
           - end: null
             start: '2026-08-10'
@@ -102,7 +102,7 @@ maintenance:
       - reason: upgrades to CeramicSpeed
     - - type: CeramicSpeed T47 BBright for Shimano
       - bikeId: b18037537
-      - distance: 1457.44
+      - distance: 1497.90
       - range:
           - end: null
             start: '2026-10-08'
@@ -199,11 +199,11 @@ maintenance:
           end: '2026-12-10'
           reasoning: waxed with cyclowax
           start: '2026-11-12'
-        - distance: 261.94
+        - distance: 302.41
           end: null
           reasoning: waxed with cyclowax
           start: '2026-12-10'
-      distance: 758.67
+      distance: 799.14
       lubricant: null
       ospw: ceramicspeed
       range:
@@ -229,7 +229,7 @@ maintenance:
     - - type: CarbonTi 54-40T
       - bikeId: b18037537
       - id: carbonti
-      - distance: 2809.32
+      - distance: 2849.79
       - range:
           - end: null
             reason: null
@@ -245,7 +245,7 @@ maintenance:
       - reason: upgrades to Selle Italia SLR 3D Elite L3 145mm
     - - type: Selle Italia SLR 3D Elite L3 145mm
       - bikeId: b18037537
-      - distance: 1397.34
+      - distance: 1437.81
       - range:
           - end: null
             start: '2026-10-09'
@@ -2014,7 +2014,7 @@ The in-browser pace forecaster first reads `/static/triathlon/data.jsonl`, then 
 
 ### source precedence
 
-From 2026-10-16, `pnpm strava:sync` and `pnpm wahoo:sync` import unambiguous ROUVY/Wahoo pairs. The original Wahoo FIT is archived under `triathlon/wahoo/`; `pairs.json` records the canonical ROUVY ID, native workout, FIT checksum and duplicate Strava ID. The paired ride uses Wahoo power by default. Explicit tracking selectors still take precedence. A verified pair appears once in the Garden's activity cards and analytics while remote cleanup is pending. Provider caches retain the source records until a later sync confirms their removal. Sync prints the exact Strava duplicate for separately confirmed deletion and never deletes a remote activity itself.
+From 2026-10-16, `pnpm strava:sync` and `pnpm wahoo:sync` pair a unique Wahoo recording with a ROUVY or Zwift ride. The virtual ride owns the route and timing. Wahoo supplies heart rate and cadence. Zwift keeps its power; ROUVY defaults to Wahoo power. Explicit tracking selectors take precedence. The original Wahoo FIT is archived under `triathlon/wahoo/`; `pairs.json` records the canonical ride ID, native workout, FIT checksum and duplicate Strava ID. Garden counts a verified pair once in activity cards, analytics and maintenance mileage. Sync retains both source recordings and never deletes a remote activity.
 
 For a ride recorded on both Rouvy and the BOLT, attach the BOLT file with `wahoo: [[triathlon/wahoo/<file>.fit]]` in the ride's tracking block. The Strava activity ID remains canonical. With `virtual: true`, Garmin supplies the virtual course, distance, and elevation when available; Strava supplies the activity timing. The linked FIT supplies recorded power, heart rate, cadence, device temperature, cycling dynamics, shifts, and native Wahoo summary metrics. Telemetry aligns by UTC time, with Strava or Garmin filling missing power, heart-rate, and cadence samples only when the FIT has no value within 2.5 seconds. Gear shifts and cycling dynamics use the virtual course's distance axis. The source caches and FIT stay unchanged, and an existing Wahoo recording is counted once.
 
