@@ -54,6 +54,7 @@ import {
   shouldTreatAsDocument,
 } from './request-utils'
 import { handleSiteAnalyticsRequest } from './site-analytics'
+import { rollUpSiteAnalytics } from './site-analytics/rollup'
 import { handleTrainingCalendarRequest, TrainingCalendarAccess } from './training-calendar'
 import { handleWahooOAuthCallback } from './wahoo-oauth'
 
@@ -439,6 +440,9 @@ export default {
     )
     if (knownPath) return knownPath
     return handleTerminalDelivery(request, url, env, ctx, localRequest, apiHeaders)
+  },
+  async scheduled(controller, env): Promise<void> {
+    await rollUpSiteAnalytics(env, new Date(controller.scheduledTime))
   },
 } satisfies ExportedHandler<Env>
 

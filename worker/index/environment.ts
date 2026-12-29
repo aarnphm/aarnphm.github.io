@@ -1,6 +1,6 @@
 import type { GemmaEnv } from '../gemma'
 import type { PdfSyncEnv } from '../pdf-sync'
-import type { SiteAnalyticsEnv } from '../site-analytics'
+import type { SiteAnalyticsEnv } from '../site-analytics/env'
 import type { TrainingCalendarEnv } from '../training-calendar'
 
 export type Env = {

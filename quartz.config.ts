@@ -201,6 +201,7 @@ const config: QuartzConfig = {
             { name: 'latent', entry: 'components/scripts/latent.client.ts' },
             { name: 'latent-embed', entry: 'components/scripts/latent-embed.client.ts' },
             { name: 'latent.worker', entry: 'workers/latent.worker.ts' },
+            { name: 'site-stats', entry: 'components/site-stats/app.ts' },
           ],
         }),
         Plugin.Bibliography({ bibliography: './content/References.bib' }),

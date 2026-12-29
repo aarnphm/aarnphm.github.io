@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import type { SiteAnalyticsEnv } from './site-analytics/env'
 import { SITE_ANALYTICS_PATH } from '../quartz/util/site-analytics'
 import {
   browserName,
   deviceClass,
   handleSiteAnalyticsRequest,
   osName,
-  pagePath,
   readEventPayload,
-  siteAnalyticsQueries,
-  trafficSource,
-  type SiteAnalyticsEnv,
 } from './site-analytics'
 
 const CHROME_MAC =
@@ -71,8 +68,7 @@ test('payloads must name a known event on a site host', () => {
 test('classifies devices, browsers and systems', () => {
   assert.equal(deviceClass(390), 'Mobile')
   assert.equal(deviceClass(820), 'Tablet')
-  assert.equal(deviceClass(1280), 'Laptop')
-  assert.equal(deviceClass(1920), 'Desktop')
+  assert.equal(deviceClass(1280), 'Desktop')
   assert.equal(deviceClass(null), 'Unknown')
   assert.equal(browserName(CHROME_MAC), 'Chrome')
   assert.equal(browserName(SAFARI_IOS), 'Safari')
@@ -83,17 +79,6 @@ test('classifies devices, browsers and systems', () => {
   )
   assert.equal(osName(CHROME_MAC), 'macOS')
   assert.equal(osName(SAFARI_IOS), 'iOS')
-})
-
-test('sources prefer utm tags, drop internal referrers and www', () => {
-  const page = new URL('https://aarnphm.xyz/thoughts/love?utm_source=Newsletter')
-  assert.equal(trafficSource(page, 'https://news.ycombinator.com/'), 'newsletter')
-  const plain = new URL('https://aarnphm.xyz/thoughts/love')
-  assert.equal(trafficSource(plain, 'https://www.google.com/'), 'google.com')
-  assert.equal(trafficSource(plain, 'https://notes.aarnphm.xyz/'), '')
-  assert.equal(trafficSource(plain, null), '')
-  assert.equal(pagePath(new URL('https://aarnphm.xyz/thoughts/')), '/thoughts')
-  assert.equal(pagePath(new URL('https://aarnphm.xyz/')), '/')
 })
 
 test('records a page view with a stable cookieless visitor hash', async () => {
@@ -134,37 +119,15 @@ test('drops bots, foreign origins and malformed bodies without erroring', async 
   assert.equal((await send(env, get))?.status, 405)
 })
 
-test('stats need configuration and the read key', async () => {
-  const stats = (env: Partial<SiteAnalyticsEnv>, headers: Record<string, string> = {}) =>
-    send(env as SiteAnalyticsEnv, new Request('https://aarnphm.xyz/api/stats', { headers }))
-  assert.equal((await stats({}))?.status, 503)
-  const configured = {
-    ANALYTICS_READ_KEY: 'k3y',
-    ANALYTICS_ACCOUNT_ID: 'acct',
-    ANALYTICS_API_TOKEN: 'token',
+test('sources prefer tags, and drop the site itself and www', async () => {
+  const { env, points } = fakeEnv()
+  const source = async (u: string, r: string | null) => {
+    await send(env, post({ n: 'pageview', u, r }))
+    return points.at(-1)?.blobs?.[3]
   }
-  assert.equal((await stats(configured))?.status, 401)
-  assert.equal((await stats(configured, { Authorization: 'Bearer wrong' }))?.status, 401)
-})
-
-test('stats SQL takes the host only from the allowlist', () => {
-  const scoped = siteAnalyticsQueries('7d', 'notes.aarnphm.xyz')
-  assert.match(scoped.totals, /index1 = 'notes\.aarnphm\.xyz'/)
-  assert.match(scoped.series, /INTERVAL '1' DAY/)
-  assert.match(scoped.outbound, /blob1 = 'outbound'/)
-  assert.match(siteAnalyticsQueries('24h', null).series, /INTERVAL '1' HOUR/)
-  assert.doesNotMatch(siteAnalyticsQueries('30d', null).pages, /index1/)
-})
-
-test('the dashboard page carries a nonce CSP and no inline handlers', async () => {
-  const { env } = fakeEnv()
-  const response = await send(env, new Request('https://aarnphm.xyz/stats'))
-  assert.equal(response?.status, 200)
-  const csp = response?.headers.get('Content-Security-Policy') ?? ''
-  const nonce = csp.match(/'nonce-([0-9a-f]+)'/)?.[1]
-  assert.ok(nonce)
-  const html = (await response?.text()) ?? ''
-  assert.ok(html.includes(`<script nonce="${nonce}">`))
-  assert.doesNotMatch(html, /\son[a-z]+=/)
-  assert.equal(response?.headers.get('X-Robots-Tag'), 'noindex, nofollow')
+  const page = 'https://aarnphm.xyz/thoughts/love'
+  assert.equal(await source(`${page}?utm_source=Newsletter`, 'https://t.co/'), 'newsletter')
+  assert.equal(await source(page, 'https://www.google.com/'), 'google.com')
+  assert.equal(await source(page, 'https://notes.aarnphm.xyz/'), '')
+  assert.equal(await source(page, null), '')
 })
