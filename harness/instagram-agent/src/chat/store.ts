@@ -12,6 +12,7 @@ export type StoredMessage = {
   kind: ChatMessage['kind']
   text: string
   reply_to: string | null
+  edited: number
 }
 export type ImportedMessage = { ts: number; name: string; kind: 'text' | 'media'; text: string }
 export type Job = { message_id: string; attempts: number; next_at: number }
@@ -27,6 +28,8 @@ type Meta = {
   self: Self
   startedAt: number
   lastPoll: number
+  /** When everything that can still be edited was last read again. */
+  swept: number
   failures: number
   lastError: Problem
   answerError: Problem
@@ -59,6 +62,9 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE TABLE IF NOT EXISTS prompts (
   id INTEGER PRIMARY KEY, text TEXT NOT NULL, set_by TEXT NOT NULL, set_at INTEGER NOT NULL
 );`
+
+/** An edit that only changes capitals or spaces is not worth a new answer. */
+const plain = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim()
 
 /** Who is in the chat, what they wrote, which of it needs an answer, and the bot's own state. */
 export class Store {
@@ -122,6 +128,7 @@ export class Store {
    * Saves one unbroken run of messages and queues the ones that need an answer, atomically: a
    * message is never recorded without its job. Stored messages inside the run that Instagram no
    * longer returns were unsent, so they are deleted here too. A `latest` run reaches the present.
+   * A question is queued again when its wording changes, so that it gets a new answer.
    */
   ingest(messages: ChatMessage[], needsAnswer: (message: ChatMessage) => boolean, latest: boolean) {
     if (messages.length === 0) return
@@ -131,7 +138,8 @@ export class Store {
       // Oldest first, so a reply finds the message it quotes. Pages arrive newest first, and
       // reversing keeps the order of messages from the same millisecond.
       for (const message of messages.toReversed().toSorted((a, b) => a.ts - b.ts)) {
-        const isNew = !this.has(message.id)
+        const before = this.message(message.id)
+        const changed = !before || plain(before.text) !== plain(message.text)
         this.sql.exec(
           `INSERT INTO messages (id, ts, sender, kind, text, reply_to, files)
            VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -147,10 +155,12 @@ export class Store {
           message.replyTo,
           message.files.length ? JSON.stringify(message.files) : null,
         )
-        if (isNew && needsAnswer(message)) {
+        if (changed && needsAnswer(message)) {
           this.sql.exec(
-            `INSERT OR IGNORE INTO jobs (message_id, sender, created_at, status, next_at)
-             VALUES (?, ?, ?, 'waiting', 0)`,
+            `INSERT INTO jobs (message_id, sender, created_at, status, next_at)
+             VALUES (?, ?, ?, 'waiting', 0)
+             ON CONFLICT (message_id) DO UPDATE SET created_at = excluded.created_at,
+               status = 'waiting', attempts = 0, next_at = 0`,
             message.id,
             message.sender,
             Date.now(),

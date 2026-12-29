@@ -40,9 +40,10 @@ export class Outbox {
     )`)
   }
 
-  /** Saves the whole reply and closes its job, or neither. */
+  /** Saves the whole reply and closes its job, or neither. It replaces one to an earlier wording. */
   reply(id: string, parts: Part[]) {
     this.storage.transactionSync(() => {
+      this.sql.exec('DELETE FROM outbox WHERE message_id = ?', id)
       parts.forEach(({ text, image }, idx) => {
         this.sql.exec(
           'INSERT INTO outbox (message_id, idx, send_id, text, image) VALUES (?, ?, ?, ?, ?)',
@@ -62,7 +63,7 @@ export class Outbox {
       .exec<Row>(
         `SELECT o.message_id, o.idx, o.send_id, o.text, o.image, o.tries, o.tried_at
          FROM outbox o JOIN jobs j ON j.message_id = o.message_id
-         WHERE o.sent_at IS NULL ORDER BY j.created_at, o.message_id, o.idx`,
+         WHERE o.sent_at IS NULL AND j.status = 'done' ORDER BY j.created_at, o.message_id, o.idx`,
       )
       .toArray()
   }

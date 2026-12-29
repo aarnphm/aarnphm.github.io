@@ -12,6 +12,8 @@ import { Memory } from './memory'
 import { clock } from './text'
 
 const MAX_GAP_PAGES = 25
+/** Instagram lets people edit a message for this long. */
+const EDITABLE_MS = 15 * 60_000
 const ACTIVE_WINDOW_MS = 10 * 60_000
 const MAX_BACKOFF_MS = 15 * 60_000
 const RATE_LIMIT_BACKOFF_MS = 10 * 60_000
@@ -171,8 +173,15 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     if (this.store.count() === 0) {
       this.store.set('backfill', { cursor: older, done: older === null })
     } else {
+      // Every 5 minutes it reads on through everything that can still change. In a busy chat most
+      // of that is no longer among the newest messages.
+      const pause = 20 * this.active()
+      const sweeping = Date.now() - (this.store.get('swept') ?? 0) > pause
+      const until = sweeping ? Date.now() - EDITABLE_MS - 2 * pause : Infinity
+      if (sweeping) this.store.set('swept', Date.now())
       for (let page = 0; older && page < MAX_GAP_PAGES; page++) {
-        if (messages.some(message => this.store.has(message.id))) break
+        const reached = messages.some(message => message.ts < until)
+        if (reached && messages.some(message => this.store.has(message.id))) break
         const next = await instagram.olderMessages(thread.id, older)
         messages.push(...next.messages)
         older = next.older

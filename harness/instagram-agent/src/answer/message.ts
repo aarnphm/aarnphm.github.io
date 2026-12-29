@@ -13,13 +13,14 @@ export function buildInput(options: {
   self: { fbid: string; username: string }
   asker: string
   request: string
+  edited: boolean
   quoted: { sender: string; text: string; media: number | null } | undefined
   /** First, because it changes least and the start of a request is cached. */
   summary: string
   notes: string
   at: Clock
 }) {
-  const { log, members, self, asker, request, quoted, summary, notes, at } = options
+  const { log, members, self, asker, request, edited, quoted, summary, notes, at } = options
   const facts = [
     ['now', at(Date.now())],
     ['weekday', new Date(`${at(Date.now()).slice(0, 10)}T12:00Z`).toUTCString().slice(0, 3)],
@@ -27,6 +28,7 @@ export function buildInput(options: {
     ['your_username', self.username],
     ['asker', log.name(asker)],
     ...log.facts(asker),
+    ...(edited ? [['request_was_edited', 'yes']] : []),
     ...(quoted
       ? [
           ['asker_replies_to', log.name(quoted.sender)],
@@ -37,7 +39,7 @@ export function buildInput(options: {
   ]
   const others = new Set([...members].filter(fbid => fbid !== self.fbid))
   return [
-    ...(summary ? [`chat.csv (everything before the newest messages)\n${summary}`] : []),
+    ...(summary ? [`chat.csv (older messages, up to the last time in it)\n${summary}`] : []),
     `facts.csv\n${toCsv(['field', 'value'], facts)}`,
     `people.csv\n${log.peopleCsv(others)}`,
     `notes.csv\n${notes}`,

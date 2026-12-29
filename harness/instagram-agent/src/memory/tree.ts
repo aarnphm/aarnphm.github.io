@@ -10,8 +10,6 @@ import { ToolError } from '../tool'
  * from older history get negative numbers, so adding it changes nothing that exists.
  */
 export const LEAF = 32
-/** Not summarized yet: the model gets these whole, and people may still unsend them. */
-const FRESH = 40
 const MAX_LINE = 480
 /** Lines the view keeps at each level before it moves to broader ones. */
 const PER_LEVEL = 6
@@ -45,19 +43,18 @@ export class Tree {
 
   /** Marks out leaves for messages that have none: newer ones after the last, older ones before the first. */
   grow(rows: LogRow[], historyComplete: boolean) {
-    const settled = rows.slice(0, Math.max(0, rows.length - FRESH))
     let { first, last } = this.ends()
     if (!first || !last) {
-      const leaf = settled.slice(-LEAF)
+      const leaf = rows.slice(-LEAF)
       if (leaf.length < LEAF) return
       this.addLeaf(0, leaf)
       ;({ first, last } = this.ends())
     }
     const { from_ts: start, i: lowest } = first!
     const { to_ts: end, i: highest } = last!
-    const newer = settled.filter(row => row.ts > end)
+    const newer = rows.filter(row => row.ts > end)
     for (let n = 1; newer.length >= LEAF; n++) this.addLeaf(highest + n, takeFirst(newer))
-    const older = settled.filter(row => row.ts < start)
+    const older = rows.filter(row => row.ts < start)
     for (let n = 1; older.length >= (historyComplete ? 1 : LEAF); n++) {
       this.addLeaf(lowest - n, takeLast(older))
     }

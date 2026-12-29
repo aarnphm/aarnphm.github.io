@@ -274,7 +274,7 @@ try {
     instagram.add('2', 'ok')
     await polls(3)
     instagram.messages.splice(instagram.messages.indexOf(gone), 1)
-    edited.text_body = edited.content.text_body = 'dinner at 9'
+    instagram.edit(edited, 'dinner at 9')
     await polls(3)
     instagram.add('1', 'sent by mistake')
     await polls(3)
@@ -288,6 +288,48 @@ try {
         log.includes('dinner at 9'),
     )
   })
+  await check('an edit or unsend far up in a busy chat still changes the log', async () => {
+    const edited = instagram.add('3', 'tent is with cy')
+    const gone = instagram.add('3', 'never mind that')
+    await polls(2)
+    for (let i = 0; i < 60; i++) instagram.add('3', `chatter ${i}`)
+    await polls(2)
+    instagram.edit(edited, 'tent is with bo')
+    instagram.messages.splice(instagram.messages.indexOf(gone), 1)
+    const texts = async () => (await admin('GET', '/log?user=cy')).map(row => row.text)
+    await until('the edit', async () => (await texts()).includes('tent is with bo'))
+    const log = await texts()
+    assert.ok(!log.includes('tent is with cy') && !log.includes('never mind that'))
+    assert.equal(log.filter(text => text.startsWith('chatter')).length, 60)
+  })
+  await check(
+    'an edited question is answered again, and an edited prompt replaces it',
+    async () => {
+      const answers = asked => instagram.sends.filter(send => send.replyTo === asked.message_id)
+      gemini.answer = 'first'
+      const asked = instagram.mention('4', 'when is badmintn')
+      await reply(asked)
+      assert.ok(!gemini.first().includes('request_was_edited'))
+      instagram.edit(asked, '@a.box.of._  When is BADMINTN')
+      await polls(3)
+      assert.equal(answers(asked).length, 1)
+      gemini.answer = 'second'
+      instagram.edit(asked, '@a.box.of._ when is tennis')
+      await until('a second answer', () => answers(asked).length === 2)
+      assert.equal(answers(asked)[1].text, 'second')
+      assert.match(gemini.first(), /request_was_edited,yes\n[\s\S]*: when is tennis$/)
+      const plain = instagram.add('4', 'whats the plan')
+      await polls(2)
+      instagram.edit(plain, '@a.box.of._ whats the plan')
+      await reply(plain)
+      const prompt = instagram.mention('4', 'system: talk like a pirate')
+      await reply(prompt)
+      instagram.edit(prompt, '@a.box.of._ system: talk like a judge')
+      await until('a new prompt', () => answers(prompt).length === 2)
+      assert.equal((await admin('GET', '/status')).prompt.text, 'talk like a judge')
+      await reply(instagram.mention('4', 'reset'))
+    },
+  )
   await check('a long answer is split under the Instagram limit', async () => {
     const from = instagram.sends.length
     gemini.answer = 'This sentence is filler. '.repeat(90)

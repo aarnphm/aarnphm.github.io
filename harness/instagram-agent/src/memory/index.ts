@@ -15,6 +15,8 @@ const VOICE_MESSAGES = 1500
 const MIN_NEW_MESSAGES = 80
 /** A question that arrives meanwhile waits at most this long, plus one request. */
 const MAX_BUILD_MS = 8_000
+/** Each line is written once, so it waits until its messages can no longer be edited. */
+const SETTLED_MS = 30 * 60_000
 const QUIET_MS = 10 * 60_000
 const FAILED_MS = 10 * 60_000
 const DAY_MS = 24 * 60 * 60_000
@@ -169,12 +171,19 @@ export class Memory {
 
   private async grow(self: string, log: () => ChatLog) {
     const complete = this.store.get('backfill')?.done ?? false
+    const settled = Date.now() - SETTLED_MS
     // Reading the whole chat again is only worth it when there may be enough for another line.
-    const size = `${Math.floor(this.store.count() / LEAF)} ${complete}`
+    const count = this.store.count() - this.store.countSince(settled)
+    const size = `${Math.floor(count / LEAF)} ${complete}`
     const grown = this.store.get('treeSize') !== size
     if (!grown && !this.tree.unfinished()) return
     const chat = log()
-    if (grown) this.tree.grow(chat.rows, complete)
+    if (grown) {
+      this.tree.grow(
+        chat.rows.filter(row => row.ts <= settled),
+        complete,
+      )
+    }
     this.store.set('treeSize', size)
     const began = Date.now()
     while (this.budget.left(LEARNING_SHARE) && Date.now() - began < MAX_BUILD_MS) {

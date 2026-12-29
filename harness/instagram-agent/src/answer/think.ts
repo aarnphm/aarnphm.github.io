@@ -21,6 +21,8 @@ export type Request = {
   members: Set<string>
   asker: string
   text: string
+  /** The wording was changed after it was sent. */
+  edited: boolean
   quoted: { id: string; sender: string; text: string } | undefined
   /** The chat is read as it was then. */
   until: number
@@ -52,6 +54,7 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
       self,
       asker,
       request: request.text,
+      edited: request.edited,
       quoted: quoted && { ...quoted, media: store.mediaId(quoted.id) },
       summary: memory.summary(),
       notes: memory.notesCsv(),
