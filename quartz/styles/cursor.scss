@@ -4,8 +4,7 @@
 
 .site-cursor-layer,
 .site-cursor,
-.site-cursor-bracket,
-.site-cursor-chart-line {
+.site-cursor-bracket {
   display: none;
 }
 
@@ -185,11 +184,13 @@
     opacity: 0;
   }
 
-  html.site-cursor-ready .site-cursor-chart-line {
+  html.site-cursor-ready .site-cursor-chart-active::after {
+    content: '';
     position: absolute;
     z-index: 6;
     top: 0;
     bottom: 0;
+    left: var(--site-cursor-chart-x);
     display: block;
     width: 2px;
     background: #fc4c02;

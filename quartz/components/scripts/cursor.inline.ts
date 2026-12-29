@@ -130,17 +130,9 @@ document.addEventListener('nav', () => {
   layer.showPopover()
   const line = cursor.querySelector<HTMLElement>('.site-cursor-line')
   if (!line) return
-  const chartLines = new Map<HTMLElement, HTMLSpanElement>()
   configuredCursors.get(cursor)?.abort()
   const controller = new AbortController()
   const signal = controller.signal
-  signal.addEventListener(
-    'abort',
-    () => {
-      for (const chartLine of chartLines.values()) chartLine.remove()
-    },
-    { once: true },
-  )
   configuredCursors.set(cursor, controller)
 
   let frame = 0
@@ -174,28 +166,20 @@ document.addEventListener('nav', () => {
   let geometryDirty = true
   let pointerTargetDirty = false
 
-  // Keep the line in the plot so scrolling and layout changes cannot strand it in the viewport.
-  // Each plot keeps its own line and switches visibility: moving one line between plots is a
-  // childList change, which costs ~60 ms of style recalc on triathlon pages.
+  // A plot-local pseudo-element follows scrolling without inserting a node on first hover.
   const setChartTarget = (target: HTMLElement | null): void => {
-    let chartLine = target ? chartLines.get(target) : undefined
-    if (target && chartLine?.parentElement !== target) {
-      chartLine?.remove()
-      chartLine = cursorPart('site-cursor-chart-line')
-      chartLine.setAttribute('aria-hidden', 'true')
-      chartLines.set(target, chartLine)
-      target.appendChild(chartLine)
-    }
     if (target !== chartTarget) {
-      if (chartTarget) chartLines.get(chartTarget)?.style.setProperty('visibility', 'hidden')
-      chartLine?.style.removeProperty('visibility')
+      chartTarget?.classList.remove('site-cursor-chart-active')
+      chartTarget?.style.removeProperty('--site-cursor-chart-x')
+      target?.classList.add('site-cursor-chart-active')
       chartTarget = target
     }
-    if (!target || !chartLine) return
+    if (!target) return
     const rect = target.getBoundingClientRect()
     const fraction = rect.width > 0 ? Math.max(0, Math.min(1, (x - rect.left) / rect.width)) : 0
-    chartLine.style.left = `${fraction * 100}%`
+    target.style.setProperty('--site-cursor-chart-x', `${fraction * 100}%`)
   }
+  signal.addEventListener('abort', () => setChartTarget(null), { once: true })
 
   const setBracketTarget = (target: HTMLElement | null): void => {
     const targetChanged = target !== bracketTarget
