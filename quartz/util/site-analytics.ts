@@ -47,13 +47,15 @@ export type SiteAnalyticsRow = SiteAnalyticsCounts & { key: string }
 
 export type SiteAnalyticsPoint = SiteAnalyticsCounts & { t: string }
 
+export type SiteAnalyticsLists = Record<SiteAnalyticsBreakdown, SiteAnalyticsRow[]>
+
 export type SiteAnalyticsStats = {
   period: SiteAnalyticsPeriod
   host: SiteAnalyticsHost | null
   bucket: 'hour' | 'day' | 'week' | 'month'
   totals: SiteAnalyticsCounts & { live: number }
   series: SiteAnalyticsPoint[]
-} & Record<SiteAnalyticsBreakdown, SiteAnalyticsRow[]>
+} & SiteAnalyticsLists
 
 /** localStorage key that stops this browser from sending events, like plausible_ignore. */
 export const SITE_ANALYTICS_IGNORE_KEY = 'site-analytics:ignore'

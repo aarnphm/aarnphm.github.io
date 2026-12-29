@@ -1,8 +1,9 @@
 import {
   SITE_ANALYTICS_HOSTS,
   type SiteAnalyticsBreakdown,
+  type SiteAnalyticsHost,
+  type SiteAnalyticsLists,
   type SiteAnalyticsRow,
-  type SiteAnalyticsStats,
 } from '../../util/site-analytics'
 import { fullCount, html, shortCount } from './dom'
 
@@ -70,20 +71,19 @@ function table(
 
 export function buildPanels(): {
   element: HTMLElement
-  render: (stats: SiteAnalyticsStats) => void
+  render: (lists: SiteAnalyticsLists, host: SiteAnalyticsHost | null) => void
 } {
   const element = html('div', { class: 'stats-panels' })
   return {
     element,
-    render(stats) {
-      const host = stats.host ?? SITE_ANALYTICS_HOSTS[0]
+    render(lists, host) {
       element.replaceChildren(
         ...PANELS.map(([report, title]) => {
-          const rows = stats[report]
+          const rows = lists[report]
           const scroll = html(
             'div',
             { class: 'stats-scroll', tabindex: 0, role: 'region', 'aria-label': title },
-            table(report, title, rows, host),
+            table(report, title, rows, host ?? SITE_ANALYTICS_HOSTS[0]),
           )
           if (!rows.length)
             scroll.append(html('p', { class: 'stats-empty' }, 'none in this period'))

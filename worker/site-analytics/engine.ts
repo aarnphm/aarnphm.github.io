@@ -1,6 +1,7 @@
 import type {
   SiteAnalyticsBreakdown,
   SiteAnalyticsHost,
+  SiteAnalyticsLists,
   SiteAnalyticsRow,
 } from '../../quartz/util/site-analytics'
 import type { SiteAnalyticsEnv } from './env'
@@ -88,34 +89,60 @@ export type EngineStats = {
   live: number
   totals: { views: number; visitors: number }
   series: { t: string; views: number; visitors: number }[]
-  breakdowns: Record<SiteAnalyticsBreakdown, SiteAnalyticsRow[]>
+  breakdowns: SiteAnalyticsLists
+}
+
+/** `YYYY-MM-DD HH:MM:SS`, UTC; `to` is excluded. Null is the last 24 hours. */
+export type EngineRange = { from: string; to?: string } | null
+
+const rangeSql = (range: EngineRange) =>
+  range
+    ? `timestamp >= toDateTime('${range.from}')${range.to ? ` AND timestamp < toDateTime('${range.to}')` : ''}`
+    : "timestamp > NOW() - INTERVAL '24' HOUR"
+
+const scopeSql = (host: SiteAnalyticsHost | null) => (host ? ` AND index1 = '${host}'` : '')
+
+const listQueries = (where: string) =>
+  Object.fromEntries(
+    Object.entries(BREAKDOWNS).map(([name, { column, event }]) => [
+      name,
+      `SELECT ${column} AS label, ${COUNTS} FROM ${SITE_ANALYTICS_DATASET} WHERE blob1 = '${event}' AND ${where} GROUP BY label ORDER BY views DESC LIMIT 1000`,
+    ]),
+  ) as Record<SiteAnalyticsBreakdown, string>
+
+const lists = (results: Record<SiteAnalyticsBreakdown, EngineRow[]>) =>
+  Object.fromEntries(
+    Object.entries(results).map(([name, rows]) => [name, labelled(rows)]),
+  ) as SiteAnalyticsLists
+
+/** The lists alone, for one bar of the chart. */
+export async function readEngineLists(
+  env: EngineCredentials,
+  range: EngineRange,
+  host: SiteAnalyticsHost | null,
+): Promise<SiteAnalyticsLists> {
+  return lists(await queryAll(env, listQueries(rangeSql(range) + scopeSql(host))))
 }
 
 /**
- * `since` is a UTC day, or null for the last 24 hours by the hour. Every value in the SQL is a
- * constant, a day computed by the worker or an allowlisted host.
+ * Counts by the hour for the last 24 hours, else by the day. Every value in the SQL is a constant,
+ * a time the worker computed or checked, or an allowlisted host.
  */
 export async function readEngine(
   env: EngineCredentials,
-  since: string | null,
+  range: EngineRange,
   host: SiteAnalyticsHost | null,
 ): Promise<EngineStats> {
   const from = `FROM ${SITE_ANALYTICS_DATASET} WHERE`
-  const scope = host ? ` AND index1 = '${host}'` : ''
-  const range = since
-    ? `timestamp >= toDateTime('${since} 00:00:00')${scope}`
-    : `timestamp > NOW() - INTERVAL '24' HOUR${scope}`
-  const bucket = since ? "INTERVAL '1' DAY" : "INTERVAL '1' HOUR"
-  const queries = {
+  const scope = scopeSql(host)
+  const where = rangeSql(range) + scope
+  const bucket = range ? "INTERVAL '1' DAY" : "INTERVAL '1' HOUR"
+  const { live, totals, series, ...rows } = await queryAll(env, {
     live: `SELECT COUNT(DISTINCT blob9) AS visitors ${from} timestamp > NOW() - INTERVAL '5' MINUTE${scope}`,
-    totals: `SELECT ${COUNTS} ${from} blob1 = 'pageview' AND ${range}`,
-    series: `SELECT toStartOfInterval(timestamp, ${bucket}) AS t, ${COUNTS} ${from} blob1 = 'pageview' AND ${range} GROUP BY t ORDER BY t`,
-  } as Record<'live' | 'totals' | 'series' | SiteAnalyticsBreakdown, string>
-  for (const [name, { column, event }] of Object.entries(BREAKDOWNS)) {
-    queries[name as SiteAnalyticsBreakdown] =
-      `SELECT ${column} AS label, ${COUNTS} ${from} blob1 = '${event}' AND ${range} GROUP BY label ORDER BY views DESC LIMIT 1000`
-  }
-  const { live, totals, series, ...rows } = await queryAll(env, queries)
+    totals: `SELECT ${COUNTS} ${from} blob1 = 'pageview' AND ${where}`,
+    series: `SELECT toStartOfInterval(timestamp, ${bucket}) AS t, ${COUNTS} ${from} blob1 = 'pageview' AND ${where} GROUP BY t ORDER BY t`,
+    ...listQueries(where),
+  })
   return {
     live: number(live[0]?.visitors),
     totals: { views: number(totals[0]?.views), visitors: number(totals[0]?.visitors) },
@@ -124,9 +151,7 @@ export async function readEngine(
       views: number(row.views),
       visitors: number(row.visitors),
     })),
-    breakdowns: Object.fromEntries(
-      Object.entries(rows).map(([name, value]) => [name, labelled(value)]),
-    ) as EngineStats['breakdowns'],
+    breakdowns: lists(rows),
   }
 }
 

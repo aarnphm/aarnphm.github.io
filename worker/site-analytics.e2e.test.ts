@@ -9,7 +9,12 @@ import {
   historySql,
   plausibleHistory,
 } from '../quartz/scripts/site-analytics-history/plausible'
-import { shiftDay, type SiteAnalyticsStats } from '../quartz/util/site-analytics'
+import {
+  shiftDay,
+  SITE_ANALYTICS_BREAKDOWNS,
+  type SiteAnalyticsLists,
+  type SiteAnalyticsStats,
+} from '../quartz/util/site-analytics'
 
 /**
  * Drives /stats and the nightly rollup in workerd over a real local D1: synthetic Plausible exports
@@ -229,6 +234,32 @@ test('the nightly rollup moves finished days to D1 and leaves the numbers unchan
     const ranged = sent.filter(sql => sql.includes('toDateTime'))
     assert.ok(ranged.length > 0)
     assert.ok(ranged.every(sql => sql.includes(`>= toDateTime('${today} 00:00:00')`)))
+  }
+})
+
+test('the lists of the bars add up to the lists of the period', async () => {
+  const views = (lists: SiteAnalyticsLists) =>
+    Object.fromEntries(
+      SITE_ANALYTICS_BREAKDOWNS.map(name => [
+        name,
+        lists[name].reduce((sum, row) => sum + row.views, 0),
+      ]),
+    )
+  for (const period of ['7d', '12mo', 'all'] as const) {
+    const whole = await stats(`period=${period}`)
+    const sum = views(whole)
+    for (const { t, views: expected } of whole.series.filter(point => point.views)) {
+      const bar = await stats(`period=${period}&at=${t}`)
+      assert.equal(views(bar).pages, expected)
+      for (const name of SITE_ANALYTICS_BREAKDOWNS) sum[name] -= views(bar)[name]
+    }
+    assert.deepEqual(new Set(Object.values(sum)), new Set([0]))
+  }
+  for (const at of ['2026-02-31', "2026-01-01' OR 1", ago(400)]) {
+    const response = await call(`/api/stats?period=12mo&at=${encodeURIComponent(at)}`, {
+      Authorization: 'Bearer k3y',
+    })
+    assert.equal(response.status, new Date(`${at}T00:00:00Z`).getUTCDay() === 1 ? 200 : 400)
   }
 })
 

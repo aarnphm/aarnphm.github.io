@@ -3,7 +3,7 @@ import {
   SITE_ANALYTICS_BREAKDOWNS,
   type SiteAnalyticsBreakdown,
   type SiteAnalyticsCounts,
-  type SiteAnalyticsRow,
+  type SiteAnalyticsLists,
 } from '../../quartz/util/site-analytics'
 
 /**
@@ -31,37 +31,39 @@ export async function rolledThrough(db: D1Database): Promise<string | null> {
 
 export type HistoryStats = {
   series: (SiteAnalyticsCounts & { day: string })[]
-  breakdowns: Record<SiteAnalyticsBreakdown, SiteAnalyticsRow[]>
+  breakdowns: SiteAnalyticsLists
 }
 
-/** Sums the stored days from `since`, with the not yet stored `recent` rows added before the limit. */
+/** Sums the stored days from `since` up to, not including, `before`, with the not yet stored `recent` rows added before the limit. */
 export async function readHistory(
   db: D1Database,
   site: string,
   since: string,
-  recent: Record<SiteAnalyticsBreakdown, SiteAnalyticsRow[]>,
+  before: string,
+  recent: SiteAnalyticsLists,
 ): Promise<HistoryStats> {
   const breakdown = (report: SiteAnalyticsBreakdown) =>
     db
       .prepare(
         `SELECT label AS key, ${COUNTS} FROM (
-           SELECT label, views, visitors FROM site_analytics_daily WHERE site = ?1 AND report = ?2 AND day >= ?3
+           SELECT label, views, visitors FROM site_analytics_daily WHERE site = ?1 AND report = ?2 AND day >= ?3 AND day < ?4
            UNION ALL
-           SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?4)
+           SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?5)
          ) GROUP BY label ORDER BY ${report === 'hosts' ? '' : 'visitors DESC, '}views DESC, label LIMIT ${ROW_LIMIT}`,
       )
       .bind(
         site,
         report,
         since,
+        before,
         JSON.stringify(recent[report].map(row => [row.key, row.views, row.visitors])),
       )
   const [series, ...rows] = await db.batch<Record<string, unknown>>([
     db
       .prepare(
-        `SELECT day, ${COUNTS} FROM site_analytics_daily WHERE site = ? AND report = 'totals' AND day >= ? GROUP BY day ORDER BY day`,
+        `SELECT day, ${COUNTS} FROM site_analytics_daily WHERE site = ? AND report = 'totals' AND day >= ? AND day < ? GROUP BY day ORDER BY day`,
       )
-      .bind(site, since),
+      .bind(site, since, before),
     ...SITE_ANALYTICS_BREAKDOWNS.map(breakdown),
   ])
   return {

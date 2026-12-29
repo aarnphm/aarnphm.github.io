@@ -22,20 +22,25 @@ export const SITE_STATS_CSS = `
 .stats .g-select-trigger { inline-size: 100%; min-inline-size: 0; }
 .stats-body { display: grid; gap: 1rem; min-height: 0; }
 .stats-totals { display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; margin: 0; }
-.stats-totals div { display: flex; flex-direction: column-reverse; }
+.stats-totals div { display: flex; flex-direction: column-reverse; min-inline-size: 8rem; }
+.stats-totals div:first-child { min-inline-size: 15rem; }
 .stats-totals dt { margin: 0; font-weight: 400; }
 .stats-totals dd { margin: 0; color: var(--dark); font-size: 1.7rem; line-height: 1.2; }
 .stats-chart { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; line-height: 1.4; }
-.stats-chart svg { display: block; width: 100%; height: 100%; min-height: 0; }
+.stats-chart svg { display: block; width: 100%; height: 100%; min-height: 0; cursor: var(--cursor-pointer, pointer); }
+.stats-chart svg:focus-visible { outline: 2px solid var(--dark); outline-offset: 2px; }
 .stats-chart text { fill: var(--darkgray); font: 400 var(--text-meta)/1 var(--codeFont); }
 .stats-chart rect.views { fill: var(--views); }
+.stats-chart svg.picking rect.views:not(.picked) { opacity: .4; }
 .stats-chart rect.hover { fill: color-mix(in srgb, var(--gray) 22%, transparent); }
 .stats-chart path { fill: none; stroke: var(--visitors); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .stats-chart line { stroke: color-mix(in srgb, var(--gray) 55%, transparent); }
+.stats-chart line.level { stroke: color-mix(in srgb, var(--gray) 25%, transparent); }
 .stats-chart figcaption { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 1.25rem; min-height: 1.4em; margin: 0; padding: 0 0 0 40px; font-size: inherit; text-align: start; }
 .stats-chart .key::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-inline-end: .45em; background: var(--views); }
 .stats-chart .key.visitors::before { background: var(--visitors); }
-.stats-panels { display: grid; gap: 1rem 1.75rem; min-height: 0; }
+.stats-panels { display: grid; gap: 1rem 1.75rem; min-height: 0; transition: opacity 120ms ease; }
+.stats-panels[aria-busy="true"] { opacity: .45; }
 .stats-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .stats-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; max-height: calc(var(--row) * 11);
   scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--gray) 45%, transparent) transparent; }
@@ -70,9 +75,9 @@ export const SITE_STATS_CSS = `
 .stats-chart { height: 14rem; }
 .stats-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
 @media (min-width: 60rem) and (min-height: 38rem) {
-  .stats { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1rem; height: 100dvh; }
+  .stats { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1rem; height: min(100dvh, 100vw); }
   .stats-body { grid-template-rows: auto minmax(6rem, 1fr) minmax(0, auto) auto; }
-  .stats-chart { height: auto; max-height: 26rem; }
+  .stats-chart { height: auto; }
   .stats-panels { grid-template-columns: repeat(20, minmax(0, 1fr)); grid-template-rows: minmax(0, auto) minmax(0, auto); }
   .stats-panel { grid-column: span 4; }
   .stats-panel:nth-child(-n + 4) { grid-column: span 5; }

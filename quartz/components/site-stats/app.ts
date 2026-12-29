@@ -5,12 +5,14 @@ import {
   SITE_ANALYTICS_IGNORE_KEY,
   SITE_ANALYTICS_STATS_PATH,
   type SiteAnalyticsHost,
+  type SiteAnalyticsLists,
   type SiteAnalyticsPeriod,
+  type SiteAnalyticsPoint,
   type SiteAnalyticsStats,
 } from '../../util/site-analytics'
 import { buildSelect } from '../controls/select'
 import { Toast, type ToastHandle } from '../scripts/toast'
-import { buildChart } from './chart'
+import { bucketLabel, buildChart } from './chart'
 import { fullCount, html } from './dom'
 import { buildPanels } from './panels'
 
@@ -67,7 +69,7 @@ const periods = buildSelect<SiteAnalyticsPeriod>({
 })
 
 const totals = html('dl', { class: 'stats-totals' })
-const chart = buildChart()
+const chart = buildChart(point => select(point))
 const panels = buildPanels()
 const foot = html('p', { class: 'stats-foot' })
 const body = html('div', { class: 'stats-body' }, totals, chart.element, panels.element, foot)
@@ -94,16 +96,93 @@ function choose(change: Partial<typeof state>) {
   void load()
 }
 
-function renderTotals({ totals: { views, visitors, live } }: SiteAnalyticsStats) {
+/** The headline numbers, of the whole period or of the bar that is pointed at. */
+function renderTotals(
+  { period, bucket, totals: whole }: SiteAnalyticsStats,
+  point?: SiteAnalyticsPoint,
+) {
+  const { views, visitors } = point ?? whole
+  const when = { hour: 'hour, UTC', day: 'day', week: 'week of', month: 'month' }[bucket]
   const items: [string, string][] = [
+    point ? [when, bucketLabel(point.t, bucket)] : ['period', PERIOD_LABELS[period]],
     ['visitors, counted once a day', fullCount(visitors)],
     ['page views', fullCount(views)],
     ['views per visitor', visitors ? (views / visitors).toFixed(2) : fullCount(null)],
-    ['here in the last 5 minutes', fullCount(live)],
+    ['here in the last 5 minutes', fullCount(whole.live)],
   ]
   totals.replaceChildren(
     ...items.map(([name, value]) => html('div', {}, html('dt', {}, name), html('dd', {}, value))),
   )
+}
+
+/** How long the pointer rests on a bar before its lists are asked for. */
+const REST_MS = 120
+
+let stats: SiteAnalyticsStats | null = null
+let selected: SiteAnalyticsPoint | undefined
+let resting = 0
+let shown: SiteAnalyticsLists | null = null
+/** Lists of the bars already visited in this period and host. */
+let visited = new Map<string, SiteAnalyticsLists>()
+
+function showLists(lists: SiteAnalyticsLists) {
+  panels.element.removeAttribute('aria-busy')
+  if (shown === lists) return
+  shown = lists
+  panels.render(lists, stats?.host ?? null)
+}
+
+async function readStats<T>(query: URLSearchParams, signal?: AbortSignal): Promise<T | null> {
+  const response = await fetch(`${SITE_ANALYTICS_STATS_PATH}?${query}`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem(READ_KEY)}` },
+    signal,
+  })
+  if (response.status === 401) {
+    askForKey('that key did not work')
+    return null
+  }
+  const result = (await response.json()) as T | { error: string }
+  if (result && typeof result === 'object' && 'error' in result) throw new Error(result.error)
+  return result as T
+}
+
+function statsQuery(at?: string): URLSearchParams {
+  const query = new URLSearchParams({ period: state.period })
+  if (state.host) query.set('host', state.host)
+  if (at) query.set('at', at)
+  return query
+}
+
+/** The numbers follow the pointer at once; the lists follow when it rests on a bar. */
+function select(point?: SiteAnalyticsPoint) {
+  if (!stats) return
+  selected = point
+  window.clearTimeout(resting)
+  renderTotals(stats, point)
+  if (!point) return showLists(stats)
+  const known = visited.get(point.t)
+  if (known) return showLists(known)
+  panels.element.setAttribute('aria-busy', 'true')
+  resting = window.setTimeout(() => void loadLists(point), REST_MS)
+}
+
+async function loadLists(point: SiteAnalyticsPoint) {
+  const cache = visited
+  try {
+    const lists = await readStats<SiteAnalyticsLists>(statsQuery(point.t))
+    if (!lists) return
+    if (stats?.host) lists.hosts = [{ key: stats.host, ...point }]
+    cache.set(point.t, lists)
+    if (selected === point) showLists(lists)
+  } catch (error) {
+    if (selected === point) report(error)
+  }
+}
+
+function report(error: unknown) {
+  toasts.show(error instanceof Error ? error.message : 'stats are unavailable', {
+    durationMs: body.hidden ? 0 : 6000,
+  })
 }
 
 function renderFoot() {
@@ -136,11 +215,9 @@ const toasts = new Toast()
 let loading: { request: AbortController; toast: ToastHandle } | null = null
 
 async function load() {
-  const query = new URLSearchParams({ period: state.period })
-  if (state.host) query.set('host', state.host)
+  const query = statsQuery()
   history.replaceState(null, '', `?${query}`)
-  const key = localStorage.getItem(READ_KEY)
-  if (!key) return askForKey('')
+  if (!localStorage.getItem(READ_KEY)) return askForKey('')
 
   loading?.request.abort()
   loading?.toast.dismiss()
@@ -151,24 +228,17 @@ async function load() {
   loading = current
   body.setAttribute('aria-busy', 'true')
   try {
-    const response = await fetch(`${SITE_ANALYTICS_STATS_PATH}?${query}`, {
-      headers: { Authorization: `Bearer ${key}` },
-      signal: current.request.signal,
-    })
-    if (response.status === 401) return askForKey('that key did not work')
-    const result = (await response.json()) as SiteAnalyticsStats | { error: string }
-    if ('error' in result) throw new Error(result.error)
+    const result = await readStats<SiteAnalyticsStats>(query, current.request.signal)
+    if (!result) return
+    stats = result
+    visited = new Map()
     login.hidden = true
     body.hidden = false
-    renderTotals(result)
-    panels.render(result)
     chart.render(result)
+    select()
   } catch (error) {
-    if (current.request.signal.aborted) return
     // The last numbers stay on screen; the toast says why they did not change.
-    toasts.show(error instanceof Error ? error.message : 'stats are unavailable', {
-      durationMs: body.hidden ? 0 : 6000,
-    })
+    if (!current.request.signal.aborted) report(error)
   } finally {
     if (loading === current) {
       loading = null

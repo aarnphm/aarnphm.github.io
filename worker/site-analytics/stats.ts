@@ -3,13 +3,15 @@ import {
   isSiteAnalyticsHost,
   isSiteAnalyticsPeriod,
   shiftDay,
+  SITE_ANALYTICS_BREAKDOWNS,
   type SiteAnalyticsCounts,
   type SiteAnalyticsHost,
+  type SiteAnalyticsLists,
   type SiteAnalyticsPeriod,
   type SiteAnalyticsPoint,
   type SiteAnalyticsStats,
 } from '../../quartz/util/site-analytics'
-import { hasEngineCredentials, readEngine, type EngineStats } from './engine'
+import { hasEngineCredentials, readEngine, readEngineLists } from './engine'
 import { readHistory, rolledThrough, ROW_LIMIT } from './history'
 
 type Bucket = SiteAnalyticsStats['bucket']
@@ -31,15 +33,19 @@ const add = (a: SiteAnalyticsCounts, b: SiteAnalyticsCounts): SiteAnalyticsCount
 const NONE: SiteAnalyticsCounts = { views: 0, visitors: 0 }
 
 /** The order and limit `readHistory` applies in SQL, for rows that come from the engine alone. */
-const ranked = (breakdowns: EngineStats['breakdowns']) =>
+const ranked = (lists: SiteAnalyticsLists) =>
   Object.fromEntries(
-    Object.entries(breakdowns).map(([name, rows]) => [
+    Object.entries(lists).map(([name, rows]) => [
       name,
       rows
         .sort((a, b) => (b.visitors ?? 0) - (a.visitors ?? 0) || b.views - a.views)
         .slice(0, ROW_LIMIT),
     ]),
-  ) as EngineStats['breakdowns']
+  ) as SiteAnalyticsLists
+
+const EMPTY_LISTS = Object.fromEntries(
+  SITE_ANALYTICS_BREAKDOWNS.map(name => [name, []]),
+) as unknown as SiteAnalyticsLists
 
 function bucketStart(day: string, bucket: Bucket): string {
   if (bucket === 'month') return `${day.slice(0, 7)}-01`
@@ -64,8 +70,78 @@ function fillSeries(
   return [...points].map(([t, counts]) => ({ t, ...counts }))
 }
 
+const HOUR_MS = 3_600_000
+const hourOf = (time: number) =>
+  `${new Date(time).toISOString().slice(0, 13).replace('T', ' ')}:00:00`
+const midnight = (day: string) => `${day} 00:00:00`
+
+/** The engine returns no row for an hour without events. */
+function fillHours(points: SiteAnalyticsPoint[], now: Date): SiteAnalyticsPoint[] {
+  const counted = new Map(points.map(point => [point.t, point]))
+  return Array.from({ length: 25 }, (_, index) => {
+    const t = hourOf(now.getTime() - (24 - index) * HOUR_MS)
+    return counted.get(t) ?? { t, ...NONE }
+  })
+}
+
+type ReadyEnv = SiteAnalyticsEnv & { ANALYTICS_ACCOUNT_ID: string; ANALYTICS_API_TOKEN: string }
+
+/** The first day that is only in the engine, which holds three months at most. */
+async function firstUnstored(db: D1Database | undefined, today: string): Promise<string> {
+  const through = db ? await rolledThrough(db) : null
+  return through ? shiftDay(through, 1) : shiftDay(today, -90)
+}
+
+const later = (a: string, b: string) => (a > b ? a : b)
+
+/** The day after the last one of the bucket that starts at `day`. */
+function bucketEnd(day: string, bucket: Bucket): string {
+  if (bucket === 'month') return bucketStart(shiftDay(day, 32), bucket)
+  return shiftDay(day, bucket === 'week' ? 7 : 1)
+}
+
+/** Whether `at` is the start of a bucket, as the series of `period` names it. */
+function isBucket(at: string, period: SiteAnalyticsPeriod): boolean {
+  const { bucket } = PERIODS[period]
+  const time = Date.parse(`${at.replace(' ', 'T')}${bucket === 'hour' ? 'Z' : 'T00:00:00Z'}`)
+  if (Number.isNaN(time)) return false
+  if (bucket === 'hour') return hourOf(time) === at
+  const day = new Date(time).toISOString().slice(0, 10)
+  return day === at && bucketStart(day, bucket) === at
+}
+
+/** The lists for one bar of the chart. */
+export async function readBucketLists(
+  env: ReadyEnv,
+  period: SiteAnalyticsPeriod,
+  host: SiteAnalyticsHost | null,
+  at: string,
+  now = new Date(),
+): Promise<SiteAnalyticsLists> {
+  const { days, bucket } = PERIODS[period]
+  if (bucket === 'hour') {
+    const to = hourOf(Date.parse(`${at.replace(' ', 'T')}Z`) + HOUR_MS)
+    return ranked(await readEngineLists(env, { from: at, to }, host))
+  }
+  const db = env.SITE_ANALYTICS_HISTORY
+  const today = now.toISOString().slice(0, 10)
+  const from = days ? later(at, shiftDay(today, 1 - days)) : at
+  const to = bucketEnd(at, bucket)
+  const unstored = await firstUnstored(db, today)
+  const recent =
+    to > unstored
+      ? await readEngineLists(
+          env,
+          { from: midnight(later(from, unstored)), to: midnight(to) },
+          host,
+        )
+      : EMPTY_LISTS
+  if (!db) return ranked(recent)
+  return (await readHistory(db, host ?? 'all', from, to, recent)).breakdowns
+}
+
 export async function readSiteStats(
-  env: SiteAnalyticsEnv & { ANALYTICS_ACCOUNT_ID: string; ANALYTICS_API_TOKEN: string },
+  env: ReadyEnv,
   period: SiteAnalyticsPeriod,
   host: SiteAnalyticsHost | null,
   now = new Date(),
@@ -73,17 +149,23 @@ export async function readSiteStats(
   const { days, bucket } = PERIODS[period]
   if (bucket === 'hour') {
     const { live, totals, series, breakdowns } = await readEngine(env, null, host)
-    return { period, host, bucket, totals: { ...totals, live }, series, ...ranked(breakdowns) }
+    return {
+      period,
+      host,
+      bucket,
+      totals: { ...totals, live },
+      series: fillHours(series, now),
+      ...ranked(breakdowns),
+    }
   }
   const db = env.SITE_ANALYTICS_HISTORY
   const today = now.toISOString().slice(0, 10)
   const since = days ? shiftDay(today, 1 - days) : '0000-01-01'
-  const through = db ? await rolledThrough(db) : null
-  // The engine holds three months at most, so an open start reads all it has.
-  const oldest = shiftDay(today, -90)
-  const unstored = through ? shiftDay(through, 1) : oldest
-  const recent = await readEngine(env, since > unstored ? since : unstored, host)
-  const stored = db ? await readHistory(db, host ?? 'all', since, recent.breakdowns) : null
+  const unstored = await firstUnstored(db, today)
+  const recent = await readEngine(env, { from: midnight(later(since, unstored)) }, host)
+  const stored = db
+    ? await readHistory(db, host ?? 'all', since, shiftDay(today, 1), recent.breakdowns)
+    : null
 
   const byDay = new Map<string, SiteAnalyticsCounts>()
   for (const { day, views, visitors } of [
@@ -130,15 +212,17 @@ export async function handleSiteAnalyticsStats(
   if (!sameSecret(supplied, env.ANALYTICS_READ_KEY)) return json({ error: 'unauthorized' }, 401)
 
   const { searchParams } = new URL(request.url)
-  const period = searchParams.get('period')
-  const host = searchParams.get('host') ?? ''
+  const wanted = searchParams.get('period')
+  const period = isSiteAnalyticsPeriod(wanted) ? wanted : '30d'
+  const named = searchParams.get('host') ?? ''
+  const host = isSiteAnalyticsHost(named) ? named : null
+  const at = searchParams.get('at')
+  if (at !== null && !isBucket(at, period)) return json({ error: 'unknown date' }, 400)
   try {
     return json(
-      await readSiteStats(
-        env,
-        isSiteAnalyticsPeriod(period) ? period : '30d',
-        isSiteAnalyticsHost(host) ? host : null,
-      ),
+      at === null
+        ? await readSiteStats(env, period, host)
+        : await readBucketLists(env, period, host, at),
     )
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'query failed' }, 502)
