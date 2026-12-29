@@ -36,18 +36,30 @@ def convert(raw: dict) -> dict | None:
     parts = (fix(share.get('share_text', '')), share.get('link', ''))
     # Instagram adds this sentence when a post is shared with no comment.
     note = '' if re.search(r' sent an attachment\.$', text) else text
-    return row | {'kind': 'media', 'text': f'[shared] {" | ".join(filter(None, (note, *parts)))}'}
+    return row | {
+      'kind': 'media',
+      'text': f'[shared] {" | ".join(filter(None, (note, *parts)))}',
+    }
   if text:
     return row | {'kind': 'text', 'text': text}
-  label = next((label for key, label in MEDIA.items() if key in raw), '[attachment]')
+  label = next(
+    (label for key, label in MEDIA.items() if key in raw), '[attachment]'
+  )
   return row | {'kind': 'media', 'text': label}
 
 
 def main(folder: str) -> None:
   files = sorted(pathlib.Path(folder).expanduser().glob('message_*.json'))
   if not files:
-    sys.exit(f'No message_*.json in {folder}. Export your messages as JSON, not HTML.')
-  rows = [row for file in files for raw in json.loads(file.read_text())['messages'] if (row := convert(raw))]
+    sys.exit(
+      f'No message_*.json in {folder}. Export your messages as JSON, not HTML.'
+    )
+  rows = [
+    row
+    for file in files
+    for raw in json.loads(file.read_text())['messages']
+    if (row := convert(raw))
+  ]
   rows.sort(key=lambda row: row['ts'])
   print(f'{len(rows)} messages in {len(files)} files', file=sys.stderr)
   for start in range(0, len(rows), BATCH):
