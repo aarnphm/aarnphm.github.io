@@ -133,6 +133,34 @@ test('Curius previews preserve navigation, identify saved text, and render video
           click(query('#curius-highlights-101'))
           check(panel.hidden, 'highlight interactions do not select the containing row')
           checkNative(query('.curius-item-tags a'), { shiftKey: true }, 'topic links retain modifier navigation')
+          const body = query('#curius-preview-content')
+          const wikipedia = createLinkEl({
+            ..._SENTINEL, id: 107, title: 'Data processing inequality',
+            link: 'https://en.wikipedia.org/wiki/Data_processing_inequality', snippet: 'Saved introduction.',
+          })
+          const archive = createLinkEl({
+            ..._SENTINEL, id: 108, title: 'Saved essay | Magazine', link: 'https://archive.is/example',
+            snippet: 'archive.today\\nsauvegarde de page web\\nNavigation\\nSaved essay\\nFirst sentence.',
+          })
+          query('#curius-fragments').append(wikipedia, archive)
+          click(wikipedia)
+          check(panel.getAttribute('aria-busy') === 'true' && !body.textContent, 'Wikipedia loading reserves the reader without temporary prose')
+          await waitFor(() => panel.getAttribute('aria-busy') === 'false')
+          check(body.textContent === 'Saved introduction.', 'unavailable Wikipedia reader reveals the saved lead')
+          click(archive)
+          check(!body.textContent, 'an archive request never flashes the previous lead or capture toolbar')
+          await waitFor(() => panel.getAttribute('aria-busy') === 'false')
+          check(query('.curius-preview-summary').textContent === 'First sentence.', 'a saved archive excerpt starts after the matching article heading')
+          const capture = createLinkEl({
+            ..._SENTINEL, id: 109, title: 'Different heading', link: 'https://archive.is/another',
+            snippet: 'archive.today\\nwebpage capture\\nSaved passage.',
+          })
+          query('#curius-fragments').append(capture)
+          click(capture)
+          await waitFor(() => panel.getAttribute('aria-busy') === 'false')
+          check(!query('details.curius-preview-summary').open, 'an ambiguous capture keeps its toolbar out of the reading area')
+          query('.curius-preview-summary summary').click()
+          check(body.innerText.includes('Saved passage.'), 'the original capture remains readable on demand')
           const fullTextLink = {
             ..._SENTINEL, id: 103, title: 'Stored article',
             link: location.origin + '/original/full', snippet: 'A short excerpt',
@@ -190,13 +218,26 @@ test('Curius previews preserve navigation, identify saved text, and render video
           check(!query('#curius-preview-content').textContent.includes('Search'), 'repository success excludes saved navigation text')
           check(query('.curius-preview-highlights').textContent.includes('A repository note'), 'repository previews preserve saved highlights')
           check(original.href === repositoryLink.link, 'repository original action follows the selected repository')
-          const unavailableRepositoryRow = createLinkEl({ ...repositoryLink, id: 106, link: 'https://github.com/owner/unavailable' })
+          query('#curius-preview-retry').click()
+          check(panel.getAttribute('aria-busy') === 'true' && card.isConnected, 'retry keeps the readable preview mounted')
+          await waitFor(() => panel.getAttribute('aria-busy') === 'false')
+          check(card.isConnected && !query('#curius-preview-retry').disabled, 'failed retry preserves the article and restores the retry action')
+          close.click()
+          click(repositoryRow)
+          check(panel.getAttribute('aria-busy') === 'false' && body.contains(query('.curius-preview-repository-card')), 'reopening the cached preview skips loading')
+          const unavailableRepositoryRow = createLinkEl({ ...repositoryLink, id: 106, link: 'https://github.com/owner/unavailable', metadata: undefined })
           query('#curius-fragments').append(unavailableRepositoryRow)
           click(unavailableRepositoryRow)
+          const savedHighlights = query('.curius-preview-highlights')
+          check(savedHighlights.open && savedHighlights.innerText.includes('A repository note'), 'saved highlights are readable during extraction')
           await waitFor(() => panel.getAttribute('aria-busy') === 'false')
           check(!document.querySelector('.curius-preview-summary') && !query('#curius-preview-content').textContent.includes('Search'), 'repository failure never falls back to navigation chrome')
           check(!query('#curius-preview-retry').disabled, 'unavailable repository remains retryable')
           check(query('.curius-preview-highlights').textContent.includes('A repository note'), 'repository failure preserves saved highlights')
+          query('#curius-preview-retry').click()
+          check(savedHighlights.isConnected && savedHighlights.open, 'retry preserves the open saved highlights')
+          await waitFor(() => panel.getAttribute('aria-busy') === 'false')
+          check(savedHighlights.isConnected, 'an unavailable response leaves the quotation in place')
           click(first)
           await waitFor(() => panel.getAttribute('aria-busy') === 'false')
           check(query('.curius-preview-summary').title === 'Excerpt saved by Curius', 'snippet provenance is distinct and available on hover')
@@ -285,7 +326,7 @@ test('Curius previews preserve navigation, identify saved text, and render video
         return
       }
       previewRequests.push(requestUrl.searchParams.get('id') ?? '')
-      if (requestUrl.searchParams.get('id') === '105') {
+      if (requestUrl.searchParams.get('id') === '105' && !requestUrl.searchParams.has('refresh')) {
         response.writeHead(200, { 'Content-Type': 'application/json' })
         response.end(JSON.stringify(repositoryPreview))
         return
@@ -334,7 +375,7 @@ test('Curius previews preserve navigation, identify saved text, and render video
         ],
         { timeout: 30_000, maxBuffer: 2 * 1024 * 1024 },
       )
-      const encoded = result.stdout.match(/<body[^>]*>([A-Za-z\d+/=]+)<\/body>/)?.[1]
+      const encoded = result.stdout.match(/<body[^>]*>([A-Za-z\d+/=]+)\s*<\/body>/)?.[1]
       assert.ok(encoded, result.stdout.slice(-1500) + result.stderr.slice(-1000))
       const output: { passed: string[]; error?: string } = JSON.parse(
         Buffer.from(encoded, 'base64').toString('utf8'),

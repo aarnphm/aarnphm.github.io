@@ -1,49 +1,35 @@
-import { DocumentData } from 'flexsearch'
-
-interface Entity extends DocumentData {
+interface Highlight {
   id: number
-  createdDate: string
-  modifiedDate: string
-}
-
-interface Highlight extends Entity {
-  userId: number
   linkId: number
   highlight: string
-  leftContext: string
-  rightContext: string
-  rawHighlight: string
-  comment_ids: string[]
-  comment: string
 }
 
-interface Topic extends Entity {
-  userId: number
+interface Topic {
+  id: number
   topic: string
   slug: string
   public: boolean
 }
 
-interface FollowingUser extends DocumentData {
-  id: number
+interface FollowingUser {
+  id: string
   firstName: string
   lastName: string
   userLink: string
-  lastOnline: string
 }
 
-export interface Trail extends DocumentData {
-  id: number
+export interface Trail {
+  id?: number
   trailName: string
-  ownerId: number
-  description: string
-  colorHex: string
-  emojiUnicode: string
-  flipped: any
+  ownerId?: number
+  description?: string
+  colorHex?: string
+  emojiUnicode?: string
+  flipped?: boolean | null
   hash: string
   slug: string
-  createdDate: string
-  users: any[]
+  createdDate?: string
+  users?: FollowingUser[]
 }
 
 export interface TrailInfo {
@@ -51,35 +37,31 @@ export interface TrailInfo {
   links: Map<number, Link>
 }
 
-export interface User extends Partial<Entity> {
+export interface User {
+  id: string
   firstName: string
   lastName: string
-  major?: string
-  interests?: string
-  expertise?: string
-  school: string
-  github?: string
-  twitter: string
-  website: string
-  lastOnline: string
-  lastCheckedNotifications: string
-  views: number
+  userLink: string
+  github?: string | null
+  twitter?: string | null
+  website?: string | null
+  createdDate: string
   numFollowers: number
-  followed?: boolean
-  followingMe?: boolean
-  recentUsers: any[]
-  followingUsers: FollowingUser[]
+  bookmarkCount: number
 }
 
-export interface Link extends Partial<Entity> {
+export interface Link {
+  id?: number
+  createdDate?: string
+  modifiedDate?: string
   link: string
   title: string
   favorite: boolean
   snippet: string
   toRead: boolean
-  createdBy: number
+  createdBy?: number
   metadata?: { full_text: string; author: string; page_type: string }
-  lastCrawled: any
+  lastCrawled?: string | null
   trails: Trail[]
   comments: string[]
   mentions: string[]
@@ -89,7 +71,7 @@ export interface Link extends Partial<Entity> {
 }
 
 export interface Following {
-  link: Link
+  link: Pick<Link, 'id' | 'link' | 'title' | 'createdDate' | 'modifiedDate'>
   user: FollowingUser
 }
 

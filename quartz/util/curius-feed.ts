@@ -10,12 +10,12 @@ import {
 } from './arena-feed'
 
 export const CURIUS_FEED_USER_ID = 3584
-export const CURIUS_FEED_URL = `https://curius.app/api/users/${CURIUS_FEED_USER_ID}/searchLinks`
 
 const savedLink = z.object({
   id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   link: z.string(),
   title: z.string().nullable(),
+  snippet: z.string().optional(),
   toRead: z.boolean().nullish(),
   createdDate: z.string().nullish(),
 })

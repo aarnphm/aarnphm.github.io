@@ -2,10 +2,10 @@ import type { ArenaFeedManifest } from '../quartz/util/arena-feed'
 import {
   mergeCuriusFeed,
   parseCuriusFeedLinks,
-  CURIUS_FEED_URL,
   CURIUS_FEED_USER_ID,
   type CuriusSavedLink,
 } from '../quartz/util/curius-feed'
+import { fetchCuriusArchive } from './curius-provider'
 import { isRecord } from './type-guards'
 
 export const CURIUS_FEED_CACHE_KEY = `arena-reader/catalogue/v1/curius-${CURIUS_FEED_USER_ID}.json`
@@ -34,21 +34,9 @@ function parseCachedCuriusFeed(value: unknown): CachedCuriusFeed | null {
   )
     return null
   const links = parseCuriusFeedLinks(value)
-  return links
+  return links?.length
     ? { schemaVersion: 1, fetchedAt: value.fetchedAt, retryAt: value.retryAt, links }
     : null
-}
-
-async function fetchCuriusFeedLinks(fetcher: typeof fetch = fetch): Promise<CuriusSavedLink[]> {
-  const response = await fetcher(CURIUS_FEED_URL, {
-    headers: { Accept: 'application/json' },
-    redirect: 'manual',
-    signal: AbortSignal.timeout(10_000),
-  })
-  if (!response.ok) throw new Error(`Curius returned HTTP ${response.status}`)
-  const links = parseCuriusFeedLinks(await response.json())
-  if (!links) throw new Error('Curius returned an invalid saved-link index')
-  return links
 }
 
 export async function loadCuriusFeedLinks(
@@ -64,7 +52,8 @@ export async function loadCuriusFeedLinks(
 
   let links: CuriusSavedLink[]
   try {
-    links = await fetchCuriusFeedLinks(fetcher)
+    links = await fetchCuriusArchive(fetcher)
+    if (!links.length) throw new Error('Curius returned an empty bookmark catalogue')
   } catch (error) {
     console.warn('Curius catalogue refresh failed', error instanceof Error ? error.message : error)
     if (!cached)

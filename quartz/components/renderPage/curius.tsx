@@ -165,6 +165,7 @@ export const CuriusContent: QuartzComponent = (props: QuartzComponentProps) => {
           </div>
         </div>
         <div id="curius-preview-content" class="curius-preview-content" />
+        <div class="curius-preview-loading" role="progressbar" aria-label="Loading preview" />
       </aside>
     </>
   )

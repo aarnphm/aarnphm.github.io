@@ -1,15 +1,14 @@
 import './curius-date.inline'
 import {
   fetchCuriusLinks,
-  fetchSearchLinks,
   fetchTrails,
   createTrailMetadata,
   createTrailList,
-  curiusSearch,
   createLinkEl,
 } from './curius'
 import { updateNavigation } from './curius-navigation.inline'
 import { setupCuriusPreview } from './curius-preview'
+import { curiusSearch, fetchSearchLinks } from './curius-search'
 import { currentNavSignal } from './nav-lifecycle'
 
 document.addEventListener('nav', async e => {

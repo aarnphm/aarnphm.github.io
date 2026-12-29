@@ -1,123 +1,65 @@
-import type { Following, Link, User, Trail } from '../quartz/types/curius'
+import { loadCuriusFeedLinks } from './arena-reader-catalogue'
 import { handleCuriusPreview, type CuriusPreviewEnv } from './curius-preview'
-
-const HEADERS: RequestInit = { headers: { 'Content-Type': 'application/json' } }
-
-interface ApiResponse {
-  user?: User
-  links?: Link[]
-  following?: Following[]
-  trails?: Trail[]
-  page?: number
-}
-
-async function queryUsers(): Promise<ApiResponse> {
-  try {
-    const r = await fetch('https://curius.app/api/users/aaron-pham', HEADERS)
-    if (!r.ok) throw new Error('Network error')
-    const d: any = await r.json()
-    return { user: d.user }
-  } catch {
-    return { user: {} as User }
-  }
-}
-
-async function queryLinks(page: number = 0): Promise<ApiResponse> {
-  const response = await fetch(`https://curius.app/api/users/3584/links?page=${page}`, HEADERS)
-  if (!response.ok) throw new Error('Could not load Curius links')
-  const data: { userSaved?: Link[] } = await response.json()
-  if (!Array.isArray(data.userSaved)) throw new Error('Invalid Curius links response')
-  return { links: data.userSaved, page }
-}
-
-async function querySearchLinks(): Promise<ApiResponse> {
-  const response = await fetch('https://curius.app/api/users/3584/searchLinks', HEADERS)
-  if (!response.ok) throw new Error('Could not load Curius archive')
-  const data: { links?: Link[] } = await response.json()
-  if (!Array.isArray(data.links)) throw new Error('Invalid Curius archive response')
-  return { links: data.links }
-}
-
-async function queryTrails(page: number = 0, alias?: string): Promise<ApiResponse> {
-  const hasAlias = typeof alias === 'string' && alias.length > 0
-  try {
-    if (hasAlias) {
-      const r = await fetch(`https://curius.app/api/links?page=${page}&trailHash=${alias}`, HEADERS)
-      if (!r.ok) throw new Error('Network error')
-      const d: any = await r.json()
-      return { links: d.userSaved || [], page }
-    }
-
-    const r = await fetch('https://curius.app/api/trails/3584', HEADERS)
-    if (!r.ok) throw new Error('Network error')
-    const d: any = await r.json()
-    return { trails: d.trails || [] }
-  } catch {
-    return hasAlias ? { links: [], page } : { trails: [] }
-  }
-}
-
-async function queryFollowing(): Promise<ApiResponse> {
-  try {
-    const r = await fetch('https://curius.app/api/users/3584/followingLinks', HEADERS)
-    if (!r.ok) throw new Error('Network error')
-    const d: { users: Following[] } = await r.json()
-    return { following: d.users.filter(u => u.user.userLink !== 'aaron-pham') }
-  } catch {
-    return { following: [] }
-  }
-}
+import {
+  fetchCuriusArchive,
+  fetchCuriusFollowing,
+  fetchCuriusPage,
+  fetchCuriusSearch,
+  fetchCuriusTrail,
+  fetchCuriusTrails,
+  fetchCuriusUser,
+} from './curius-provider'
 
 export default async function handleCurius(
   request: Request,
   env: CuriusPreviewEnv = {},
 ): Promise<Response> {
   if (request.method !== 'GET')
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json' },
-    })
-  const url = new URL(request.url)
-  const query = url.searchParams.get('query')
+    return Response.json({ error: 'Method not allowed' }, { status: 405 })
+
+  const params = new URL(request.url).searchParams
+  const query = params.get('query')
   if (query === 'preview' || query === 'preview-image') return handleCuriusPreview(request, env)
-  const page = parseInt(url.searchParams.get('page') || '0')
-  const alias = url.searchParams.get('name') || undefined
-  let resp: Partial<ApiResponse> = {}
+  const page = Number(params.get('page') || 0)
+  if (!Number.isSafeInteger(page) || page < 0)
+    return Response.json({ error: 'Invalid Curius page' }, { status: 400 })
+
   try {
     switch (query) {
       case 'user':
-        resp = await queryUsers()
-        break
+        return Response.json({ user: await fetchCuriusUser() })
       case 'links':
-        resp = await queryLinks(page)
-        break
+        return Response.json(await fetchCuriusPage(page))
       case 'searchLinks':
-        resp = await querySearchLinks()
-        break
+        return Response.json({ links: await fetchCuriusSearch() })
+      case 'archive': {
+        const links = env.ARENA_CONTENT
+          ? await loadCuriusFeedLinks(env.ARENA_CONTENT, true)
+          : await fetchCuriusArchive()
+        return Response.json({ links })
+      }
       case 'following':
-        resp = await queryFollowing()
-        break
-      case 'trails':
-        resp = await queryTrails(page, alias)
-        break
-      default:
-        const [r1, r2, r3, r4] = await Promise.all([
-          queryUsers(),
-          queryLinks(0),
-          queryFollowing(),
-          queryTrails(),
+        return Response.json({ following: await fetchCuriusFollowing() })
+      case 'trails': {
+        const hash = params.get('name')
+        return Response.json(
+          hash ? await fetchCuriusTrail(hash, page) : { trails: await fetchCuriusTrails() },
+        )
+      }
+      default: {
+        const [user, { links }, following, trails] = await Promise.all([
+          fetchCuriusUser(),
+          fetchCuriusPage(0),
+          fetchCuriusFollowing(),
+          fetchCuriusTrails(),
         ])
-        resp = { user: r1.user, links: r2.links, following: r3.following, trails: r4.trails }
-        break
+        return Response.json({ user, links, following, trails })
+      }
     }
-    return new Response(JSON.stringify(resp), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    })
   } catch {
-    return new Response(JSON.stringify({ error: 'Could not load Curius data' }), {
-      status: 502,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return Response.json(
+      { error: 'Could not load Curius data' },
+      { status: 502, headers: { 'Cache-Control': 'no-store' } },
+    )
   }
 }

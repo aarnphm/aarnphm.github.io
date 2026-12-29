@@ -146,11 +146,24 @@ function articleContent(html: string): HTMLElement {
   return article
 }
 
-function savedText(link: Link): { text: string; kind: 'article' | 'excerpt' } | undefined {
+type SavedText = { text: string; kind: 'article' | 'excerpt' | 'capture' }
+
+function savedText(link: Link): SavedText | undefined {
   if (parseGithubRepositoryUrl(link.link)) return undefined
   const article = link.metadata?.full_text?.trim()
   if (article) return { text: article, kind: 'article' }
-  const excerpt = plainText(link.snippet || '')
+  let excerpt = plainText(link.snippet || '')
+  if (excerpt.startsWith('archive.today\n')) {
+    // The localized capture toolbar and publisher navigation precede the article heading.
+    const title = plainText(link.title).split(' | ')[0].trim()
+    const lines = excerpt.split('\n')
+    const heading = lines.findIndex(line => line.trim() === title)
+    if (!title || heading < 0) return { text: excerpt, kind: 'capture' }
+    excerpt = lines
+      .slice(heading + 1)
+      .join('\n')
+      .trim()
+  }
   if (parseWikipediaTarget(link.link) && /^Couldn't find lead section for \S+$/i.test(excerpt))
     return undefined
   return excerpt ? { text: excerpt, kind: 'excerpt' } : undefined
@@ -171,41 +184,43 @@ function youtubeContent(link: Link): HTMLIFrameElement | undefined {
   return frame
 }
 
-function savedContent(link: Link, includeText: boolean): HTMLElement[] {
-  const sections: HTMLElement[] = []
+function savedSummary(saved: SavedText): HTMLElement {
+  const summary = document.createElement(saved.kind === 'capture' ? 'details' : 'section')
+  if (saved.kind === 'capture') {
+    const label = document.createElement('summary')
+    label.textContent = 'Saved excerpt'
+    summary.append(label)
+  }
+  summary.className = 'curius-preview-summary'
+  summary.title =
+    saved.kind === 'article' ? 'Article text saved by Curius' : 'Excerpt saved by Curius'
+  summary.setAttribute('aria-label', summary.title)
+  for (const paragraph of saved.text.split(/\n\s*\n/)) {
+    const p = document.createElement('p')
+    p.textContent = paragraph
+    summary.append(p)
+  }
+  return summary
+}
+
+function savedHighlights(link: Link, open: boolean): HTMLElement[] {
   const highlights = link.highlights ?? []
-  const saved = includeText ? savedText(link) : undefined
-  if (saved) {
-    const summary = document.createElement('section')
-    summary.className = 'curius-preview-summary'
-    summary.title =
-      saved.kind === 'article' ? 'Article text saved by Curius' : 'Excerpt saved by Curius'
-    summary.setAttribute('aria-label', summary.title)
-    for (const paragraph of saved.text.split(/\n\s*\n/)) {
-      const p = document.createElement('p')
-      p.textContent = paragraph
-      summary.append(p)
-    }
-    sections.push(summary)
+  if (!highlights.length) return []
+  const details = document.createElement('details')
+  details.className = 'curius-preview-highlights'
+  details.open = open
+  const summary = document.createElement('summary')
+  summary.textContent = `Saved highlights (${highlights.length})`
+  const list = document.createElement('ul')
+  for (const highlight of highlights) {
+    const item = document.createElement('li')
+    const quote = document.createElement('blockquote')
+    quote.textContent = highlight.highlight
+    item.append(quote)
+    list.append(item)
   }
-  if (highlights.length > 0) {
-    const details = document.createElement('details')
-    details.className = 'curius-preview-highlights'
-    details.open = includeText
-    const summary = document.createElement('summary')
-    summary.textContent = `Saved highlights (${highlights.length})`
-    const list = document.createElement('ul')
-    for (const highlight of highlights) {
-      const item = document.createElement('li')
-      const quote = document.createElement('blockquote')
-      quote.textContent = highlight.highlight
-      item.append(quote)
-      list.append(item)
-    }
-    details.append(summary, list)
-    sections.push(details)
-  }
-  return sections
+  details.append(summary, list)
+  return [details]
 }
 
 export function setupCuriusPreview(): void {
@@ -231,7 +246,7 @@ export function setupCuriusPreview(): void {
 
   const signal = currentNavSignal()
   const mobile = window.matchMedia('(max-width: 800px)')
-  const cache = new Map<number, CuriusPreviewResponse>()
+  const cache = new Map<number, Extract<CuriusPreviewResponse, { status: 'ready' }>>()
   let request: AbortController | undefined
   let selected: PreviewRequest | undefined
   let returnFocus: HTMLElement | undefined
@@ -267,31 +282,8 @@ export function setupCuriusPreview(): void {
     }
   }
 
-  const renderFallback = (link: Link, message?: string) => {
-    const saved = savedContent(link, true)
-    if (message && parseWikipediaTarget(link.link)) {
-      const status = document.createElement('p')
-      status.className = 'curius-preview-status'
-      status.setAttribute('role', 'status')
-      status.textContent = message
-      content.replaceChildren(status, ...saved)
-      return
-    }
-    content.replaceChildren(...saved)
-    if (!savedText(link)) {
-      document.dispatchEvent(
-        new CustomEvent('toast', { detail: { message: 'No preview available for this link.' } }),
-      )
-    }
-  }
-
-  const render = (result: CuriusPreviewResponse, link: Link) => {
-    content.replaceChildren()
-    if (result.status === 'ready') {
-      content.append(articleContent(result.readerHtml), ...savedContent(link, false))
-    } else {
-      renderFallback(link, result.message)
-    }
+  const renderArticle = (html: string, link: Link) => {
+    content.replaceChildren(articleContent(html), ...savedHighlights(link, false))
   }
 
   const open = async (
@@ -324,30 +316,46 @@ export function setupCuriusPreview(): void {
     backdrop.hidden = false
     panel.setAttribute('aria-modal', String(mobile.matches))
     document.body.classList.add('curius-preview-open')
-    const video = youtubeContent(link)
-    content.replaceChildren(...(video ? [video] : savedContent(link, true)))
-    content.scrollTop = 0
+    if (!refresh) content.scrollTop = 0
     panel.focus({ preventScroll: true })
 
+    const video = youtubeContent(link)
     if (video) {
-      content.append(...savedContent(link, false))
+      content.replaceChildren(video, ...savedHighlights(link, false))
       return
     }
-
-    if (parseWikipediaTarget(link.link)) renderFallback(link, 'Loading Wikipedia article…')
 
     const id = link.id
-    if (!Number.isSafeInteger(id) || id === undefined || id <= 0) {
-      retryButton.disabled = true
-      renderFallback(link)
-      return
-    }
-    const cached = refresh ? undefined : cache.get(id)
-    if (cached) {
-      render(cached, link)
+    const cached = id === undefined ? undefined : cache.get(id)
+    if (cached && !refresh) {
+      renderArticle(cached.readerHtml, link)
       return
     }
 
+    // Keep readable text in place on retry. Snippets are a fallback, not a loading frame.
+    const retained =
+      refresh &&
+      content.querySelector('article, .curius-preview-summary, .curius-preview-highlights')
+    const saved = retained ? undefined : savedText(link)
+    if (!retained) {
+      content.replaceChildren(...savedHighlights(link, true))
+      if (saved?.kind === 'article') content.prepend(savedSummary(saved))
+    }
+    const unavailable = (message = 'No preview available for this link.') => {
+      if (retained) document.dispatchEvent(new CustomEvent('toast', { detail: { message } }))
+      else if (saved && saved.kind !== 'article') content.prepend(savedSummary(saved))
+      else if (!content.firstChild) {
+        const status = document.createElement('p')
+        status.setAttribute('role', 'status')
+        status.textContent = message
+        content.append(status)
+      }
+    }
+    if (!Number.isSafeInteger(id) || id === undefined || id <= 0) {
+      retryButton.disabled = true
+      unavailable()
+      return
+    }
     const controller = new AbortController()
     request = controller
     panel.setAttribute('aria-busy', 'true')
@@ -364,11 +372,12 @@ export function setupCuriusPreview(): void {
       if (controller.signal.aborted || signal.aborted) return
       if (!result || (result.status === 'ready' && result.linkId !== id))
         throw new Error('Invalid article preview response')
-      if (result.status === 'ready') cache.set(id, result)
-      render(result, link)
+      if (result.status === 'unavailable') return unavailable(result.message)
+      cache.set(id, result)
+      if (cached?.readerHtml !== result.readerHtml) renderArticle(result.readerHtml, link)
     } catch (error) {
       if (controller.signal.aborted || signal.aborted) return
-      renderFallback(link, 'The preview could not be loaded. Retry or open the original.')
+      unavailable('The preview could not be loaded. Retry or open the original.')
       console.warn('Curius preview could not load', error)
     } finally {
       if (request === controller) {

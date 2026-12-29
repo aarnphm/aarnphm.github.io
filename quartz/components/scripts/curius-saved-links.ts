@@ -19,7 +19,8 @@ export async function fetchCuriusSavedLinks(
   signal: AbortSignal,
   archive = true,
 ): Promise<CuriusSavedLink[]> {
-  const response = await fetch(`/api/curius?query=${archive ? 'searchLinks' : 'links'}`, {
+  // The compact search index has no save timestamps.
+  const response = await fetch(`/api/curius?query=${archive ? 'archive' : 'links'}`, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
   })
   if (!response.ok) throw Error('Could not load saved links')

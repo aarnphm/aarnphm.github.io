@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { createTestHarness } from 'wrangler'
 import type { ArenaFeedEntry, ArenaFeedManifest } from '../quartz/util/arena-feed'
 import type { ArenaReaderArtifact } from '../quartz/util/arena-reader'
-import { mergeCuriusFeed, CURIUS_FEED_URL, type CuriusSavedLink } from '../quartz/util/curius-feed'
+import { mergeCuriusFeed, type CuriusSavedLink } from '../quartz/util/curius-feed'
 import { createArenaReaderSessionCookie } from './arena-reader-auth'
 import {
   ARENA_READER_PROFILE,
@@ -82,16 +82,30 @@ const curiusLinks: CuriusSavedLink[] = [
     id: 236997,
     link: `${first.sourceUrl}?curius=3584`,
     title: 'Duplicate title',
-    toRead: null,
+    toRead: false,
     createdDate: '2026-09-15T00:09:31.811Z',
   },
-  { id: 236998, link: 'https://example.com/curius-paper.pdf', title: 'Curius paper', toRead: true },
+  {
+    createdDate: '2026-09-14T00:09:31.811Z',
+    id: 236998,
+    link: 'https://example.com/curius-paper.pdf',
+    title: 'Curius paper',
+    toRead: true,
+  },
   {
     id: 236999,
     link: 'https://example.com/curius-paper.pdf?utm_source=curius',
     title: 'Same paper',
+    toRead: false,
+    createdDate: '2026-09-13T00:09:31.811Z',
   },
-  { id: 237000, link: 'https://www.youtube.com/watch?v=NB1PNDN24cE', title: 'A video' },
+  {
+    toRead: false,
+    createdDate: '2026-09-12T00:09:31.811Z',
+    id: 237000,
+    link: 'https://www.youtube.com/watch?v=NB1PNDN24cE',
+    title: 'A video',
+  },
 ]
 const snapshot: ArenaReaderArtifact = {
   schemaVersion: 1,
@@ -134,14 +148,6 @@ before(async () => {
   await mkdir(path.join(assetDirectory, 'arena'), { recursive: true })
   await writeFile(path.join(assetDirectory, 'static', 'arena-feed.json'), JSON.stringify(manifest))
   await writeFile(
-    path.join(assetDirectory, 'static', 'curius.json'),
-    JSON.stringify({ links: curiusLinks }),
-  )
-  await writeFile(
-    path.join(assetDirectory, 'static', 'curius-invalid.json'),
-    JSON.stringify({ error: 'Provider unavailable' }),
-  )
-  await writeFile(
     path.join(assetDirectory, 'arena', 'feed.html'),
     '<!doctype html><html><head><title>Arena reader fixture</title></head><body><main>Arena reader shell</main></body></html>',
   )
@@ -173,7 +179,7 @@ export default {
       ])
       const objects = await env.ARENA_CONTENT.list()
       if (objects.objects.length) await env.ARENA_CONTENT.delete(objects.objects.map(object => object.key))
-      await env.ARENA_CONTENT.put(CURIUS_FEED_CACHE_KEY, JSON.stringify({ schemaVersion: 1, fetchedAt: Date.now(), retryAt: 0, links: [] }))
+      await env.ARENA_CONTENT.put(CURIUS_FEED_CACHE_KEY, JSON.stringify({ schemaVersion: 1, fetchedAt: Date.now(), retryAt: 0, links: [${JSON.stringify(curiusLinks[0])}] }))
       await env.ARENA_CONTENT.put(${JSON.stringify(arenaReaderSnapshotKey(first.articleId, snapshot.snapshotId))}, ${JSON.stringify(JSON.stringify(snapshot))})
       await env.ARENA_CONTENT.put(${JSON.stringify(arenaReaderStateKey(first.articleId))}, ${JSON.stringify(JSON.stringify({ schemaVersion: 1, generation: 1, snapshotId: snapshot.snapshotId, lease: null, failure: null }))})
       return Response.json({ reset: true })
@@ -184,25 +190,36 @@ export default {
       else if (mode === 'expire') {
         const stored = await env.ARENA_CONTENT.get(CURIUS_FEED_CACHE_KEY)
         await env.ARENA_CONTENT.put(CURIUS_FEED_CACHE_KEY, JSON.stringify({ ...await stored.json(), fetchedAt: 0, retryAt: 0 }))
-      } else await env.ARENA_CONTENT.put(CURIUS_FEED_CACHE_KEY, JSON.stringify({ schemaVersion: 1, fetchedAt: Date.now(), retryAt: 0, links: ${JSON.stringify(curiusLinks)} }))
+      } else await env.ARENA_CONTENT.put(CURIUS_FEED_CACHE_KEY, JSON.stringify({ schemaVersion: 1, fetchedAt: Date.now(), retryAt: 0, links: mode === 'empty' ? [] : ${JSON.stringify(curiusLinks)} }))
       return Response.json({ ready: true })
     }
     if (pathname === '/__test/curius-refresh') {
       const url = new URL(request.url)
       const source = url.searchParams.get('source')
-      const asset = source === 'invalid' ? 'curius-invalid' : source === 'missing' ? 'missing-curius' : 'curius'
       let requests = 0
-      let upstreamUrl = null
       try {
-        const links = await loadCuriusFeedLinks(env.ARENA_CONTENT, url.searchParams.get('refresh') !== 'false', (input, init) => {
+        const links = await loadCuriusFeedLinks(env.ARENA_CONTENT, url.searchParams.get('refresh') !== 'false', async input => {
           requests++
-          upstreamUrl = String(input)
-          return env.ASSETS.fetch(new Request('https://aarnphm.xyz/static/' + asset + '.json', init))
+          if (source === 'missing') return new Response(null, { status: 503 })
+          const url = new URL(input)
+          const query = JSON.parse(url.searchParams.get('input') ?? '{}')
+          const { cursor, filter } = query[0] ?? query
+          const rest = cursor === 'next-page'
+          const later = filter === 'toRead'
+          if ((source === 'partial' && rest) || (source === 'later' && later) || source === 'invalid') return Response.json({ error: 'Provider unavailable' })
+          const rows = ${JSON.stringify(curiusLinks)}.filter(row => row.toRead === later).slice(rest ? 2 : 0, rest ? undefined : 2)
+          const bookmarks = source === 'empty' ? [] : rows.map(row => ({
+            id: row.id + 50, createdAt: row.createdDate, isPinned: false, isFavorite: false, isToRead: row.toRead,
+            link: { id: row.id, title: row.title, url: row.link, snippet: null },
+            tags: [], highlights: [], notes: [],
+          }))
+          const nextCursor = later || !bookmarks.length || (rest && source !== 'loop') ? undefined : 'next-page'
+          return Response.json([{ result: { data: { bookmarks, nextCursor } } }])
         })
         const stored = await env.ARENA_CONTENT.get(CURIUS_FEED_CACHE_KEY)
-        return Response.json({ links, requests, upstreamUrl, cache: await stored.json() })
+        return Response.json({ links, requests, cache: await stored.json() })
       } catch (error) {
-        return Response.json({ message: error.message, cause: error.cause?.message, requests, upstreamUrl }, { status: 503 })
+        return Response.json({ message: error.message, cause: error.cause?.message, requests }, { status: 503 })
       }
     }
     if (pathname === '/__test/cache-arxiv') {
@@ -325,7 +342,10 @@ test('authenticated feed excludes video sources and places Later reading entries
   assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff')
   const body = await responseBody(response)
   assert.equal(body.subject, subject)
-  assert.equal(body.revision, manifest.revision)
+  assert.equal(
+    body.revision,
+    (await mergeCuriusFeed(manifest, curiusLinks.slice(0, 1), origin)).revision,
+  )
   assert.deepEqual(body.readLinks, [])
   assert.ok(Array.isArray(body.entries))
   const queue = body.entries.map(record)
@@ -407,8 +427,6 @@ test('the complete Curius index persists in R2 and a fresh cache avoids another 
   const response = await harness().fetch(`${origin}/__test/curius-refresh`)
   const firstLoad = await responseBody(response)
   assert.equal(response.status, 200, JSON.stringify(firstLoad))
-  assert.equal(firstLoad.upstreamUrl, CURIUS_FEED_URL)
-  assert.equal(firstLoad.requests, 1)
   assert.deepEqual(firstLoad.links, curiusLinks)
   assert.deepEqual(record(firstLoad.cache).links, curiusLinks)
   const fresh = await responseBody(
@@ -418,8 +436,14 @@ test('the complete Curius index persists in R2 and a fresh cache avoids another 
   assert.deepEqual(fresh.links, curiusLinks)
 })
 
+test('an empty legacy Curius catalogue is repaired before its TTL expires', async () => {
+  await (await harness().fetch(`${origin}/__test/curius-cache?mode=empty`)).text()
+  const restored = await responseBody(await harness().fetch(`${origin}/__test/curius-refresh`))
+  assert.deepEqual(record(restored.cache).links, curiusLinks)
+})
+
 test('Curius failures retain the saved catalogue with a retry cooldown, while initial failures stay explicit', async () => {
-  for (const source of ['missing', 'invalid']) {
+  for (const source of ['missing', 'invalid', 'partial', 'later', 'loop', 'empty']) {
     await (await harness().fetch(`${origin}/__test/curius-cache`)).text()
     await (await harness().fetch(`${origin}/__test/curius-cache?mode=expire`)).text()
     const reading = await responseBody(
@@ -433,7 +457,7 @@ test('Curius failures retain the saved catalogue with a retry cooldown, while in
     const stale = await responseBody(
       await harness().fetch(`${origin}/__test/curius-refresh?source=${source}`),
     )
-    assert.equal(stale.requests, 1)
+    assert.deepEqual(record(stale.cache).links, curiusLinks)
     assert.deepEqual(stale.links, curiusLinks)
     assert.ok(Number(record(stale.cache).retryAt) > Date.now())
     const repeated = await responseBody(

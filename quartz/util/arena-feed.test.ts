@@ -21,6 +21,7 @@ import {
   arenaModalSource,
   parseArenaCardPage,
 } from '../components/arena/channel-data'
+import { Conditional } from '../plugins/conditional'
 import { defaultProcessedContent, type ProcessedContent } from '../plugins/vfile'
 import {
   buildArenaFeedManifest,
@@ -444,6 +445,7 @@ test('real Arena parsing emits the reader shell and refreshes its catalogue on p
     highlight: '#def',
     textHighlight: '#fed',
   }
+  const [transformer] = Conditional({ plugins: [{ plugin: Arena(), dev: false }] })
   const emitter = ArenaPage()
   const ctx: BuildCtx = {
     buildId: 'arena-feed-fixture',
@@ -496,7 +498,7 @@ test('real Arena parsing emits the reader shell and refreshes its catalogue on p
     const tree = toHast(fromMarkdown(markdown))
     assert.ok(tree)
     assert.ok(tree.type === 'root')
-    const plugins = Arena().htmlPlugins?.(buildCtx)
+    const plugins = transformer.htmlPlugins?.(buildCtx)
     assert.ok(plugins)
     await unified().use(plugins).run(tree, file)
     return [tree, file]
@@ -515,7 +517,7 @@ test('real Arena parsing emits the reader shell and refreshes its catalogue on p
     return manifest
   }
   const resources = { css: [], js: [], additionalHead: [] }
-  await t.test('development skips Arena parsing, resources and all output changes', async t => {
+  await t.test('disabled Arena skips parsing, resources and writes in development', async t => {
     const markdown = '## saved\n\n- [Saved article](https://example.com/saved.pdf)\n'
     const fixture = await parse(markdown)
     assert.ok(fixture[1].data.arenaData)
@@ -528,7 +530,7 @@ test('real Arena parsing emits the reader shell and refreshes its catalogue on p
       assert.equal(parsed[1].data.arenaData, undefined)
       assert.deepEqual(parsed[0], toHast(fromMarkdown(markdown)))
 
-      const devEmitter = ArenaPage()
+      const [devEmitter] = Conditional({ plugins: [{ plugin: ArenaPage(), dev: false }] })
       assert.deepEqual(devEmitter.getQuartzComponents?.(devCtx), [])
       assert.deepEqual(await collect(devEmitter.emit(devCtx, [fixture], resources)), [])
       assert.deepEqual(await readdir(devOutput), [])
@@ -683,7 +685,7 @@ test('real Arena parsing emits the reader shell and refreshes its catalogue on p
       watchCtx,
     )
     assert.ok(fixture[1].data.arenaData)
-    const sourceEmitter = ArenaPage()
+    const [sourceEmitter] = Conditional({ plugins: [{ plugin: ArenaPage(), dev: false }] })
     assert.ok(sourceEmitter.getQuartzComponents?.(watchCtx).length)
     const paths = await collect(sourceEmitter.emit(watchCtx, [fixture], resources))
     for (const name of ['first', 'second']) {

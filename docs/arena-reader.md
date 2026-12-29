@@ -4,11 +4,24 @@
 
 ## Curius catalogue
 
-The Worker imports the complete `/api/users/3584/searchLinks` index, independently of the 30-link pages used by the Curius profile. It stores the validated index in the existing private R2 bucket and checks for updates when the feed is requested, at most once every 15 minutes. Reading, notes and resource requests reuse that snapshot. A failed refresh retains the previous index and waits a minute before retrying; an initial failure returns an explicit error so an incomplete catalogue cannot silently replace the queue.
+The Worker reads Curius’s public `bookmark.listByHandle` in batches of 100, following each cursor until none remains. The `all` filter excludes To Read, so the Worker also fetches `toRead` and merges by link ID. The separate bookmark ID identifies a save, not its source. These records include the dates and Later flags that `bookmark.listAllForSearch` omits. The profile still fetches 30 bookmarks at a time and searches the compact index independently.
+
+Arena, dated Curius views and saved-link previews share the validated snapshot in private R2. They check for updates on demand, with a 15-minute freshness window. Reading, notes and resource requests reuse the snapshot. A failed, incomplete or empty refresh retains the previous nonempty snapshot and waits a minute before retrying. Without a usable snapshot, the Worker reports the error.
 
 Arena and Curius links share the existing normalized-URL article identity. Tracking parameters (including `curius` and `utm_*`) are removed before duplicate matching. Content parameters, URL fragments, trailing slashes and HTTP/HTTPS distinctions are preserved. A duplicate occupies one queue entry, keeping Arena's authored title, tags and saved notes alongside every Curius link ID. Curius-only entries are labeled `curius`, which also works as a queue search term. The Curius index supplies link metadata; its full-text snippets, highlights and comments are not imported as reader notes.
 
 Curius `toRead: true` joins the Later queue. A false or unset value does not mark anything read. Existing read marks, saved copies and reader notes keep their article IDs, including when a Curius-only link is subsequently saved in Arena. Reader notes for Curius-only links have a source URL and a null Arena occurrence, so exports never invent a Markdown backfill target. The reader does not write to Curius.
+
+### Curius feature checks
+
+The [Curius API](https://curius.app/api/docs.md) excludes trails converted to topics from `trail.list`. On 2026-12-28, Aaron's public list and Garden both returned zero trails. Five links shown under trail headings in older copies of [interface](https://curius.app/aaron-pham/interface) and [tweets](https://curius.app/aaron-pham/tweets) still appeared in [design computing](https://curius.app/aaron-pham/design-computing) (35 links) and [large models](https://curius.app/aaron-pham/large-models) (52). Those matches don't establish the original order or full membership.
+
+- [x] **Check a conversion.** Curius opens [this trail](https://curius.app/trail/beautiful-websites-65a673a7) at [its topic](https://curius.app/anna-brandenberger/beautiful-websites). Both returned the same 69 links in different orders. Garden preserved the trail order and dropped `trail.get`'s `replacedBy` destination.
+- [ ] **Resolve Aaron's old links.** Verify an original hash against `replacedBy` before mapping a trail to a topic. Preserve the original order when available. Check highlights, deleted entries and the distinction between an empty trail and a failed request.
+- [ ] **Try Topics in the sidebar.** Start with those two topics under their own label. Get counts from `tag.listByHandle`; fetch a selected topic with `bookmark.listByHandle({ handle, topicSlug })`. The global topic library includes other readers. Avoid a request per tag.
+- [ ] **Check [MCP](https://curius.app/mcp) separately.** With a [read grant](https://curius.app/.well-known/oauth-protected-resource/mcp) (`curius:read`), initialize and inspect `tools/list`. Check which tools expose former trail IDs, topic membership or annotations against the same five public links. Keep account credentials and private results out of the public Worker and browser.
+- [ ] **Compare public filters.** Check Notes, Favorites and To Read across cursors, including highlight-only saves. Check pins and following activity separately. Keep Curius annotations distinct from reader notes and completion.
+- [ ] **Replay after a provider change.** Record the [release](https://curius.app/api/diagnostics/release). Search for an older save before scrolling: only 30 rows should mount, with no archive fetch. Check next-page loading, dated views, Later membership and snapshot reuse on upstream failure.
 
 ## Reading and notes
 

@@ -162,7 +162,16 @@ test('Curius loads sections independently and appends pages within the feed scro
                 check(friendList.scrollTop === 0 && moreFriends.getAttribute('aria-expanded') === 'false', 'collapsing friends returns their scroll position to the top')
                 const initialRequests = await requests()
                 check(initialRequests.pendingSearch, 'search indexing does not block the feed or sidebar')
+                const bar = query('#curius-bar')
+                bar.value = 'Saved article 300'
+                bar.dispatchEvent(new Event('input'))
                 await release('searchLinks')
+                const hit = '#curius-search-container.active a[href="https://example.org/article/300"]'
+                await waitFor(() => document.querySelector(hit), 'query entered before the search archive arrived')
+                check(query(hit).textContent.includes(bar.value), 'early search finds an unloaded bookmark')
+                check(rows().length === 20 && !(await requests()).pages['1'], 'search leaves pagination untouched')
+                bar.value = ''
+                bar.dispatchEvent(new Event('input'))
 
                 const firstRow = rows()[0]
                 feed.scrollTop = feed.scrollHeight
@@ -242,6 +251,7 @@ test('Curius loads sections independently and appends pages within the feed scro
   }
   const sectionResponse = (section: string, response: ServerResponse) => {
     if (section === 'following') send(response, { following })
+    else if (section === 'searchLinks') send(response, { links: [savedLink(300)] })
     else if (section === 'page')
       send(response, {
         links: scenario === 'filtered' ? [] : secondPage,
