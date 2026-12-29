@@ -1,25 +1,25 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { AgentEnv } from './env'
+import type { ChatMessage, Thread } from './instagram-data'
+import { answer, type Request } from './answer'
+import { Background } from './background'
 import { ChatLog } from './chat-log'
-import { findTags, isAddressed, parseCommand, type Self } from './commands'
-import { converse, GeminiError } from './gemini'
-import {
-  type ChatMessage,
-  HaltError,
-  InstagramClient,
-  parseCookies,
-  RateLimitError,
-  type Session,
-  type Thread,
-} from './instagram'
+import { isAddressed, parseCommand, type Self } from './commands'
+import { GeminiError } from './gemini'
+import { HaltError, InstagramClient, parseCookies, RateLimitError, type Session } from './instagram'
+import { Memory } from './memory'
 import { cleanName } from './names'
-import { systemPrompt } from './prompt'
-import { buildInput, clock, toParts } from './reply'
-import { type ImportedMessage, type Job, type OutboxRow, Store } from './store'
-import { toolbox } from './tools'
+import { Outbox } from './outbox'
+import { clock, toParts } from './reply'
+import { type ImportedMessage, type Job, Store } from './store'
+import { Tree } from './tree'
+import { usageReport } from './usage'
 
 const MAX_ATTEMPTS = 5
+const GAVE_UP = "I couldn't finish that one. Try asking it differently."
 const MAX_GAP_PAGES = 25
+/** An alarm may run for 15 minutes, so later questions wait for the next one. */
+const MAX_ANSWERING_MS = 5 * 60_000
 const USER_ANSWERS = 8
 const USER_WINDOW_MS = 10 * 60_000
 const ACTIVE_WINDOW_MS = 10 * 60_000
@@ -34,21 +34,25 @@ async function fingerprint(value: string) {
   return btoa(String.fromCharCode(...new Uint8Array(digest)))
 }
 
-/** Instagram's client-chosen message id: milliseconds in the high bits, random in the low 22. */
-function newSendId() {
-  const low = crypto.getRandomValues(new Uint32Array(1))[0]! & 0x3fffff
-  return ((BigInt(Date.now()) << 22n) | BigInt(low)).toString()
-}
-
 /** One group chat: polls it, keeps its log, and answers the messages that address the bot. */
 export class ChatAgent extends DurableObject<AgentEnv> {
   private store: Store
+  private outbox: Outbox
+  private memory: Memory
+  private tree: Tree
+  private background: Background
   private at: (ts: number) => string
+  private instagram: InstagramClient | null = null
+  private awakeSince = Date.now()
 
   constructor(ctx: DurableObjectState, env: AgentEnv) {
     super(ctx, env)
     this.store = new Store(ctx.storage)
     this.at = clock(env.TIME_ZONE)
+    this.outbox = new Outbox(ctx.storage, this.store)
+    this.memory = new Memory(ctx.storage.sql, this.at)
+    this.tree = new Tree(ctx.storage.sql, this.at)
+    this.background = new Background(env, this.store, this.memory, this.tree, () => this.day())
   }
 
   /** Called by cron. New cookies clear a halt; a pause lasts until /resume. */
@@ -58,6 +62,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     if (this.store.get<string>('seed') !== seed) {
       const cookies = parseCookies(this.env.INSTAGRAM_COOKIES)
       this.store.set('session', { cookies, claim: '', tokens: null } satisfies Session)
+      this.instagram = null
       this.store.set('seed', seed)
       if (this.state().mode === 'halted') this.setState('running')
     }
@@ -87,7 +92,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     if (this.state().mode === 'running') await this.ctx.storage.setAlarm(Date.now() + delay)
   }
 
-  /** Constant polling keeps an old object alive across deploys, so the Worker asks it to leave. */
+  /** Cloudflare swaps the code within 30 seconds of a deploy. This does it now, for new cookies. */
   restartIfOutdated(version: string) {
     if (version !== this.env.VERSION.id) this.ctx.abort('replaced by a newer version')
   }
@@ -97,6 +102,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     return {
       ...this.state(),
       version: this.env.VERSION.id.slice(0, 8),
+      awakeSince: this.awakeSince,
       secrets: {
         gemini: !!this.env.GEMINI_API_KEY,
         cookies: !!this.env.INSTAGRAM_COOKIES,
@@ -105,11 +111,12 @@ export class ChatAgent extends DurableObject<AgentEnv> {
       account: this.store.get<Self>('self')?.username ?? null,
       lastPoll: this.store.get<number>('lastPoll'),
       lastError: this.store.get('lastError'),
-      lastGeminiError: this.store.get('geminiError'),
+      lastAnswerError: this.store.get('answerError'),
       messages: this.store.count(),
       backfill: this.store.get<Backfill>('backfill')?.done ? 'done' : 'running',
-      waiting: this.store.waitingJobs().length + this.store.unsent().length,
+      waiting: this.store.waitingJobs().length + this.outbox.waiting().length,
       prompt: this.store.prompt(),
+      tree: this.tree.progress(),
       lastAnswer: this.store.get('lastAnswer'),
       today: { day, limitUsd: Number(this.env.DAILY_USD), ...this.store.spend(day) },
       stored: this.store.sizes(),
@@ -134,6 +141,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
   async resume() {
     const session = this.store.get<Session>('session')
     if (session) this.store.set('session', { ...session, tokens: null } satisfies Session)
+    this.instagram = null
     this.store.set('failures', 0)
     this.store.delete('lastError')
     await this.ctx.storage.deleteAlarm()
@@ -142,14 +150,18 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     return this.status()
   }
 
-  private async tick() {
+  /** Shared, so a dry run and a poll cannot overwrite each other's new cookies. */
+  private client() {
+    if (this.instagram) return this.instagram
     const session = this.store.get<Session>('session')
     if (!session) throw new Error('no Instagram session')
-    const instagram = new InstagramClient(
-      session,
-      this.env.INSTAGRAM_ORIGIN ?? 'https://www.instagram.com',
-      next => this.store.set('session', next),
-    )
+    const origin = this.env.INSTAGRAM_ORIGIN ?? 'https://www.instagram.com'
+    this.instagram = new InstagramClient(session, origin, next => this.store.set('session', next))
+    return this.instagram
+  }
+
+  private async tick() {
+    const instagram = this.client()
     const thread = await instagram.thread(this.env.INSTAGRAM_THREAD_ID ?? '')
     const self: Self = { fbid: thread.viewer.fbid, username: thread.viewer.username }
     this.store.set('self', self)
@@ -157,13 +169,17 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     await this.ingest(instagram, thread, self)
     this.store.set('lastPoll', Date.now())
 
-    await this.flush(instagram, thread)
+    await this.outbox.flush(instagram, thread)
+    const began = Date.now()
     for (const job of this.store.waitingJobs()) {
       if (job.next_at > Date.now()) continue
-      await this.answer(job, thread, self)
-      await this.flush(instagram, thread)
+      if (Date.now() - began > MAX_ANSWERING_MS) break
+      await this.answer(job, instagram, thread, self)
+      await this.outbox.flush(instagram, thread)
     }
     const backfilling = await this.backfill(instagram, thread.id)
+    const newest = Math.max(0, ...thread.page.messages.map(message => message.ts))
+    await this.background.run(self.username, newest, () => this.chatLog(Date.now(), self))
     return this.nextDelay(thread, backfilling)
   }
 
@@ -171,7 +187,9 @@ export class ChatAgent extends DurableObject<AgentEnv> {
   private async ingest(instagram: InstagramClient, thread: Thread, self: Self) {
     const messages = [...thread.page.messages]
     let { older } = thread.page
-    if (this.store.count() === 0) {
+    // Rows from before attachments were saved are read once more, to add them.
+    if (this.store.count() === 0 || this.store.get('filesSaved') !== 2) {
+      this.store.set('filesSaved', 2)
       this.store.set('backfill', { cursor: older, done: older === null } satisfies Backfill)
     } else {
       for (let page = 0; older && page < MAX_GAP_PAGES; page++) {
@@ -202,18 +220,22 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     if (!state || state.done || !state.cursor) return false
     const page = await instagram.olderMessages(threadId, state.cursor)
     this.store.ingest(page.messages, () => false, false)
-    const done = page.older === null || this.store.count() >= Number(this.env.BACKFILL_LIMIT)
+    const done = page.older === null || this.store.countRead() >= Number(this.env.BACKFILL_LIMIT)
     this.store.set('backfill', { cursor: page.older, done } satisfies Backfill)
     return !done
   }
 
-  private async answer(job: Job, thread: Thread, self: Self) {
+  private async answer(job: Job, instagram: InstagramClient, thread: Thread, self: Self) {
     const message = this.store.message(job.message_id)
     if (!message) return this.store.closeJob(job.message_id, 'dropped')
     const names = this.store.names()
     const asker = names.get(message.sender) ?? 'someone'
     const command = parseCommand(message.text, self.username)
-    const reply = (text: string) => this.store.answerJob(job.message_id, toParts(text), newSendId)
+    const reply = (text: string) =>
+      this.outbox.reply(
+        job.message_id,
+        toParts(text).map(part => ({ text: part })),
+      )
 
     if (command.kind === 'set-prompt') {
       this.store.setPrompt(command.prompt, asker)
@@ -232,64 +254,65 @@ export class ChatAgent extends DurableObject<AgentEnv> {
       )
     }
 
+    if (command.kind === 'show-memory') return reply(this.memory.report(this.tree.progress()))
+    if (command.kind === 'show-usage') {
+      return reply(usageReport(this.store, this.at, Number(this.env.DAILY_USD)))
+    }
+
     if (this.store.answersSince(message.sender, Date.now() - USER_WINDOW_MS) >= USER_ANSWERS) {
       return this.store.closeJob(job.message_id, 'dropped')
     }
     if (!this.affordable()) return reply("I've used up today's Gemini budget. Try me tomorrow.")
+    if (job.attempts >= MAX_ATTEMPTS) {
+      return reply(GAVE_UP)
+    }
+    // Counted before it starts, so a question that crashes the bot cannot hold up the others.
+    this.store.retryJob(job.message_id, Date.now() + this.active() * 2 ** job.attempts)
     try {
-      const text = await this.think({
+      const parts = await this.think(instagram, message.ts, {
         self,
         members: new Set(thread.users.map(user => user.fbid)),
         asker: message.sender,
-        until: message.ts,
-        request: command.text,
+        text: command.text,
         quoted: message.reply_to ? this.store.message(message.reply_to) : undefined,
         rename: nickname => this.rename(message.sender, nickname),
       })
-      reply(text || "Gemini didn't return any text for that one.")
+      this.outbox.reply(job.message_id, parts)
     } catch (error) {
-      if (!(error instanceof GeminiError)) throw error
-      console.warn(`gemini attempt ${job.attempts + 1} failed: ${error.message}`)
-      this.store.set('geminiError', { message: error.message, at: Date.now() })
-      if (error.retryable && job.attempts + 1 < MAX_ATTEMPTS) {
-        return this.store.retryJob(job.message_id, Date.now() + this.active() * 2 ** job.attempts)
-      }
-      reply("Gemini isn't answering right now. Ask me again in a few minutes.")
+      const known = error instanceof GeminiError
+      const message = error instanceof Error ? error.message : String(error)
+      console.warn(`answer attempt ${job.attempts + 1} failed: ${message}`)
+      this.store.set('answerError', { message, at: Date.now() })
+      if ((!known || error.retryable) && job.attempts + 1 < MAX_ATTEMPTS) return
+      reply(known ? "Gemini isn't answering right now. Ask me again in a few minutes." : GAVE_UP)
     }
   }
 
-  /** Answers one request from the stored chat. Everything it did is kept in `lastAnswer`. */
-  private async think(options: {
-    self: Self
-    members: Set<string>
-    asker: string
-    until: number
-    request: string
-    quoted: { sender: string; text: string } | undefined
-    rename: ((nickname: string) => string) | null
-  }) {
-    const { self, members, asker, until, request, quoted, rename } = options
+  /** Answers from the chat as it was at `until`. What it did and cost is kept in `lastAnswer`. */
+  private async think(instagram: InstagramClient, until: number, request: Request) {
     const began = Date.now()
     const day = this.day()
-    const log = new ChatLog(this.store.conversation(until, self), this.store.people(), this.at)
     const spent = { usd: 0, input: 0, cached: 0, output: 0 }
-    const outcome = await converse(
-      this.env,
+    const { parts, turns, lookups } = await answer(
       {
-        system: systemPrompt(self.username, this.store.prompt()),
-        input: buildInput({ log, members, self, asker, request, quoted, at: this.at }),
-        tools: toolbox(log, rename),
+        env: this.env,
+        store: this.store,
+        memory: this.memory,
+        tree: this.tree,
+        log: this.chatLog(until, request.self),
+        instagram,
+        at: this.at,
+        affordable: () => this.affordable(),
+        charge: usage => {
+          this.store.addSpend(day, usage)
+          for (const key of ['usd', 'input', 'cached', 'output'] as const) spent[key] += usage[key]
+        },
       },
-      usage => {
-        this.store.addSpend(day, usage)
-        for (const key of ['usd', 'input', 'cached', 'output'] as const) spent[key] += usage[key]
-        return this.affordable()
-      },
+      request,
     )
-    this.store.countAnswer(day)
-    const { turns, lookups } = outcome
+    this.store.countAnswer(day, request.rename ? request.asker : 'dry run', spent.usd)
     this.store.set('lastAnswer', { at: began, ms: Date.now() - began, turns, ...spent, lookups })
-    return outcome.text
+    return parts
   }
 
   /** Asks as someone in the chat without posting anything or changing any name. */
@@ -300,24 +323,53 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     if (!self || !asker) return { error: `no saved person has the username "${username}"` }
     if (!this.affordable()) return { error: "today's Gemini budget is used up" }
     try {
-      const text = await this.think({
+      const parts = await this.think(this.client(), Date.now(), {
         self,
         members: new Set(people.filter(p => !p.fbid.startsWith('export:')).map(p => p.fbid)),
         asker: asker.fbid,
-        until: Date.now(),
-        request,
+        text: request,
         quoted: undefined,
         rename: null,
       })
-      return { parts: toParts(text), ...this.store.get<object>('lastAnswer') }
+      const pictures = []
+      for (const { text, image } of parts) {
+        if (!image) continue
+        // An upload is not visible to anyone, and shows whether Instagram takes the picture.
+        const uploaded = await this.client()
+          .upload(image, String(Date.now()))
+          .then(() => true)
+          .catch(String)
+        pictures.push({ text, uploaded, png: new Uint8Array(image).toBase64() })
+      }
+      const texts = parts.filter(part => !part.image).map(part => part.text)
+      return { parts: texts, pictures, ...this.store.get<object>('lastAnswer') }
     } catch (error) {
       if (error instanceof GeminiError) return { error: `Gemini: ${error.message}` }
       throw error
     }
   }
 
+  memories() {
+    return this.memory.all()
+  }
+
+  forgetMemory(name: string) {
+    return { result: this.memory.forget(name) }
+  }
+
+  /** Rewrites the note on how the group talks now, instead of once a day. */
+  async learnVoice() {
+    const self = this.store.get<Self>('self')
+    if (!self) return { error: 'it has not read the chat yet' }
+    return this.background.learnVoice(self.username, this.chatLog(Date.now(), self))
+  }
+
   importHistory(messages: ImportedMessage[]) {
     return this.store.importHistory(messages)
+  }
+
+  private chatLog(until: number, self: Self) {
+    return new ChatLog(this.store.conversation(until, self), this.store.people(), this.at)
   }
 
   private affordable() {
@@ -335,32 +387,6 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     return nickname
       ? `Saved. ${before} is now called "${nickname}".`
       : `Removed. ${before} is now called "${this.store.names().get(fbid)}".`
-  }
-
-  private async flush(instagram: InstagramClient, thread: Thread) {
-    for (const row of this.store.unsent()) {
-      if (row.tried_at && this.store.arrived(thread.viewer.fbid, row.text, row.tried_at)) {
-        this.store.markSent(row)
-        continue
-      }
-      if (row.tries >= MAX_ATTEMPTS) {
-        console.error(`dropping the reply to ${row.message_id} after ${row.tries} failed sends`)
-        this.store.dropReply(row.message_id)
-        return
-      }
-      await this.send(instagram, thread, row)
-    }
-  }
-
-  private async send(instagram: InstagramClient, thread: Thread, row: OutboxRow) {
-    this.store.markTried(row)
-    await instagram.send(thread.id, {
-      text: row.text,
-      replyTo: row.idx === 0 ? row.message_id : null,
-      sendId: row.send_id,
-      tags: findTags(row.text, thread.users),
-    })
-    this.store.markSent(row)
   }
 
   private nextDelay(thread: Thread, backfilling: boolean) {

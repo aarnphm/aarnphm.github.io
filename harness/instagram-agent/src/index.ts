@@ -5,7 +5,7 @@ import { ChatAgent } from './agent'
 export { ChatAgent }
 
 function chat(env: AgentEnv) {
-  return env.CHAT.get(env.CHAT.idFromName('chat'))
+  return env.CHAT.getByName('chat')
 }
 
 /** Aborting an object rejects the call that asked for it, and the next call gets a new object. */
@@ -29,12 +29,17 @@ export default {
   async fetch(request, env) {
     if (!(await authorized(request, env))) return new Response('not found', { status: 404 })
     const url = new URL(request.url)
-    const route = `${request.method} ${url.pathname}`
+    const route = `${request.method} ${url.pathname.replace(/^\/api/, '')}`
     if (route === 'GET /status') return Response.json(await chat(env).status())
     if (route === 'GET /log') {
       return Response.json(await chat(env).log(url.searchParams.get('user')))
     }
     if (route === 'GET /users') return Response.json(await chat(env).users())
+    if (route === 'GET /memory') return Response.json(await chat(env).memories())
+    if (route === 'DELETE /memory') {
+      return Response.json(await chat(env).forgetMemory(url.searchParams.get('name') ?? ''))
+    }
+    if (route === 'POST /voice') return Response.json(await chat(env).learnVoice())
     if (route === 'POST /ask') {
       const { username, request: question } = await request.json<Record<string, string>>()
       return Response.json(await chat(env).dryRun(String(username), String(question)))
@@ -47,6 +52,6 @@ export default {
     return new Response('not found', { status: 404 })
   },
   async scheduled(_controller, env) {
-    await (await current(env)).ensureRunning()
+    await chat(env).ensureRunning()
   },
 } satisfies ExportedHandler<AgentEnv>
