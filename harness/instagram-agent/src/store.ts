@@ -1,6 +1,8 @@
+import type { LogRow } from './chat-log'
+import type { Usage } from './gemini'
 import type { ChatMessage, ChatUser } from './instagram'
 import { mentions, type Self } from './commands'
-import { displayName, type Person } from './names'
+import { cleanName, displayName, type Person } from './names'
 
 export type StoredMessage = {
   id: string
@@ -10,13 +12,7 @@ export type StoredMessage = {
   text: string
   reply_to: string | null
 }
-export type TranscriptRow = {
-  ts: number
-  name: string
-  text: string
-  reply_name: string | null
-  reply_text: string | null
-}
+export type ImportedMessage = { ts: number; name: string; kind: 'text' | 'media'; text: string }
 export type Job = { message_id: string; attempts: number; next_at: number }
 export type OutboxRow = {
   message_id: string
@@ -111,8 +107,9 @@ export class Store {
     const ids = new Set(messages.map(message => message.id))
     const times = messages.map(message => message.ts)
     this.storage.transactionSync(() => {
-      // Oldest first, so a reply finds the message it quotes.
-      for (const message of messages.toSorted((a, b) => a.ts - b.ts)) {
+      // Oldest first, so a reply finds the message it quotes. Pages arrive newest first, and
+      // reversing keeps the order of messages from the same millisecond.
+      for (const message of messages.toReversed().toSorted((a, b) => a.ts - b.ts)) {
         const isNew = !this.has(message.id)
         this.sql.exec(
           `INSERT INTO messages (id, ts, sender, kind, text, reply_to) VALUES (?, ?, ?, ?, ?, ?)
@@ -152,15 +149,18 @@ export class Store {
     return this.sql.exec<StoredMessage>('SELECT * FROM messages WHERE id = ?', id).toArray()[0]
   }
 
-  /** Everyone's display name by id. */
-  names() {
-    const people = this.sql
-      .exec<Person & { fbid: string }>(
+  people() {
+    return this.sql
+      .exec<Person>(
         `SELECT u.fbid, u.username, u.full_name, n.nickname
          FROM users u LEFT JOIN nicknames n ON n.fbid = u.fbid`,
       )
       .toArray()
-    return new Map(people.map(person => [person.fbid, displayName(person)]))
+  }
+
+  /** Everyone's display name by id. */
+  names() {
+    return new Map(this.people().map(person => [person.fbid, displayName(person)]))
   }
 
   /** Saves a nickname, or removes it when empty. False when someone else already goes by it. */
@@ -185,49 +185,69 @@ export class Store {
    * What people wrote to each other up to `until`, oldest first: the bot's own messages and the
    * ones addressed to it are left out. They stay stored, since replies and retries look them up.
    */
-  private conversation(until: number, self: Self) {
-    const toOrFromBot = (sender: string | null, text: string | null) =>
-      sender === self.fbid || mentions(text ?? '', self.username)
-    return this.sql
-      .exec<{
-        ts: number
-        sender: string
-        text: string
-        reply_sender: string | null
-        reply_text: string | null
-      }>(
-        `SELECT m.ts, m.sender, m.text, r.sender AS reply_sender, r.text AS reply_text
+  conversation(until: number, self: Self): LogRow[] {
+    const toBot = new Set<number>()
+    const rows = this.sql
+      .exec<LogRow & { reply_sender: string | null }>(
+        `SELECT m.rowid AS id, m.ts, m.sender, m.text, r.rowid AS reply_to, r.sender AS reply_sender
          FROM messages m LEFT JOIN messages r ON r.id = m.reply_to
-         WHERE m.ts <= ? ORDER BY m.ts, m.id`,
+         WHERE m.ts <= ? ORDER BY m.ts, m.rowid`,
         until,
       )
       .toArray()
-      .filter(row => !toOrFromBot(row.sender, row.text) && row.reply_sender !== self.fbid)
-      .map(row => (toOrFromBot(null, row.reply_text) ? { ...row, reply_text: null } : row))
-  }
-
-  /** The newest rows of the conversation, starting on a multiple of `step` to share a prefix. */
-  transcript(until: number, self: Self, keep: number, step: number) {
-    const rows = this.conversation(until, self)
-    const offset = rows.length <= keep + step ? 0 : Math.floor((rows.length - keep) / step) * step
-    const names = this.names()
+    for (const row of rows) {
+      const own = row.sender === self.fbid || row.reply_sender === self.fbid
+      if (own || mentions(row.text, self.username)) toBot.add(row.id)
+    }
     return rows
-      .slice(offset)
-      .map(
-        (row): TranscriptRow => ({
-          ts: row.ts,
-          name: names.get(row.sender) ?? 'someone',
-          text: row.text,
-          reply_name: names.get(row.reply_sender ?? '') ?? 'someone',
-          reply_text: row.reply_text,
-        }),
-      )
+      .filter(row => !toBot.has(row.id))
+      .map(({ id, ts, sender, text, reply_to }) => ({
+        id,
+        ts,
+        sender,
+        text,
+        reply_to: reply_to !== null && toBot.has(reply_to) ? null : reply_to,
+      }))
   }
 
-  /** When someone last wrote to the others. Asking the bot something does not count. */
-  previousMessageAt(sender: string, before: number, self: Self) {
-    const last = this.conversation(before - 1, self).findLast(row => row.sender === sender)
-    return last?.ts ?? null
+  /**
+   * Adds messages from an Instagram data export that are older than anything read from the chat,
+   * so nothing is stored twice. Exports carry display names only, so people are matched by name.
+   */
+  importHistory(messages: ImportedMessage[]) {
+    const { oldest } = this.sql
+      .exec<{ oldest: number | null }>(
+        "SELECT MIN(ts) AS oldest FROM messages WHERE id NOT LIKE 'export:%'",
+      )
+      .one()
+    const known = new Map<string, string>()
+    for (const { fbid, username, full_name } of this.people()) {
+      for (const name of [username, full_name, cleanName(full_name)]) {
+        if (name) known.set(name.toLowerCase(), fbid)
+      }
+    }
+    const before = this.count()
+    this.storage.transactionSync(() => {
+      for (const { ts, name, kind, text } of messages) {
+        if (oldest !== null && ts >= oldest) continue
+        const sender =
+          known.get(name.toLowerCase()) ??
+          known.get(cleanName(name).toLowerCase()) ??
+          `export:${name}`
+        if (sender.startsWith('export:')) {
+          this.sql.exec('INSERT OR IGNORE INTO users VALUES (?, ?, ?, ?)', sender, '', name, name)
+        }
+        this.sql.exec(
+          'INSERT OR IGNORE INTO messages (id, ts, sender, kind, text) VALUES (?, ?, ?, ?, ?)',
+          `export:${ts}:${name}:${text.slice(0, 40)}`,
+          ts,
+          sender,
+          kind,
+          text,
+        )
+      }
+    })
+    return { received: messages.length, added: this.count() - before }
   }
 
   users() {
@@ -374,16 +394,20 @@ export class Store {
     )
   }
 
-  addSpend(day: string, usd: number, input: number, cached: number) {
+  addSpend(day: string, { usd, input, cached }: Usage) {
     this.sql.exec(
-      `INSERT INTO spend VALUES (?, ?, 1, ?, ?) ON CONFLICT (day) DO UPDATE SET
-         usd = usd + excluded.usd, answers = answers + 1,
+      `INSERT INTO spend VALUES (?, ?, 0, ?, ?) ON CONFLICT (day) DO UPDATE SET
+         usd = usd + excluded.usd,
          input = input + excluded.input, cached = cached + excluded.cached`,
       day,
       usd,
       input,
       cached,
     )
+  }
+
+  countAnswer(day: string) {
+    this.sql.exec('UPDATE spend SET answers = answers + 1 WHERE day = ?', day)
   }
 
   spend(day: string) {

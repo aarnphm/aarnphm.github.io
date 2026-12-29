@@ -1,5 +1,7 @@
-import type { StoredMessage, TranscriptRow } from './store'
+import type { ChatLog } from './chat-log'
+import { toCsv } from './csv'
 
+const RECENT = 40
 const MAX_PART = 950
 const MAX_PARTS = 4
 
@@ -12,52 +14,39 @@ export function clock(timeZone: string) {
   return (ts: number) => format.format(ts)
 }
 
-// One message is one line, so nobody can forge another person's line with a newline.
-const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' / ')
-
-function line(row: TranscriptRow, at: (ts: number) => string) {
-  const quoted = row.reply_text
-    ? ` (replying to ${row.reply_name}: "${oneLine(row.reply_text).slice(0, 80)}")`
-    : ''
-  return `[${at(row.ts)}] ${row.name}${quoted}: ${oneLine(row.text)}`
-}
-
-/** The model's whole input: the chat log, then who is asking. It contains no instructions. */
+/** Where the model starts: small CSV tables, then the request. It looks up the rest itself. */
 export function buildInput(options: {
-  rows: TranscriptRow[]
-  self: string
-  selfName: string
+  log: ChatLog
+  members: Set<string>
+  self: { fbid: string; username: string }
   asker: string
-  members: { name: string; username: string }[]
-  note: string
-  previousAt: number | null
   request: string
-  quoted: StoredMessage | undefined
-  quotedName: string
+  quoted: { sender: string; text: string } | undefined
   at: (ts: number) => string
 }) {
-  const {
-    rows,
-    self,
-    selfName,
-    asker,
-    members,
-    note,
-    previousAt,
-    request,
-    quoted,
-    quotedName,
-    at,
-  } = options
+  const { log, members, self, asker, request, quoted, at } = options
   const facts = [
-    `You are ${selfName} (@${self}) in this group chat. It is ${at(Date.now())}.`,
-    `Others in the chat: ${members.map(({ name, username }) => `${name} (@${username})`).join(', ')}.`,
-    previousAt ? `${asker} last wrote at ${at(previousAt)}.` : `${asker} has not written before.`,
-    quoted ? `${asker} is replying to ${quotedName}'s message: "${oneLine(quoted.text)}"` : '',
-    note,
-    `${asker} to @${self}: ${request || '(only mentioned you)'}`,
+    ['now', at(Date.now())],
+    ['weekday', new Date(`${at(Date.now()).slice(0, 10)}T12:00Z`).toUTCString().slice(0, 3)],
+    ['your_name', log.name(self.fbid)],
+    ['your_username', self.username],
+    ['asker', log.name(asker)],
+    ...log.facts(asker),
+    ...(quoted
+      ? [
+          ['asker_replies_to', log.name(quoted.sender)],
+          ['message_replied_to', quoted.text],
+        ]
+      : []),
   ]
-  return `${rows.map(row => line(row, at)).join('\n')}\n\n${facts.filter(Boolean).join('\n')}`
+  const others = new Set([...members].filter(fbid => fbid !== self.fbid))
+  return [
+    `facts.csv\n${toCsv(['field', 'value'], facts)}`,
+    `people.csv\n${log.peopleCsv(others)}`,
+    `days.csv\n${log.daysCsv()}`,
+    `recent.csv (the newest messages only)\n${log.recentCsv(RECENT)}`,
+    `${log.name(asker)} to @${self.username}: ${request || '(only mentioned you)'}`,
+  ].join('\n\n')
 }
 
 /** Instagram shows Markdown literally and caps a message at 1,000 characters. */
@@ -66,6 +55,11 @@ export function toParts(answer: string) {
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/^#{1,6} +/gm, '')
     .replace(/^\* /gm, '- ')
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/(\d)\s*[\u2013\u2014]\s*(?=\d)/g, '$1 to ')
+    .replace(/^[\u2013\u2014]\s*/gm, '- ')
+    .replace(/[ \t]*[\u2013\u2014][ \t]*/g, ', ')
     .trim()
   const parts: string[] = []
   while (rest && parts.length < MAX_PARTS) {

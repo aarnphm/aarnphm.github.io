@@ -10,6 +10,8 @@ const USERS = [
   { interop_messaging_user_fbid: '1', id: '11', username: 'ana', full_name: '⋆⁺₊✶ 𝔸𝕟𝕒 Lima' },
   { interop_messaging_user_fbid: '2', id: '12', username: 'bo', full_name: 'Bo Tran' },
   { interop_messaging_user_fbid: '3', id: '13', username: 'cy', full_name: '' },
+  { interop_messaging_user_fbid: '4', id: '14', username: 'eve', full_name: 'Eve' },
+  { interop_messaging_user_fbid: '5', id: '15', username: 'finn', full_name: 'Finn' },
 ]
 const PAGE = 20
 
@@ -138,7 +140,16 @@ export async function fakeInstagram() {
 
 export async function fakeGemini() {
   const gemini = {
-    nextNickname: null,
+    /** One entry per turn: the [name, arguments] calls to make before answering. */
+    lookups: [],
+    ids: 0,
+    /** The first message the model gets, and what each tool returned in the newest request. */
+    first: () => gemini.calls.at(-1).input[0].content[0].text,
+    results: () =>
+      gemini.calls
+        .at(-1)
+        .input.filter(step => step.type === 'function_result')
+        .map(step => step.result[0].text),
     calls: [],
     failures: 0,
     answer: 'ok',
@@ -151,16 +162,16 @@ export async function fakeGemini() {
       response.writeHead(503)
       return response.end('{"error":{"code":"service_unavailable"}}')
     }
-    if (gemini.nextNickname !== null) {
-      const call = {
+    const calls = gemini.lookups.shift()
+    if (calls) {
+      const steps = calls.map(([name, args]) => ({
+        id: `call_${++gemini.ids}`,
         type: 'function_call',
-        name: 'save_nickname',
-        arguments: { nickname: gemini.nextNickname },
-      }
-      gemini.nextNickname = null
-      return response.end(
-        JSON.stringify({ steps: [{ type: 'thought' }, call], usage: gemini.usage }),
-      )
+        name,
+        arguments: args,
+      }))
+      const thought = { signature: `signed-${gemini.ids}`, type: 'thought' }
+      return response.end(JSON.stringify({ steps: [thought, ...steps], usage: gemini.usage }))
     }
     const content = [{ type: 'text', text: gemini.answer }]
     response.setHeader('content-type', 'application/json')

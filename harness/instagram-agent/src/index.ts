@@ -1,4 +1,5 @@
 import type { AgentEnv } from './env'
+import type { ImportedMessage } from './store'
 import { ChatAgent } from './agent'
 
 export { ChatAgent }
@@ -34,6 +35,13 @@ export default {
       return Response.json(await chat(env).log(url.searchParams.get('user')))
     }
     if (route === 'GET /users') return Response.json(await chat(env).users())
+    if (route === 'POST /ask') {
+      const { username, request: question } = await request.json<Record<string, string>>()
+      return Response.json(await chat(env).dryRun(String(username), String(question)))
+    }
+    if (route === 'POST /import') {
+      return Response.json(await chat(env).importHistory(await request.json<ImportedMessage[]>()))
+    }
     if (route === 'POST /pause') return Response.json(await chat(env).pause())
     if (route === 'POST /resume') return Response.json(await (await current(env)).resume())
     return new Response('not found', { status: 404 })

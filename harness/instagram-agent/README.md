@@ -18,6 +18,8 @@ Meta's messaging API does not cover group chats, so this uses the Instagram web 
 ```sh
 insta-agent login <thread-id>         # store the secrets and start
 insta-agent status                    # also: pause, resume, users, log [username]
+insta-agent ask <username> "question"  # what it would answer that person, without posting
+insta-agent import <folder>           # older history, from an Instagram export
 pnpm exec wrangler deploy -c harness/instagram-agent/wrangler.toml   # from the repo root
 ```
 
@@ -27,10 +29,14 @@ Tab completion is `completions/_insta-agent`. Link it into a folder on `fpath`, 
 
 `login` reads the cookie from the clipboard and writes only to Cloudflare secrets. Run it yourself.
 
+## Older history
+
+Instagram shows a new member only recent messages. To add the rest, someone who has the whole chat exports it: Accounts Center > Your information and permissions > Export your information, messages only, all time, JSON. Then run `insta-agent import` on the folder of that chat, the one with `message_1.json`. It adds only messages older than what the bot read itself, so running it twice is safe.
+
 ## Behaviour
 
 - It polls every 15 s, or every 60 s after 10 quiet minutes. History loads at 20 messages per poll, up to `BACKFILL_LIMIT`.
-- Each answer reads the newest 1,500 to 2,000 messages. The full log stays in SQLite (`users`, `messages`).
+- Gemini starts with CSV tables of the facts, the people, messages per day and the newest 40 messages. It finds the rest with `search_chat`, `read_chat` and `count_messages` (`src/tools.ts`), in up to 10 turns. `status` shows the lookups behind the last answer.
 - An unsent message is deleted if it was among the messages read in a poll, which is at least the newest 20. Older unsends are not noticed.
 - People are called by their full name, or by a nickname once they ask for one ("call me J"). Only the person asking can be renamed, and nobody can take a name in use.
 - Gemini reads what people wrote to each other. Messages to the bot and its answers are stored but left out, so a follow-up should reply to the bot's message.
@@ -44,7 +50,7 @@ Tab completion is `completions/_insta-agent`. Link it into a folder on `fpath`, 
 
 ```sh
 node harness/instagram-agent/e2e/run.mjs                   # real Worker, fake Instagram and Gemini
-pnpm exec tsx harness/instagram-agent/e2e/live-gemini.ts   # real Gemini, made-up chat, about $0.09
+pnpm exec tsx harness/instagram-agent/e2e/live-gemini.ts   # real Gemini, made-up chat, about $0.18
 ```
 
 Results go to `docs/verification/instagram-agent/artifacts/`.

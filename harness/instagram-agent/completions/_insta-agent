@@ -10,6 +10,8 @@ case $state in
       'pause:Stop polling until resume'
       'resume:Start polling with a fresh page'
       'log:Show the newest 1,000 saved messages'
+      'ask:Show what it would answer someone, without posting'
+      'import:Add older history from an Instagram data export'
       'users:Show who is saved and how much each wrote'
       'login:Store the bot session and start'
     )
@@ -17,7 +19,8 @@ case $state in
     ;;
   argument)
     case $line[1] in
-      log)
+      import) _files -/ ;;
+      log | ask)
         ((CURRENT == 2)) || return
         local -a users
         users=(${(f)"$(insta-agent users 2>/dev/null | python3 -c '

@@ -1,7 +1,8 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { AgentEnv } from './env'
+import { ChatLog } from './chat-log'
 import { findTags, isAddressed, parseCommand, type Self } from './commands'
-import { generate, GeminiError } from './gemini'
+import { converse, GeminiError } from './gemini'
 import {
   type ChatMessage,
   HaltError,
@@ -14,10 +15,9 @@ import {
 import { cleanName } from './names'
 import { systemPrompt } from './prompt'
 import { buildInput, clock, toParts } from './reply'
-import { type Job, type OutboxRow, Store } from './store'
+import { type ImportedMessage, type Job, type OutboxRow, Store } from './store'
+import { toolbox } from './tools'
 
-const KEEP = 1500
-const STEP = 500
 const MAX_ATTEMPTS = 5
 const MAX_GAP_PAGES = 25
 const USER_ANSWERS = 8
@@ -110,6 +110,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
       backfill: this.store.get<Backfill>('backfill')?.done ? 'done' : 'running',
       waiting: this.store.waitingJobs().length + this.store.unsent().length,
       prompt: this.store.prompt(),
+      lastAnswer: this.store.get('lastAnswer'),
       today: { day, limitUsd: Number(this.env.DAILY_USD), ...this.store.spend(day) },
       stored: this.store.sizes(),
       nextPoll: await this.ctx.storage.getAlarm(),
@@ -234,41 +235,18 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     if (this.store.answersSince(message.sender, Date.now() - USER_WINDOW_MS) >= USER_ANSWERS) {
       return this.store.closeJob(job.message_id, 'dropped')
     }
-    const day = this.day()
-    if ((this.store.spend(day)?.usd ?? 0) >= Number(this.env.DAILY_USD)) {
-      return reply("I've used up today's Gemini budget. Try me tomorrow.")
-    }
-    const quoted = message.reply_to ? this.store.message(message.reply_to) : undefined
-    const ask = async (note: string, canRename: boolean) => {
-      const names = this.store.names()
-      const input = buildInput({
-        rows: this.store.transcript(message.ts, self, KEEP, STEP),
-        self: self.username,
-        selfName: names.get(self.fbid) ?? self.username,
-        asker: names.get(message.sender) ?? 'someone',
-        members: thread.users.map(user => ({
-          name: names.get(user.fbid) ?? user.username,
-          username: user.username,
-        })),
-        note,
-        previousAt: this.store.previousMessageAt(message.sender, message.ts, self),
-        request: command.text,
-        quoted,
-        quotedName: quoted ? (names.get(quoted.sender) ?? 'someone') : '',
-        at: this.at,
-      })
-      const system = systemPrompt(self.username, prompt)
-      const result = await generate(this.env, input, system, canRename)
-      this.store.addSpend(day, result.usd, result.input, result.cached)
-      return result
-    }
+    if (!this.affordable()) return reply("I've used up today's Gemini budget. Try me tomorrow.")
     try {
-      let result = await ask('', true)
-      // Asking again with the new name lets one reply confirm it and answer anything else.
-      if (result.nickname !== null) {
-        result = await ask(this.rename(message.sender, result.nickname), false)
-      }
-      reply(result.text || "Gemini didn't return any text for that one.")
+      const text = await this.think({
+        self,
+        members: new Set(thread.users.map(user => user.fbid)),
+        asker: message.sender,
+        until: message.ts,
+        request: command.text,
+        quoted: message.reply_to ? this.store.message(message.reply_to) : undefined,
+        rename: nickname => this.rename(message.sender, nickname),
+      })
+      reply(text || "Gemini didn't return any text for that one.")
     } catch (error) {
       if (!(error instanceof GeminiError)) throw error
       console.warn(`gemini attempt ${job.attempts + 1} failed: ${error.message}`)
@@ -280,18 +258,83 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     }
   }
 
+  /** Answers one request from the stored chat. Everything it did is kept in `lastAnswer`. */
+  private async think(options: {
+    self: Self
+    members: Set<string>
+    asker: string
+    until: number
+    request: string
+    quoted: { sender: string; text: string } | undefined
+    rename: ((nickname: string) => string) | null
+  }) {
+    const { self, members, asker, until, request, quoted, rename } = options
+    const began = Date.now()
+    const day = this.day()
+    const log = new ChatLog(this.store.conversation(until, self), this.store.people(), this.at)
+    const spent = { usd: 0, input: 0, cached: 0, output: 0 }
+    const outcome = await converse(
+      this.env,
+      {
+        system: systemPrompt(self.username, this.store.prompt()),
+        input: buildInput({ log, members, self, asker, request, quoted, at: this.at }),
+        tools: toolbox(log, rename),
+      },
+      usage => {
+        this.store.addSpend(day, usage)
+        for (const key of ['usd', 'input', 'cached', 'output'] as const) spent[key] += usage[key]
+        return this.affordable()
+      },
+    )
+    this.store.countAnswer(day)
+    const { turns, lookups } = outcome
+    this.store.set('lastAnswer', { at: began, ms: Date.now() - began, turns, ...spent, lookups })
+    return outcome.text
+  }
+
+  /** Asks as someone in the chat without posting anything or changing any name. */
+  async dryRun(username: string, request: string) {
+    const self = this.store.get<Self>('self')
+    const people = this.store.people()
+    const asker = people.find(person => person.username === username)
+    if (!self || !asker) return { error: `no saved person has the username "${username}"` }
+    if (!this.affordable()) return { error: "today's Gemini budget is used up" }
+    try {
+      const text = await this.think({
+        self,
+        members: new Set(people.filter(p => !p.fbid.startsWith('export:')).map(p => p.fbid)),
+        asker: asker.fbid,
+        until: Date.now(),
+        request,
+        quoted: undefined,
+        rename: null,
+      })
+      return { parts: toParts(text), ...this.store.get<object>('lastAnswer') }
+    } catch (error) {
+      if (error instanceof GeminiError) return { error: `Gemini: ${error.message}` }
+      throw error
+    }
+  }
+
+  importHistory(messages: ImportedMessage[]) {
+    return this.store.importHistory(messages)
+  }
+
+  private affordable() {
+    return (this.store.spend(this.day())?.usd ?? 0) < Number(this.env.DAILY_USD)
+  }
+
   /** Applies a nickname request and says what happened, for the model to pass on. */
   private rename(fbid: string, requested: string) {
     const before = this.store.names().get(fbid)
     const nickname = cleanName(requested)
-    if (requested.trim() && !nickname)
-      return `(${before}'s nickname has no usable letters. Say so.)`
+    if (requested.trim() && !nickname) return 'Not saved. It has no letters or digits in it.'
     if (!this.store.saveNickname(fbid, nickname)) {
-      return `(Not saved: someone else here already goes by "${nickname}". Say so.)`
+      return `Not saved. Someone else here already goes by "${nickname}".`
     }
     return nickname
-      ? `(You just saved the nickname "${nickname}" for ${before}. Confirm it.)`
-      : `(You just removed ${before}'s nickname and use their full name again. Confirm it.)`
+      ? `Saved. ${before} is now called "${nickname}".`
+      : `Removed. ${before} is now called "${this.store.names().get(fbid)}".`
   }
 
   private async flush(instagram: InstagramClient, thread: Thread) {

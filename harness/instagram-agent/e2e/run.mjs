@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { chatTools } from './chat-tools.mjs'
 import { fakeGemini, fakeInstagram } from './fakes.mjs'
 
 const here = import.meta.dirname
@@ -50,8 +51,8 @@ const worker = spawn(
 let output = ''
 for (const stream of [worker.stdout, worker.stderr]) stream.on('data', chunk => (output += chunk))
 const url = path => `http://127.0.0.1:${port}${path}`
-const admin = async (method, path) =>
-  (await fetch(url(path), { method, headers: { authorization: 'Bearer admin' } })).json()
+const admin = async (method, path, body) =>
+  (await fetch(url(path), { method, body, headers: { authorization: 'Bearer admin' } })).json()
 
 const sleep = ms => new Promise(done => setTimeout(done, ms))
 async function until(what, test, limit = 8000) {
@@ -90,7 +91,11 @@ async function check(name, run) {
 }
 
 try {
-  for (let i = 0; i < 70; i++) instagram.add(i % 2 ? '1' : '2', `old message ${i}`)
+  const old = Date.now() - 3_600_000
+  for (let i = 0; i < 70; i++) {
+    const timestamp_ms = String(old + i * 1000)
+    instagram.add(i % 2 ? '1' : '2', `old message ${i}`, { timestamp_ms })
+  }
   instagram.mention('1', 'question from before the bot started')
   await until(
     'the worker',
@@ -129,36 +134,38 @@ try {
       assert.equal(call.model, 'gemini-helium')
       assert.equal(call.generation_config.thinking_level, 'medium')
       assert.match(call.system_instruction, /member of a private Instagram group chat/)
-      assert.match(call.input, /Bo Tran: i can drive/)
-      assert.match(call.input, /old message 0/)
-      assert.match(call.input, /x@a\.box\.of\._mail/)
-      assert.match(call.input, /Ana Lima to @a\.box\.of\._: catch me up$/)
+      const first = gemini.first()
+      assert.match(
+        first,
+        /asker,Ana Lima\n[\s\S]*asker_last_message_id,\d+\nmessages_after_asker_last_wrote,2/,
+      )
+      assert.match(first, /name,username,in_chat,messages,last_wrote\n[\s\S]*\ncy,cy,yes,0,/)
+      assert.match(first, /id,time,name,reply_to,text\n[\s\S]*,Bo Tran,,i can drive\n/)
+      assert.match(first, /x@a\.box\.of\._mail/)
+      assert.doesNotMatch(first, /old message 0\n/)
+      assert.match(first, /Ana Lima to @a\.box\.of\._: catch me up$/)
       await polls(4)
       assert.equal(instagram.sends.length, 1)
     },
   )
-  await check('the next prompt starts with the previous log, so Gemini can cache it', async () => {
-    const before = gemini.calls.at(-1).input.split('\n\n')[0]
-    await reply(instagram.mention('2', 'and now?'))
-    assert.ok(gemini.calls.at(-1).input.startsWith(before))
-  })
   await check('replying to the bot counts as a mention', async () => {
     const own = instagram.messages.findLast(message => message.sender_fbid === '900')
     await reply(instagram.add('1', 'are you sure?', { replied_to_message_id: own.message_id }))
     assert.match(
-      gemini.calls.at(-1).input,
-      /You are box \(@a\.box\.of\._\)[\s\S]*Ana Lima is replying to box's message/,
+      gemini.first(),
+      /your_name,box\n[\s\S]*asker_replies_to,box\nmessage_replied_to,"Sunday 8am, bo/,
     )
   })
   await check('the log leaves out messages to the bot and its answers', async () => {
-    const asked = instagram.messages.findLast(message => message.text_body?.includes('and now?'))
+    const asked = instagram.mention('2', 'and now?')
+    await reply(asked)
     instagram.add('2', 'lol same question', { replied_to_message_id: asked.message_id })
     await reply(instagram.mention('1', 'and the time?'))
-    const [log, facts] = gemini.calls.at(-1).input.split('\n\n')
-    assert.match(log, /Bo Tran: lol same question/)
+    const log = gemini.first().split('recent.csv')[1].split('\n\n')[0]
+    assert.match(log, /,Bo Tran,,lol same question/)
     assert.doesNotMatch(log, /catch me up|and now\?|are you sure|bo drives|and the time/)
-    assert.match(facts, /Ana Lima to @a\.box\.of\._: and the time\?$/)
   })
+  await chatTools({ check, reply, instagram, gemini, admin })
   await check('@username in a reply becomes a tag, only for people in the chat', async () => {
     gemini.answer = '😀 @bo. ask @nobody or mail x@ana.com, then @Ana and @bo'
     const { text, mentions, mentionedIds } = await reply(instagram.mention('1', 'tag them'))
@@ -173,10 +180,8 @@ try {
     assert.deepEqual(mentionedIds, ['2', '1'])
     gemini.answer = 'no tags here'
     assert.equal((await reply(instagram.mention('1', 'plain'))).mentions, null)
-    assert.match(
-      gemini.calls.at(-1).input,
-      /Others in the chat: Ana Lima \(@ana\), Bo Tran \(@bo\), cy \(@cy\)\./,
-    )
+    for (const row of ['Ana Lima,ana,yes', 'Bo Tran,bo,yes', 'cy,cy,yes'])
+      assert.ok(gemini.first().includes(`\n${row},`))
   })
   await check('the group can set, show and reset its prompt', async () => {
     await reply(instagram.mention('1', 'system: answer like a pirate'))
@@ -194,21 +199,16 @@ try {
   await check(
     'people can save, keep and drop their own nickname, but not take a name in use',
     async () => {
-      const input = () => gemini.calls.at(-1).input
+      const cy = async (nickname, text) => {
+        gemini.lookups = [[['save_nickname', { nickname }]]]
+        await reply(instagram.mention('3', text))
+        return gemini.results()[0]
+      }
       gemini.answer = 'done'
-      gemini.nextNickname = 'Captain 🏴‍☠️'
-      await reply(instagram.mention('3', 'call me Captain. when is the hike?'))
-      assert.match(
-        input(),
-        /saved the nickname "Captain" for cy[\s\S]*Captain to @a\.box\.of\._: call me Captain/,
-      )
-      assert.equal(gemini.calls.at(-1).tools, undefined)
-      gemini.nextNickname = 'bo tran'
-      await reply(instagram.mention('3', 'call me Bo Tran'))
-      assert.match(input(), /Not saved[\s\S]*Captain to @/)
-      gemini.nextNickname = ''
-      await reply(instagram.mention('3', 'use my real name'))
-      assert.match(input(), /removed Captain's nickname[\s\S]*cy to @/)
+      assert.equal(await cy('Captain 🏴‍☠️', 'call me Captain'), 'Saved. cy is now called "Captain".')
+      assert.match(await cy('bo tran', 'call me Bo Tran'), /^Not saved/)
+      assert.match(gemini.first(), /Captain to @a\.box\.of\._: call me Bo Tran$/)
+      assert.equal(await cy('', 'use my real name'), 'Removed. Captain is now called "cy".')
     },
   )
   await check('an overloaded Gemini is retried on the same model', async () => {
@@ -235,8 +235,8 @@ try {
   await check('a burst longer than one page leaves no gap', async () => {
     for (let i = 0; i < 55; i++) instagram.add('2', `burst ${i}`)
     await reply(instagram.mention('2', 'what was that'))
-    for (const i of [0, 27, 54])
-      assert.match(gemini.calls.at(-1).input, new RegExp(`burst ${i}\\n`))
+    const log = (await admin('GET', '/log')).map(row => row.text)
+    for (const i of [0, 27, 54]) assert.ok(log.includes(`burst ${i}`))
   })
   await check('unsent messages are deleted and edits replace the text', async () => {
     const gone = instagram.add('1', 'secret plan')

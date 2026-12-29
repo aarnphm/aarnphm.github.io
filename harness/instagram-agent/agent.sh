@@ -3,16 +3,39 @@
 #   insta-agent login <thread-id>   store the secrets and start (cookies come from the clipboard)
 #   insta-agent status | pause | resume
 #   insta-agent log [username]      newest 1,000 saved messages
+#   insta-agent ask <username> <text>   what it would answer that person, without posting
+#   insta-agent import <folder>     add older history from an Instagram data export (JSON)
 #   insta-agent users               who is saved, and how much each wrote
 set -euo pipefail
-cd "$(dirname "$(realpath "$0")")"
+from="$PWD"
+here="$(dirname "$(realpath "$0")")"
+cd "$here"
 env_file=../../.env
 url="https://a-box-of.aarnphm.workers.dev"
 
 value() { sed -n "s/^$1=//p" "$env_file" | tail -1 | sed "s/^[\"']//; s/[\"']\$//"; }
 call() {
   printf 'header = "Authorization: Bearer %s"\n' "$(value INSTAGRAM_AGENT_TOKEN)" |
-    curl -sS --max-time 15 --fail-with-body -K - -X "$1" "$url$2" | python3 -m json.tool --no-ensure-ascii
+    curl -sS --max-time "${3:-15}" --fail-with-body -K - -X "$1" ${4:+--data-binary "@$4"} "$url$2" | python3 -m json.tool --no-ensure-ascii
+}
+
+ask() {
+  local body
+  body="$(mktemp)"
+  python3 -c 'import json, sys; print(json.dumps({"username": sys.argv[1], "request": sys.argv[2]}))' \
+    "${1:?username of the person asking}" "${2:?what they ask}" > "$body"
+  call POST /ask 240 "$body"
+  rm -f "$body"
+}
+
+# Runs from the caller's folder, so a relative export path works.
+import_history() {
+  local batches batch
+  batches="$(mktemp -d)"
+  (cd "$from" && python3 "$here/import-history.py" "${1:?folder with message_1.json}") |
+    split -l 1 - "$batches/"
+  for batch in "$batches"/*; do call POST /import 60 "$batch"; done
+  rm -rf "$batches"
 }
 
 login() {
@@ -54,6 +77,8 @@ case "${1:-}" in
   pause) call POST /pause ;;
   resume) call POST /resume ;;
   users) call GET /users ;;
+  ask) ask "${2:-}" "${3:-}" ;;
+  import) import_history "${2:-}" ;;
   log) call GET "/log${2:+?user=$2}" ;;
-  *) sed -n '2,6p' agent.sh; exit 1 ;;
+  *) sed -n '2,8p' agent.sh; exit 1 ;;
 esac
