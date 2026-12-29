@@ -4,7 +4,7 @@ export const TRIATHLON_HOSTNAME = 't.aarnphm.xyz'
 export const TRIATHLON_PREFIX = '/triathlon'
 const APEX_ORIGIN = 'https://aarnphm.xyz'
 const SHARED_PATH =
-  /^\/(?:api|comments|fonts|models|_plausible|mcp|sse|authorize|register|token|\.well-known)(?:\/|$)/
+  /^\/(?:api|comments|fonts|models|mcp|sse|authorize|register|token|\.well-known)(?:\/|$)/
 const SECTION_PATH =
   /^\/(?:tools|calc|analytics|maps|training|calendar|feed|data|on|fun)(?:\/|\.(?:html?|md|ics)$|$)/
 

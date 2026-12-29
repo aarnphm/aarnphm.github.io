@@ -7,7 +7,11 @@ import { Theme } from './util/theme'
 
 export type Analytics =
   | null
-  | { provider: 'plausible'; host?: string }
+  /**
+   * token: Cloudflare Web Analytics beacon (Core Web Vitals, ad-blockable).
+   * collect: first-party page views, visitors, 404s and outbound clicks sent to the worker (worker/site-analytics.ts).
+   */
+  | { provider: 'cloudflare'; token?: string; collect?: boolean }
   | { provider: 'google'; tagId: string }
   | { provider: 'umami'; websiteId: string; host?: string }
   | { provider: 'goatcounter'; websiteId: string; host?: string; scriptSrc?: string }

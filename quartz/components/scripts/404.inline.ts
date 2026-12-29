@@ -178,7 +178,6 @@ document.addEventListener('nav', () => {
   const scene = document.querySelector<HTMLElement>('.nf-scene')
   if (!scene) return
   const path = missingPath()
-  if (window.plausible) window.plausible('404', { props: { path } })
 
   let active = true
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches

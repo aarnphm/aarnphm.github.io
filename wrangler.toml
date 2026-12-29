@@ -119,6 +119,13 @@ database_name = "ARENA_READER"
 database_id = "d5f3c625-2a65-423b-bff9-8ec76eb2a134"
 migrations_dir = "migrations/arena-reader"
 
+# /api/rx collector and /stats dashboard (worker/site-analytics.ts). The dataset is created on first write.
+# /api/stats reads it through the SQL API with wrangler secrets ANALYTICS_ACCOUNT_ID, ANALYTICS_API_TOKEN
+# (Account Analytics: Read) and ANALYTICS_READ_KEY (the key typed into /stats); without them it answers 503.
+[[analytics_engine_datasets]]
+binding = "SITE_ANALYTICS"
+dataset = "site_analytics"
+
 [browser]
 binding = "BROWSER"
 remote = true

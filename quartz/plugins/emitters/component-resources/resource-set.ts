@@ -25,6 +25,7 @@ const performanceDebugInlineEntry = 'quartz/components/scripts/performance-debug
 const petInlineEntry = 'quartz/components/scripts/pet.inline.ts'
 const popoverInlineEntry = 'quartz/components/scripts/popover.inline.ts'
 const protectedInlineEntry = 'quartz/components/scripts/protected.inline.ts'
+const siteAnalyticsInlineEntry = 'quartz/components/scripts/site-analytics.inline.ts'
 const spaInlineEntry = 'quartz/components/scripts/spa.inline.ts'
 const webMcpInlineEntry = 'quartz/components/scripts/webmcp.inline.ts'
 
@@ -140,25 +141,9 @@ async function addGlobalPageResources(ctx: BuildCtx, componentResources: Compone
     webMcpScript,
   )
 
-  if (cfg.analytics?.provider === 'plausible') {
-    const plausibleHost = cfg.analytics.host ?? 'https://plausible.io'
-    componentResources.afterDOMLoaded.push(`
-      const plausibleScript = document.createElement("script")
-      plausibleScript.src = "${plausibleHost}/js/script.outbound-links.manual.js"
-      plausibleScript.setAttribute("data-domain", [location.hostname, "stream.aarnphm.xyz"].join(','))
-      plausibleScript.setAttribute("data-api", "/_plausible/event")
-      plausibleScript.dataset.persist = "true"
-      plausibleScript.defer = true
-      plausibleScript.onload = () => {
-        window.plausible = window.plausible || function () { (window.plausible.q = window.plausible.q || []).push(arguments); };
-        plausible('pageview')
-        document.addEventListener('nav', () => {
-          plausible('pageview')
-        })
-      }
-
-      document.head.appendChild(plausibleScript)
-    `)
+  // Before the router: its first 'nav' is the landing page view.
+  if (cfg.analytics?.provider === 'cloudflare' && cfg.analytics.collect) {
+    componentResources.afterDOMLoaded.push(await bundleInlineScript(siteAnalyticsInlineEntry))
   }
 
   componentResources.afterDOMLoaded.push(notFoundScript, spaRouterScript)

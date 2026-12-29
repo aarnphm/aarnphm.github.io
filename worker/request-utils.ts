@@ -42,7 +42,7 @@ export function shouldTreatAsDocument(pathname: string): boolean {
 }
 
 const CODE_ASSET_PATTERN =
-  /^\/(?!static\/|api\/|fonts\/|_plausible\/|\.well-known\/|embeddings\/).+\.(?:py|pyi|mojo|go|java|kt|swift|scala|c|cc|cpp|cxx|cu|cuh|h|hpp|ts|tsx|jsx|yaml|yml|toml|rs|m|mm|sql|sh|bash|zsh|fish|zig|lua|hs|rb|php|lean|wat|wast|ml|mli|nix)$/i
+  /^\/(?!static\/|api\/|fonts\/|\.well-known\/|embeddings\/).+\.(?:py|pyi|mojo|go|java|kt|swift|scala|c|cc|cpp|cxx|cu|cuh|h|hpp|ts|tsx|jsx|yaml|yml|toml|rs|m|mm|sql|sh|bash|zsh|fish|zig|lua|hs|rb|php|lean|wat|wast|ml|mli|nix)$/i
 
 export function isCodeAssetPathname(pathname: string): boolean {
   return CODE_ASSET_PATTERN.test(pathname)
@@ -116,7 +116,6 @@ function isNegotiableDocumentPath(pathname: string): boolean {
   if (pathname.startsWith('/register')) return false
   if (pathname.startsWith('/token')) return false
   if (pathname.startsWith('/.well-known/')) return false
-  if (pathname.startsWith('/_plausible/')) return false
   if (pathname.startsWith('/fonts/')) return false
   return true
 }

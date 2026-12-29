@@ -316,6 +316,7 @@ export function renderPageWithMetadata(
   } = components
 
   // TODO: https://thesolarmonk.com/posts/a-spacebar-for-the-web style
+  const analytics = componentData.cfg.analytics
   const lang =
     (componentData.fileData.frontmatter?.lang ?? componentData.cfg.locale)?.split('-')[0] ?? 'en'
   const pageLayout = componentData.fileData.frontmatter?.pageLayout ?? 'default'
@@ -445,17 +446,19 @@ export function renderPageWithMetadata(
       {pageResources.js
         .filter(resource => resource.loadTime === 'afterDOMReady')
         .map(res => JSResourceToScriptElement(res, true))}
-      {/* Cloudflare Web Analytics */}
-      {!ctx.argv.serve && !ctx.argv.watch && (
-        <script
-          defer
-          src={'https://static.cloudflareinsights.com/beacon.min.js'}
-          data-cf-beacon='{"token": "3b6a9ecda4294f8bb5770c2bfb44078c"}'
-          crossOrigin={'anonymous'}
-          data-persist={true}
-        />
-      )}
-      {/* End Cloudflare Web Analytics */}
+      {/* Cloudflare Web Analytics: the beacon counts SPA navigations itself through the History API. */}
+      {analytics?.provider === 'cloudflare' &&
+        analytics.token &&
+        !ctx.argv.serve &&
+        !ctx.argv.watch && (
+          <script
+            defer
+            src={'https://static.cloudflareinsights.com/beacon.min.js'}
+            data-cf-beacon={JSON.stringify({ token: analytics.token })}
+            crossOrigin={'anonymous'}
+            data-persist={true}
+          />
+        )}
     </>,
   )
   // The body renders first so the head links only the page-scoped sheets its markup uses.

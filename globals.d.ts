@@ -54,7 +54,7 @@ export declare global {
     stacked: import('./quartz/types/plugin').Notes
     stackedNotePayloadCache?: Map<string, import('./quartz/util/stacked-notes').StackedNotePayload>
     quartzToast: import('./quartz/components/scripts/toast').Toast
-    plausible: { (eventName: string, options: { props: { path: string } }): void }
+    siteAnalyticsReady?: true
     mapboxgl: any
     pdfjsLib: any
     quartzPdfEmbeds?: {

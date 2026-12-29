@@ -9,7 +9,7 @@ const configuration: GlobalConfiguration = {
   pageTitle: "Aaron's notes",
   enableSPA: true,
   enablePopovers: true,
-  analytics: { provider: 'plausible' },
+  analytics: { provider: 'cloudflare', token: '3b6a9ecda4294f8bb5770c2bfb44078c', collect: true },
   locale: 'fr-FR',
   baseUrl: 'aarnphm.xyz',
   ignorePatterns: [

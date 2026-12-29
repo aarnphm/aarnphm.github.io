@@ -53,6 +53,7 @@ import {
   shouldRewriteMarkdown,
   shouldTreatAsDocument,
 } from './request-utils'
+import { handleSiteAnalyticsRequest } from './site-analytics'
 import { handleTrainingCalendarRequest, TrainingCalendarAccess } from './training-calendar'
 import { handleWahooOAuthCallback } from './wahoo-oauth'
 
@@ -65,6 +66,8 @@ export default {
     const trainingResponse = await handleTrainingCalendarRequest(request, env)
     if (trainingResponse) return trainingResponse
     const url = new URL(request.url)
+    const analyticsResponse = await handleSiteAnalyticsRequest(request, url, env)
+    if (analyticsResponse) return analyticsResponse
     const localRequest = isLocalRequest(request)
     const apexTriathlonRedirect = triathlonApexRedirectUrl(url)
     if (apexTriathlonRedirect) return Response.redirect(apexTriathlonRedirect, 308)

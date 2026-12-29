@@ -1,5 +1,6 @@
 import type { GemmaEnv } from '../gemma'
 import type { PdfSyncEnv } from '../pdf-sync'
+import type { SiteAnalyticsEnv } from '../site-analytics'
 import type { TrainingCalendarEnv } from '../training-calendar'
 
 export type Env = {
@@ -12,4 +13,5 @@ export type Env = {
 } & Cloudflare.Env &
   TrainingCalendarEnv &
   GemmaEnv &
-  PdfSyncEnv
+  PdfSyncEnv &
+  SiteAnalyticsEnv
