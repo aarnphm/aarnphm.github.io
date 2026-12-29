@@ -58,6 +58,8 @@
 .tri-wrap-print {
   grid-area: print;
   display: grid;
+  align-content: start;
+  gap: 0.6rem;
   align-items: start;
   justify-items: center;
 
@@ -99,9 +101,9 @@
   }
 }
 
-// The site header pushes its penultimate child to the right; only the player does that here.
+// The year sits against the player, so it takes the free space.
 .tri-wrap-heading > .tri-wrap-edition {
-  margin-inline-start: 0;
+  margin-inline-start: auto;
 }
 
 .tri-wrap-edition .g-select {
@@ -125,14 +127,21 @@
   .tri-wrap {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
   }
-  .tri-wrap-print canvas {
+  .tri-wrap-print {
     position: sticky;
+    align-self: start;
     top: 0;
-    width: min(100%, 79cqh);
+    canvas {
+      width: min(100%, 79cqh);
+    }
+    &:has(.tri-wrap-gears:not([hidden])) canvas {
+      width: min(100%, 79cqh - 44px);
+    }
   }
 }
 
 .tri-wrap-player,
+.tri-wrap-gears:not([hidden]),
 .tri-wrap-actions {
   @include instrument.frame;
   @include instrument.type;
@@ -144,8 +153,22 @@
   }
 }
 
+.tri-wrap-gears:not([hidden]) {
+  @media (pointer: coarse) {
+    // Keep the 44 px tap area clear of the share actions below it.
+    margin-block-end: 7px;
+  }
+
+  span {
+    @include instrument.cell;
+    @include instrument.readout;
+  }
+  button:not([hidden]) {
+    min-width: 10ch;
+  }
+}
+
 .tri-wrap-player {
-  margin-inline-start: auto;
   [data-wrap-motion]:not([data-paused]) path:last-child,
   [data-wrap-motion][data-paused] path:first-child {
     display: none;

@@ -1,24 +1,36 @@
 import type { WrappedPalette } from './wrapped-art'
-import { part, cassette, chainset, derailleur, jockey, pitchRadius } from './wrapped-dura-ace'
+import { DURA_ACE_11_34 } from '../../../util/triathlon-gear-ratio/cassette-presets'
+import {
+  linkage,
+  part,
+  cassette,
+  chainset,
+  derailleur,
+  jockey,
+  pitchRadius,
+} from './wrapped-dura-ace'
 
 type Pen = CanvasRenderingContext2D
 const tau = 2 * Math.PI
-const big = 54,
-  small = 40
+export const outerRing = 54
+const small = 40
+export const rearCogs = DURA_ACE_11_34.cogs
+export const initialGear = rearCogs.indexOf(27)
 const pitch = 12.7
-const links = 114
-const travelPerLoop = 2 * big
+const links = 116
+const travelPerLoop = 2 * outerRing
 // S5 SN170, size 56. Render the frame in mm and the chain in half-inch pitches.
 const drop = 72
 const reach = Math.sqrt(405 ** 2 - drop ** 2)
 const wheel = (x: number, y: number, teeth: number) => ({ x, y, teeth, r: pitchRadius(teeth) })
-const front = wheel(reach / pitch, drop / pitch, big)
-const rear = wheel(0, 0, 27)
-const guide = wheel(1, 7.2, -11)
-const cage = 7.2
+const front = wheel(reach / pitch, drop / pitch, outerRing)
+const mount = { x: -3.47, y: 3.1 }
+const arm = Math.hypot(linkage.x, linkage.y)
+const cage = 6.85
 
-function circuit(tilt: number) {
-  const tension = wheel(guide.x + cage * Math.sin(tilt), guide.y + cage * Math.cos(tilt), 11)
+type Wheel = ReturnType<typeof wheel>
+function circuit(tilt: number, rear: Wheel, guide: Wheel) {
+  const tension = wheel(guide.x + cage * Math.sin(tilt), guide.y + cage * Math.cos(tilt), 19)
   const wheels = [front, tension, guide, rear]
   // A common tangent touches the two pitch circles on the same side except
   // on the two runs into and out of the guide pulley.
@@ -62,27 +74,39 @@ function circuit(tilt: number) {
 
 // Chainstay length is fixed. Pivot the cage until the four tangent runs
 // and four wraps use a whole number of inner/outer link pairs.
-function route() {
-  let low = 0,
+function route(teeth: number, guideTeeth = teeth) {
+  const rear = wheel(0, 0, teeth)
+  // Follow the cassette incline at a constant guide gap. The knuckle stays
+  // on the hanger, so the upper pulley travels on a circular arc.
+  const y = pitchRadius(guideTeeth) + pitchRadius(13) + 1.55
+  const guide = wheel(mount.x + Math.sqrt(arm ** 2 - (y - mount.y) ** 2), y, -13)
+  let low = -Math.PI / 4,
     high = Math.PI / 2
   for (let i = 0; i < 32; i++) {
     const angle = (low + high) / 2
-    if (circuit(angle).total > links) low = angle
+    if (circuit(angle, rear, guide).total > links) low = angle
     else high = angle
   }
-  return circuit(low).sections
+  return circuit(low, rear, guide).sections
 }
-const sections = route()
-const [crank, lower, upper, sprocket] = sections
+const indexed = rearCogs.map(teeth => route(teeth))
+function pathAt(gear: number) {
+  if (Number.isInteger(gear)) return indexed[gear]
+  // The linkage sweeps continuously; the chain engages a real sprocket
+  // on either side of the shift, never a fractional number of teeth.
+  const i = Math.floor(gear)
+  const guide = rearCogs[i] + (gear - i) * (rearCogs[i + 1] - rearCogs[i])
+  return route(rearCogs[Math.round(gear)], guide)
+}
 
 let plate: Path2D | undefined
-function chain(ctx: Pen, c: WrappedPalette, travel: number) {
+function chain(ctx: Pen, c: WrappedPalette, travel: number, sections: ReturnType<typeof route>) {
   plate ??= new Path2D(
     'M0 -.297C.23 -.297 .29 -.122 .5 -.122S.77 -.297 1 -.297A.297 .297 0 0 1 1 .297C.77 .297 .71 .122 .5 .122S.23 .297 0 .297A.297 .297 0 0 1 0 -.297Z',
   )
   const pins = Array.from({ length: links }, (_, i) => {
     const pitch = (i + travel) % links
-    const section = sections.findLast(part => part.offset <= pitch) ?? crank
+    const section = sections.findLast(part => part.offset <= pitch) ?? sections[0]
     return section.roller(pitch)
   })
   ctx.strokeStyle = c.paper
@@ -108,8 +132,8 @@ function chain(ctx: Pen, c: WrappedPalette, travel: number) {
     ctx.fill()
     ctx.beginPath()
     ctx.arc(p.x, p.y, 0.095, 0, tau)
-    // Six divides both the chain and the travel in one animation loop.
-    ctx.fillStyle = i % 6 === 0 ? c.accent : c.ink
+    // Four divides both the chain length and the travel in one film.
+    ctx.fillStyle = i % 4 === 0 ? c.accent : c.ink
     ctx.fill()
   }
 }
@@ -129,19 +153,20 @@ function hanger(ctx: Pen, c: WrappedPalette) {
   ctx.restore()
 }
 
-export function drive(ctx: Pen, c: WrappedPalette, phase: number) {
-  const travel = (phase % 1) * travelPerLoop
+export function drive(ctx: Pen, c: WrappedPalette, phase: number, gear = initialGear) {
+  const sections = pathAt(gear)
+  const [crank, lower, upper, sprocket] = sections
+  const travel = phase * travelPerLoop
   const angle = crank.angle(travel)
   ctx.save()
   ctx.scale(pitch, pitch)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  // The 30 and 34 sit behind the 27. Only the smaller cogs overlap the
-  // outer link plates. One pitch sets both the roller and its tooth valley.
-  cassette(ctx, c, rear.teeth, sprocket.angle(travel), 'inboard')
+  // Smaller cogs occlude the chain. The roller and tooth valley share one phase.
+  cassette(ctx, c, sprocket.teeth, sprocket.angle(travel), 'inboard')
   ctx.save()
   ctx.translate(crank.x, crank.y)
-  chainset(ctx, c, big, small, angle)
+  chainset(ctx, c, outerRing, small, angle)
   ctx.restore()
   for (const pulley of [upper, lower]) {
     ctx.save()
@@ -149,9 +174,9 @@ export function drive(ctx: Pen, c: WrappedPalette, phase: number) {
     jockey(ctx, c, Math.abs(pulley.teeth), pulley.angle(travel))
     ctx.restore()
   }
-  chain(ctx, c, travel)
-  cassette(ctx, c, rear.teeth, sprocket.angle(travel), 'outboard')
+  chain(ctx, c, travel, sections)
+  cassette(ctx, c, sprocket.teeth, sprocket.angle(travel), 'outboard')
   hanger(ctx, c)
-  derailleur(ctx, c, guide, lower)
+  derailleur(ctx, c, mount, upper, lower)
   ctx.restore()
 }

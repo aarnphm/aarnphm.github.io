@@ -2,11 +2,13 @@ import { render } from 'preact'
 import type { WrappedYear } from '../../../util/triathlon-wrapped'
 import { triathlonHostLinkUrl, triathlonHostUrl } from '../../../util/triathlon-host'
 import { buildSelect } from '../../controls/select'
+import { initialGear, outerRing, rearCogs } from './wrapped-drive'
 import { printWrapped, wrappedFps, wrappedLoopMs } from './wrapped-print'
 import { setupWrappedShare } from './wrapped-share'
 import { stamp, wrappedStories } from './wrapped-stories'
 
 const dwell = 7000
+const shiftMs = 180
 const periodId = (value: WrappedYear) =>
   value.month ? value.year + '.' + value.month : String(value.year)
 
@@ -20,6 +22,10 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   const play = pane?.querySelector<HTMLButtonElement>('[data-wrap-play]')
   const motion = pane?.querySelector<HTMLButtonElement>('[data-wrap-motion]')
   const invert = pane?.querySelector<HTMLButtonElement>('[data-wrap-invert]')
+  const shifter = pane?.querySelector<HTMLElement>('.tri-wrap-gears')
+  const up = shifter?.querySelector<HTMLButtonElement>('[data-shift-up]')
+  const down = shifter?.querySelector<HTMLButtonElement>('[data-shift-down]')
+  const ratio = shifter?.querySelector('span')
   if (!pane || !source || !canvas || !intro || !list || !edition || !play || !motion || !invert)
     return null
 
@@ -34,22 +40,43 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   let stories = wrappedStories(year, imperial())
   let index = 0
   let dark = true
+  let gear = initialGear
+  let position = gear
+  const cycling = () => stories[index].id === 'bike' || stories[index].id === 'power'
   let timer: number | undefined
-  const hash = () =>
-    `#wrapped-${periodId(year)}-${stories[index].id}-${dark ? 'ink' : 'paper'}-${imperial() ? 'mi' : 'km'}`
+  const hash = () => {
+    const rear = cycling() && gear !== initialGear ? '-' + rearCogs[gear] : ''
+    return `#wrapped-${periodId(year)}-${stories[index].id}-${dark ? 'ink' : 'paper'}-${imperial() ? 'mi' : 'km'}${rear}`
+  }
+  const updateGears = () => {
+    if (!shifter || !up || !down || !ratio) return
+    shifter.hidden = !cycling()
+    ratio.textContent = `${outerRing} × ${rearCogs[gear]}`
+    const focused = document.activeElement
+    up.disabled = gear === 0
+    down.disabled = gear === rearCogs.length - 1
+    if (focused === up && up.disabled) down.focus({ preventScroll: true })
+    if (focused === down && down.disabled) up.focus({ preventScroll: true })
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const dialog = pane.closest('.tri-fun-panel')
   let visible = false
   let animate = !reduced.matches
   let frame = 0
   let phase = 0
-  let draw: ((phase: number) => void) | undefined
+  let draw: ((phase: number, gear: number) => void) | undefined
+  const settle = () => {
+    if (position === gear) return
+    position = gear
+    draw?.(phase, gear)
+  }
   const syncMotion = () => {
     if (signal.aborted) return
     cancelAnimationFrame(frame)
     motion.toggleAttribute('data-paused', !animate)
     motion.title = animate ? 'pause animation' : 'resume animation'
     motion.setAttribute('aria-label', motion.title)
+    if (!animate) settle()
     if (
       !visible ||
       !animate ||
@@ -58,15 +85,20 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
       dialog?.getAttribute('aria-hidden') === 'true'
     )
       return
-    const start = performance.now() - phase * wrappedLoopMs
+    let previous = performance.now()
+    const start = previous - phase * wrappedLoopMs
     let last = -1
     const step = (now: number) => {
       const t = Math.max(0, now - start)
       const tick = Math.floor((t * wrappedFps) / 1000)
       if (tick !== last) {
         last = tick
-        phase = (t % wrappedLoopMs) / wrappedLoopMs
-        draw?.(phase)
+        phase = t / wrappedLoopMs
+        // Walk through the intervening cogs even on a held key or a quick reversal.
+        const distance = Math.max(0, now - previous) / shiftMs
+        position = Math.max(position - distance, Math.min(position + distance, gear))
+        previous = now
+        draw?.(phase, position)
       }
       frame = requestAnimationFrame(step)
     }
@@ -74,7 +106,8 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   }
   const paint = () => {
     draw = printWrapped(canvas, year, stories, index, dark)
-    draw(phase)
+    position = gear
+    draw(phase, gear)
     syncMotion()
   }
   const visibility = new IntersectionObserver(entries => {
@@ -110,6 +143,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     stories = wrappedStories(year, imperial())
     index = (next + stories.length) % stories.length
     const story = stories[index]
+    updateGears()
     if (publish && standalone) history.replaceState(history.state, '', hash())
     invert.setAttribute('aria-pressed', String(!dark))
     sharing.reset()
@@ -226,6 +260,16 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     },
     { signal },
   )
+  const shift = (delta: number) => {
+    if (!cycling() || rearCogs[gear + delta] === undefined) return
+    pause()
+    gear += delta
+    updateGears()
+    if (standalone) history.replaceState(history.state, '', hash())
+    if (!animate || !visible) settle()
+  }
+  up?.addEventListener('click', () => shift(-1), { signal })
+  down?.addEventListener('click', () => shift(1), { signal })
   pane.addEventListener(
     'keydown',
     event => {
@@ -240,8 +284,15 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
       )
         return
       const key = event.key
+      if (cycling() && (key === 'ArrowUp' || key === 'ArrowDown')) {
+        event.preventDefault()
+        shift(key === 'ArrowUp' ? -1 : 1)
+        return
+      }
       if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'Home' && key !== 'End') return
       event.preventDefault()
+      const focusChapter =
+        list.contains(document.activeElement) || shifter?.contains(document.activeElement)
       choose(
         key === 'Home'
           ? 0
@@ -249,8 +300,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
             ? stories.length - 1
             : index + (key === 'ArrowRight' ? 1 : -1),
       )
-      if (list.contains(document.activeElement))
-        list.querySelector<HTMLButtonElement>('[aria-current]')?.focus()
+      if (focusChapter) list.querySelector<HTMLButtonElement>('[aria-current]')?.focus()
     },
     { signal },
   )
@@ -278,12 +328,17 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
 
   const sharing = setupWrappedShare(pane, () => {
     pause()
+    const selected = gear
+    settle()
     const story = stories[index]
     return {
       canvas,
       title: `triathlon wrapped · ${periodId(year)} · ${story.label}`,
       text: [story.value + '.', story.headline, story.caption].filter(Boolean).join(' '),
-      drawClip: target => printWrapped(canvas, year, stories, index, dark, target),
+      drawClip: target => {
+        const clip = printWrapped(canvas, year, stories, index, dark, target)
+        return phase => clip(phase, selected)
+      },
       filename: `triathlon-${periodId(year)}-${story.id}.png`,
       url: triathlonHostUrl('/fun' + hash()),
     }
@@ -327,18 +382,19 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     open(fragment?: string) {
       pause()
       if (fragment) {
-        const [, selected, key, palette, unit] = fragment.split('-')
+        const [, selected, key, palette, unit, teeth] = fragment.split('-')
         const requested = unit === 'mi' || unit === 'km' ? unit === 'mi' : undefined
         sharedUnit = requested !== siteImperial() ? requested : undefined
         year = editions.find(item => periodId(item) === selected) ?? editions[0]
         picker.setSelected(year)
+        stories = wrappedStories(year, imperial())
         index = Math.max(
           0,
-          wrappedStories(year, imperial()).findIndex(
-            story => story.id === (key === 'receipt' ? 'week' : key),
-          ),
+          stories.findIndex(story => story.id === (key === 'receipt' ? 'week' : key)),
         )
         dark = palette !== 'paper'
+        const requestedGear = rearCogs.indexOf(Number(teeth))
+        gear = cycling() && requestedGear >= 0 ? requestedGear : initialGear
       }
       show(index, false)
       if (document.fonts.status === 'loading')

@@ -5,7 +5,7 @@ import { drawFtp } from './wrapped-ftp-art'
 import { drawRacePace } from './wrapped-pace-art'
 import { drawPostage } from './wrapped-postage'
 import { stamp, type WrappedStory } from './wrapped-stories'
-import { drawWatts } from './wrapped-watts-art'
+import { drawBike, drawWatts } from './wrapped-watts-art'
 
 export const wrappedLoopMs = 6000
 export const wrappedFps = 30
@@ -79,7 +79,10 @@ export function printWrapped(
   ctx.fillText(String(year.year), 1024, 1314)
 
   // Only repaint the illustration. The same plates drive the live preview and the detached clip.
-  return (phase: number) => {
+  return (cycles: number, gear?: number) => {
+    // The 13T and 19T pulleys don't finish whole turns in a six-second clip.
+    // Keep their spoke positions continuous across live playback boundaries.
+    const phase = cycles % 1
     ctx.save()
     ctx.translate(0, 362)
     ctx.beginPath()
@@ -94,14 +97,17 @@ export function printWrapped(
       case 'pace':
         drawRacePace(ctx, palette, phase, story.gain, dark)
         break
+      case 'bike':
+        drawBike(ctx, palette, cycles, gear)
+        break
       case 'power':
-        drawWatts(ctx, palette, phase)
+        drawWatts(ctx, palette, cycles, gear)
         break
       case 'places':
         drawPostage(ctx, year.places, palette, phase, mono)
         break
       case 'prs':
-        drawStopwatch(ctx, palette, phase, story.seconds, story.saved)
+        drawStopwatch(ctx, palette, phase, story, dark, title)
         break
       case 'week':
         drawWeek(ctx, story, palette, mono)

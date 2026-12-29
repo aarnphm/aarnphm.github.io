@@ -4,111 +4,124 @@ import type { WrappedStory } from './wrapped-stories'
 type Pen = CanvasRenderingContext2D
 const turn = Math.PI * 2
 
+// A split-seconds stopwatch. Both hands leave twelve together: one stops on the new best,
+// the other runs on to the old one. The small register holds the minutes.
 export function drawStopwatch(
   ctx: Pen,
   c: WrappedPalette,
   phase: number,
-  seconds: number,
-  saved: number | null,
+  { seconds, saved }: { seconds: number; saved: number | null },
+  dark: boolean,
+  font: string,
 ) {
-  const { ink, paper, run, bike, swim } = c
-  const circle = (x: number, y: number, r: number, color: string) => {
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, turn)
-    ctx.fillStyle = color
-    ctx.fill()
+  // The dial stays pale and its seams dark in both editions, like the shoes.
+  const [line, face] = dark ? [c.paper, c.ink] : [c.ink, c.paper]
+  const shape = (outline: string | Path2D, fill: string, weight = 5) => {
+    const path = typeof outline === 'string' ? new Path2D(outline) : outline
+    ctx.fillStyle = fill
+    ctx.fill(path)
+    ctx.lineWidth = weight
+    ctx.strokeStyle = line
+    ctx.stroke(path)
   }
-  const rect = (x: number, y: number, w: number, h: number, color: string) => {
-    ctx.fillStyle = color
-    ctx.fillRect(x, y, w, h)
+  const disc = (y: number, r: number, fill: string, weight = 5) => {
+    const path = new Path2D()
+    path.arc(0, y, r, 0, turn)
+    shape(path, fill, weight)
   }
-  // A woven finish tape. Neighbouring squares share corners along the wave.
-  ctx.save()
-  ctx.translate(540, 324)
-  ctx.rotate(-0.21)
-  const edge = (x: number, row: number) => row * 44 + 42 * Math.sin(x / 112) + 11 * Math.cos(x / 62)
-  for (let i = -14; i < 14; i++) {
-    for (let j = -2; j < 2; j++) {
-      const x = i * 44
-      ctx.fillStyle = (i + j) % 2 ? ink : run
-      ctx.beginPath()
-      ctx.moveTo(x, edge(x, j))
-      ctx.lineTo(x + 44, edge(x + 44, j))
-      ctx.lineTo(x + 44, edge(x + 44, j + 1))
-      ctx.lineTo(x, edge(x, j + 1))
-      ctx.closePath()
-      ctx.fill()
+  const tube = (path: Path2D, width: number, color: string) => {
+    ctx.lineWidth = width
+    ctx.strokeStyle = line
+    ctx.stroke(path)
+    ctx.lineWidth = width - 10
+    ctx.strokeStyle = color
+    ctx.stroke(path)
+  }
+  const ticks = (n: number, r: number, size: (i: number) => [width: number, length: number]) => {
+    ctx.fillStyle = line
+    for (let i = 0; i < n; i++) {
+      const [width, length] = size(i)
+      ctx.fillRect(-width / 2, -r, width, length)
+      ctx.rotate(turn / n)
     }
   }
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+
+  // The lanyard runs through the bow and off both sides of the print.
+  const cord = new Path2D(
+    'M-30 486 C130 470 190 350 268 226 C350 96 470 40 598 66 C720 88 770 176 868 190 C960 202 1010 130 1110 96',
+  )
+  tube(cord, 32, c.run)
+  ctx.lineWidth = 3
+  ctx.strokeStyle = line
+  ctx.stroke(cord)
+
+  ctx.translate(540, 383)
+  ctx.rotate(0.2)
+  tube(new Path2D('M-37 -262 C-78 -300 -52 -346 0 -346 C52 -346 78 -300 37 -262'), 20, c.bike)
+  shape('M-17 -240 V-272 H17 V-240 Z', c.bike)
+  shape('M-24 -304 V-315 Q-24 -321 -18 -321 H18 Q24 -321 24 -315 V-304 Z', c.accent)
+  shape(
+    'M-34 -298 Q-34 -304 -28 -304 H28 Q34 -304 34 -298 V-274 Q34 -268 28 -268 H-28 Q-34 -268 -34 -274 Z',
+    face,
+  )
+  ctx.fillStyle = line
+  for (let x = -24; x <= 24; x += 8) ctx.fillRect(x - 1.5, -298, 3, 24)
+  // The split pusher sits on the shoulder.
+  ctx.save()
+  ctx.rotate(-0.7)
+  shape('M-11 -238 V-262 H11 V-238 Z', c.bike)
+  shape('M-22 -260 V-270 Q-22 -276 -16 -276 H16 Q22 -276 22 -270 V-260 Z', c.accent)
   ctx.restore()
-  ctx.translate(540, 355)
-  ctx.rotate(0.21)
-  circle(0, -265, 57, ink)
-  circle(0, -265, 44, paper)
-  rect(-19, -277, 38, 76, ink)
-  rect(-43, -293, 86, 36, ink)
-  for (let x = -36; x <= 36; x += 9) rect(x, -288, 4, 25, paper)
-  for (const side of [-1, 1]) {
-    ctx.save()
-    ctx.rotate(0.68 * side)
-    rect(-18, -266, 36, 60, ink)
-    rect(-36, -279, 72, 31, ink)
-    rect(-29, -273, 58, 17, side < 0 ? bike : run)
-    ctx.restore()
-  }
-  circle(0, 13, 259, ink)
-  circle(0, 8, 254, paper)
-  circle(0, 0, 254, ink)
-  circle(0, 0, 246, bike)
-  circle(0, 0, 235, ink)
-  circle(0, 0, 226, paper)
-  // Seconds saved, shaded on the scale from the new split to the old best.
-  const split = turn * (seconds / 60)
-  if (saved && saved < 60) {
-    ctx.strokeStyle = run
-    ctx.lineWidth = 48
+
+  disc(0, 246, c.bike, 6)
+  disc(0, 222, face, 5)
+
+  const split = seconds % 60
+  const gap = saved && saved < 60 ? saved : 0
+  const angle = (s: number) => (turn * s) / 60
+  if (gap) {
+    ctx.strokeStyle = c.run
+    ctx.lineWidth = 26
+    ctx.lineCap = 'butt'
     ctx.beginPath()
-    ctx.arc(0, 0, 197, split - Math.PI / 2, split + turn * (saved / 60) - Math.PI / 2)
+    ctx.arc(0, 0, 197, angle(split) - Math.PI / 2, angle(split + gap) - Math.PI / 2)
     ctx.stroke()
   }
-  for (let i = 0; i < 60; i++) {
-    ctx.save()
-    ctx.rotate((turn * i) / 60)
-    const major = i % 5 === 0
-    const w = major ? 10 : 4
-    rect(-w / 2, -211, w, major ? 34 : 16, ink)
-    ctx.restore()
-  }
-  const hand = (angle: number, length: number, width: number, color: string) => {
-    ctx.save()
-    ctx.rotate(angle)
-    ctx.fillStyle = color
-    ctx.beginPath()
-    ctx.moveTo(-width, length / 5)
-    ctx.lineTo(0, -length)
-    ctx.lineTo(width, length / 5)
-    ctx.closePath()
-    ctx.fill()
-    ctx.restore()
-  }
+  ticks(120, 210, i => (i % 10 === 0 ? [7, 26] : i % 2 === 0 ? [3.5, 18] : [1.5, 10]))
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `500 37px ${font}`
+  for (let s = 5; s <= 60; s += 5)
+    ctx.fillText(String(s), 157 * Math.sin(angle(s)), 3 - 157 * Math.cos(angle(s)))
+  ctx.textBaseline = 'alphabetic'
+
   ctx.save()
-  ctx.translate(0, -97)
-  circle(0, 0, 58, ink)
-  circle(0, 0, 53, swim)
-  for (let i = 0; i < 12; i++) {
-    ctx.rotate(turn / 12)
-    rect(-2, -47, 4, 10, paper)
-  }
-  hand((seconds / 3600) * turn, 40, 5, ink)
-  circle(0, 0, 8, paper)
+  ctx.translate(0, 83)
+  disc(0, 51, c.swim, 4)
+  ticks(12, 45, i => (i % 3 === 0 ? [5, 13] : [2.5, 8]))
+  ctx.rotate(angle(Math.floor(seconds / 60)))
+  shape('M-4 10 L-1.5 -40 H1.5 L4 10 Z', line, 2)
   ctx.restore()
-  // The hand rests on the split, then runs one minute back round to it.
-  const sweep = Math.max(0, (phase - 0.4) / 0.6)
-  const angle = split + turn * sweep * sweep * (3 - 2 * sweep)
-  hand(angle, 207, 12, ink)
-  hand(angle, 199, 7, c.accent)
-  circle(0, 0, 19, ink)
-  circle(0, 0, 10, run)
+
+  // Rest on the result, fly back to twelve, then run the last minute again.
+  const back = Math.min(1, Math.max(0, (phase - 0.4) / 0.05))
+  const run = Math.max(0, (phase - 0.47) / 0.5) * (split + gap)
+  const hand = (stop: number, color: string) => {
+    const home = stop > 30 ? 60 : 0
+    const at =
+      phase < 0.47 ? stop + (home - stop) * back * back * (3 - 2 * back) : Math.min(stop, run)
+    ctx.save()
+    ctx.rotate(angle(at))
+    shape('M-7 36 L-3 -203 H3 L7 36 Z', color, 3)
+    disc(38, 11, color, 3)
+    ctx.restore()
+  }
+  if (gap) hand(split + gap, line)
+  hand(split, c.accent)
+  disc(0, 15, line, 2)
+  disc(0, 6, face, 1)
 }
 
 export function drawWeek(

@@ -91,21 +91,29 @@ function stays(ctx: Pen, c: WrappedPalette) {
   part(ctx, 'M-6 0L-3 -5.2H3L6 0L3 5.2H-3Z', c.paper)
 }
 
-function s5(ctx: Pen, c: WrappedPalette, phase: number, x: number, y: number, scale: number) {
+function s5(
+  ctx: Pen,
+  c: WrappedPalette,
+  phase: number,
+  gear: number | undefined,
+  x: number,
+  y: number,
+  scale: number,
+) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(scale, scale)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
   frame(ctx, c)
-  drive(ctx, { ...c, bike: '#969795' }, phase)
+  drive(ctx, { ...c, bike: '#969795' }, phase, gear)
   stays(ctx, c)
   ctx.restore()
 }
 
-export function drawBike(ctx: Pen, c: WrappedPalette, phase: number) {
-  s5(ctx, c, phase, 212, 179, 2.04)
+export function drawBike(ctx: Pen, c: WrappedPalette, phase: number, gear?: number) {
+  s5(ctx, c, phase, gear, 201, 186, 1.615)
 }
-export function drawWatts(ctx: Pen, c: WrappedPalette, phase: number) {
-  s5(ctx, c, phase, 134, 445, 0.862)
+export function drawWatts(ctx: Pen, c: WrappedPalette, phase: number, gear?: number) {
+  s5(ctx, c, phase, gear, 144, 432, 0.833)
 }

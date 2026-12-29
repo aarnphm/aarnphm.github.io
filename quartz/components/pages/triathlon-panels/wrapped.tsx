@@ -50,6 +50,25 @@ export const WrappedPanel = ({ years = [] }: { years?: WrappedYear[] }) => (
         </header>
         <div class="tri-wrap-print">
           <canvas width="1080" height="1350" role="img" aria-label="triathlon wrapped" />
+          <div class="tri-wrap-gears" role="group" aria-label="rear shifting" hidden>
+            <button
+              type="button"
+              data-shift-down
+              aria-label="shift down, easier gear"
+              aria-keyshortcuts="ArrowDown"
+            >
+              ↓ easier
+            </button>
+            <span aria-live="polite" aria-atomic="true" />
+            <button
+              type="button"
+              data-shift-up
+              aria-label="shift up, harder gear"
+              aria-keyshortcuts="ArrowUp"
+            >
+              harder ↑
+            </button>
+          </div>
         </div>
         <div class="tri-wrap-intro" aria-live="polite" aria-atomic="true" />
         <div class="tri-wrap-index" role="group" aria-label="choose a poster" />

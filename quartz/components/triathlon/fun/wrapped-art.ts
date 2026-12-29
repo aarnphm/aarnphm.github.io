@@ -1,5 +1,4 @@
 import type { WrappedYear } from '../../../util/triathlon-wrapped'
-import { drawBike } from './wrapped-watts-art'
 
 export interface WrappedPalette {
   paper: string
@@ -313,7 +312,6 @@ export function drawWrappedArt(
   colors: WrappedPalette,
   phase = 0,
 ): void {
-  phase = ((phase % 1) + 1) % 1
   ctx.save()
   switch (kind) {
     case 'streak':
@@ -321,9 +319,6 @@ export function drawWrappedArt(
       break
     case 'swim':
       breakers(ctx, year, colors, phase)
-      break
-    case 'bike':
-      drawBike(ctx, colors, phase)
       break
     case 'run':
       bend(ctx, year, colors, phase)
