@@ -173,6 +173,98 @@
   visibility: visible;
 }
 
+// The readout shares the caption line with the chart's own control, so it must not cover it.
+.tri-elev-wrap:is(
+    .tri-power-balance-chart,
+    .tri-shift-chart,
+    .tri-run-metric-pane,
+    [data-torque-pane='distance']
+  )
+  > .tri-elev-cap {
+  flex-wrap: wrap;
+
+  // Narrow, it covers the title and summary, and reserves the control's width at the end.
+  > :is(.tri-fig-readout, .tri-cycling-watts-readout) {
+    top: 0;
+    inset-inline: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    height: auto;
+    min-height: 100%;
+    padding: 0;
+    padding-inline-end: 5.4rem;
+    transform: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: normal;
+    text-align: left;
+    background: var(--light);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+
+    // A zero basis keeps the control in place as the readout changes.
+    @container tri-activity (min-width: 48rem) {
+      position: static;
+      order: 1;
+      flex: 1 0 0;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      white-space: nowrap;
+      text-align: right;
+      background: transparent;
+    }
+  }
+
+  > :is(.tri-cycling-chart-modes, .tri-chart-controls, .tri-run-metric-modes) {
+    position: relative;
+    z-index: 3;
+    order: 2;
+    background: var(--light);
+  }
+}
+
+// The select is taller than the text line, and its menu opens over the controls of later charts.
+.tri-elev-wrap.tri-shift-chart > .tri-elev-cap {
+  > :is(.tri-fig-readout, .tri-cycling-watts-readout) {
+    align-content: center;
+  }
+
+  > .tri-shift-settings {
+    z-index: 4;
+
+    @container tri-activity (min-width: 48rem) {
+      z-index: auto;
+    }
+  }
+}
+
+// These readouts outgrow the space beside the legend, so they cover it at every width.
+.tri-elev-wrap.tri-cycling-power > .tri-elev-cap {
+  > .tri-fig-readout {
+    inset-inline: 0;
+    width: auto;
+    max-width: none;
+    padding-inline: 0 5rem;
+    text-align: left;
+  }
+
+  > .tri-chart-controls {
+    position: relative;
+    z-index: 3;
+    background: var(--light);
+  }
+}
+
+.tri-cycling-mode-chart {
+  &[data-cycling-chart-mode='distance'] > .tri-elev-cap > .tri-cycling-watts-readout,
+  &[data-cycling-chart-mode='power'] > .tri-elev-cap > .tri-fig-readout {
+    display: none;
+  }
+}
+
 .tri-power-balance-reference {
   pointer-events: none;
   stroke: color-mix(in srgb, var(--darkgray) 68%, transparent);
@@ -490,39 +582,6 @@
 .tri-shift-hist-ratio {
   color: var(--gray);
   text-align: right;
-}
-
-.tri-shift-chart > .tri-elev-cap--summary,
-.tri-elev-wrap > .tri-elev-cap:has(> .tri-torque-controls) {
-  flex-wrap: wrap;
-
-  > .tri-fig-readout {
-    top: 0;
-    z-index: 2;
-    min-width: 0;
-    width: 100%;
-    padding: 0;
-    transform: none;
-    white-space: normal;
-    text-align: right;
-    background: var(--light);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-
-    // A zero basis keeps the controls in place as the readout changes.
-    @container tri-activity (min-width: 48rem) {
-      position: static;
-      order: 1;
-      flex: 1 0 0;
-      width: auto;
-      white-space: nowrap;
-      background: transparent;
-    }
-  }
-
-  > :is(.tri-shift-settings, .tri-torque-controls) {
-    order: 2;
-  }
 }
 
 .tri-shift-settings {
