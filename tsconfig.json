@@ -22,6 +22,7 @@
   "exclude": [
     "build/**/*.d.ts",
     "worker/**",
+    "harness/instagram-agent/src/**",
     "worker-configuration.d.ts",
     "docs/verification/**/artifacts/**"
   ]

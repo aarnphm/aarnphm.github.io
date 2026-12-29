@@ -1,0 +1,32 @@
+#compdef insta-agent
+
+local curcontext=$curcontext state line
+_arguments -C '1:command:->command' '*::argument:->argument' && return
+
+case $state in
+  command)
+    local -a commands=(
+      'status:Show whether it is running, spend, prompt and what is stored'
+      'pause:Stop polling until resume'
+      'resume:Start polling with a fresh page'
+      'log:Show the newest 1,000 saved messages'
+      'users:Show who is saved and how much each wrote'
+      'login:Store the bot session and start'
+    )
+    _describe 'insta-agent command' commands
+    ;;
+  argument)
+    case $line[1] in
+      log)
+        ((CURRENT == 2)) || return
+        local -a users
+        users=(${(f)"$(insta-agent users 2>/dev/null | python3 -c '
+import json, sys
+for user in json.load(sys.stdin):
+    print("%s:%d messages" % (user["username"], user["messages"]))' 2>/dev/null)"})
+        _describe 'username' users
+        ;;
+      login) ((CURRENT == 2)) && _message 'thread id: the number after /direct/t/' ;;
+    esac
+    ;;
+esac
