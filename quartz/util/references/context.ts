@@ -1,10 +1,11 @@
 import type { QuartzPluginData } from '../../plugins/vfile'
 import type { BuildCtx } from '../ctx'
 import type { ReferenceCatalog, ReferenceCatalogInput } from './catalog-types'
+import { ReloadableWeakMap } from '../module-caches'
 import { getFileExtension } from '../path'
 import { createReferenceCatalog } from './catalog'
 
-const contexts = new WeakMap<
+const contexts = new ReloadableWeakMap<
   BuildCtx,
   {
     files: BuildCtx['allFiles']
@@ -12,7 +13,7 @@ const contexts = new WeakMap<
     catalog: ReferenceCatalog
   }
 >()
-const fileCatalogs = new WeakMap<readonly QuartzPluginData[], ReferenceCatalog>()
+const fileCatalogs = new ReloadableWeakMap<readonly QuartzPluginData[], ReferenceCatalog>()
 
 export function referenceSourcePath(file: QuartzPluginData): string {
   if (file.relativePath) return file.relativePath

@@ -5,6 +5,7 @@ import type { ChangeEvent } from '../../../types/plugin'
 import type { BuildCtx } from '../../../util/ctx'
 import { getDate } from '../../../components/Date'
 import { descriptionToPlainText } from '../../../util/description'
+import { ReloadableWeakMap } from '../../../util/module-caches'
 import {
   FilePath,
   FullSlug,
@@ -128,7 +129,7 @@ export function addFilePageToIndex(ctx: BuildCtx, idx: ContentIndexMap, file: Fi
   })
 }
 
-export const richContentTreeByDetails = new WeakMap<ContentDetails, Root>()
+export const richContentTreeByDetails = new ReloadableWeakMap<ContentDetails, Root>()
 
 type LinkIndexUpdate = { previous: ContentIndexMap; changeEvents: readonly ChangeEvent[] }
 type ReusableContentDetails = Pick<ContentDetails, 'content' | 'richContent' | 'readingTime'> & {

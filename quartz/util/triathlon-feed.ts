@@ -6,6 +6,7 @@ import {
   type FeedDayRow,
   type FeedWeekRow,
 } from '../plugins/stores/analytics'
+import { ReloadableWeakMap, onModuleRelease } from './module-caches'
 import { escapeMarkdownHeading, renderTitledSections } from './triathlon-markdown-data'
 
 const pad = (n: number): string => String(n).padStart(2, '0')
@@ -58,9 +59,15 @@ interface ParsedDataFeed {
 }
 
 let cachedParsedDataFeed: ParsedDataFeed | undefined
-const staticSummaryTailCache = new WeakMap<Analytics, string>()
-const activityMarkdownCache = new WeakMap<FeedActivityRow, WeakMap<object, Map<boolean, string>>>()
-const activityMarkdownNoDetailCache = new WeakMap<FeedActivityRow, Map<boolean, string>>()
+onModuleRelease(() => {
+  cachedParsedDataFeed = undefined
+})
+const staticSummaryTailCache = new ReloadableWeakMap<Analytics, string>()
+const activityMarkdownCache = new ReloadableWeakMap<
+  FeedActivityRow,
+  WeakMap<object, Map<boolean, string>>
+>()
+const activityMarkdownNoDetailCache = new ReloadableWeakMap<FeedActivityRow, Map<boolean, string>>()
 
 function parseDataFeed(dataFeed: string): ParsedDataFeed {
   if (cachedParsedDataFeed?.source === dataFeed) {

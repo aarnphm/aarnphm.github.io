@@ -6,6 +6,7 @@ import { courseDirOf } from '../util/course'
 import { Argv, BuildCtx } from '../util/ctx'
 import { flashcardsSlug, isFlashcardPath } from '../util/flashcards-path'
 import { toPosixPath } from '../util/glob'
+import { onModuleRelease } from '../util/module-caches'
 import { FilePath, joinSegments, slugifyFilePath } from '../util/path'
 
 const markdownExtensions = new Set(['.md', '.base', '.canvas'])
@@ -18,6 +19,9 @@ export const isMarkdownPath = (fp: string): boolean =>
 export const isTestPath = (fp: string): boolean => testPathPattern.test(toPosixPath(fp))
 
 let derivedPaths: { source: FilePath[]; markdown: FilePath[]; files: FilePath[] } | undefined
+onModuleRelease(() => {
+  derivedPaths = undefined
+})
 
 export const derivePaths = (argv: Argv, allFiles: FilePath[]) => {
   if (derivedPaths?.source === allFiles) return derivedPaths

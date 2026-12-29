@@ -2,7 +2,10 @@ import { Cite } from '@citation-js/core'
 import { XMLParser } from 'fast-xml-parser'
 import fs from 'node:fs/promises'
 import type { QuartzEmitterPlugin } from '../../types/plugin'
+import { onModuleRelease } from '../../util/module-caches'
 import { joinSegments, QUARTZ } from '../../util/path'
+import '@citation-js/plugin-bibtex'
+import '@citation-js/plugin-doi'
 import {
   ArxivMeta,
   ARXIV_HEADERS,
@@ -25,8 +28,6 @@ import {
   UNVERIFIED_TTL,
   VERIFIED_TTL,
 } from '../stores/citations'
-import '@citation-js/plugin-bibtex'
-import '@citation-js/plugin-doi'
 import { write } from './helpers'
 
 interface Options {
@@ -137,6 +138,9 @@ function replaceBibtexKey(bibtex: string, key: string): string {
 }
 
 let bibLibraryCache: { signature: string; content: string; items: any[] } | undefined
+onModuleRelease(() => {
+  bibLibraryCache = undefined
+})
 
 async function bibLibrary(bibliography: string) {
   const signature = await fs.stat(bibliography).then(

@@ -8,6 +8,7 @@ import { mapConcurrent, defaultIoConcurrency } from '../../util/async-pool'
 import { rgbToHex, spineInk } from '../../util/base/bookcase/geometry'
 import jackets from '../../util/base/bookcase/jackets.json'
 import { BuildCtx } from '../../util/ctx'
+import { onModuleRelease } from '../../util/module-caches'
 import {
   FilePath,
   FullSlug,
@@ -48,6 +49,9 @@ const jacketEntries: Jacket[] = jackets.entries
 
 const pending = new Map<string, Promise<Cover | null>>()
 let slugIndex: { source: FilePath[]; map: Map<string, FilePath> } | undefined
+onModuleRelease(() => {
+  slugIndex = undefined
+})
 
 function sourceFor(ctx: BuildCtx, slug: string): FilePath | undefined {
   if (slugIndex?.source !== ctx.allFiles) {

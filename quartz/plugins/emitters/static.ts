@@ -2,6 +2,7 @@ import type { ChangeEvent } from '../../types/plugin'
 import { QuartzEmitterPlugin } from '../../types/plugin'
 import { defaultIoConcurrency, mapConcurrent } from '../../util/async-pool'
 import { glob } from '../../util/glob'
+import { onModuleRelease } from '../../util/module-caches'
 import { emitOutputAsset, removeOutputAsset, type OutputAssetClaim } from '../../util/output-assets'
 import { FilePath, QUARTZ, joinSegments } from '../../util/path'
 import { logBuildSpan, PerfTimer } from '../../util/perf'
@@ -9,6 +10,9 @@ import { logBuildSpan, PerfTimer } from '../../util/perf'
 const staticPath = joinSegments(QUARTZ, 'static')
 const staticPathPrefix = `${staticPath}/`
 let staticFileCache: FilePath[] | undefined
+onModuleRelease(() => {
+  staticFileCache = undefined
+})
 
 function staticRelativePath(changeEvent: ChangeEvent): FilePath | undefined {
   if (!changeEvent.path.startsWith(staticPathPrefix)) {

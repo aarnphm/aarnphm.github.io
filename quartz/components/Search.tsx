@@ -6,6 +6,7 @@ import {
   QuartzComponentProps,
 } from '../types/component'
 import { classNames } from '../util/lang'
+import { releasedOnReload } from '../util/module-caches'
 import { SEARCH_QUERY_PLACEHOLDER } from '../util/search-completion'
 // @ts-ignore
 import script from './scripts/search.inline'
@@ -17,7 +18,7 @@ export interface SearchOptions {
 }
 
 const defaultOptions: SearchOptions = { enablePreview: true, includeButton: true }
-const searchInnerHtmlCache = new Map<string, string>()
+const searchInnerHtmlCache = releasedOnReload(new Map<string, string>())
 
 export default ((userOpts?: Partial<SearchOptions>) => {
   const opts = { ...defaultOptions, ...userOpts }

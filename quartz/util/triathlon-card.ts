@@ -273,13 +273,14 @@ export {
   buildDaySleepAnalytics,
   sleepSupplementMetrics,
 } from './triathlon-card/day-analytics'
+import { ReloadableWeakMap } from './module-caches'
 export { buildDayPageTabs, dayTrackPages } from './triathlon-card/day-track'
 
-const dayDetailsByMap = new WeakMap<
+const dayDetailsByMap = new ReloadableWeakMap<
   DayCardPayload['details'],
   Map<string, StravaActivityDetail[]>
 >()
-const recentLocationByMap = new WeakMap<DayCardPayload['details'], string | undefined>()
+const recentLocationByMap = new ReloadableWeakMap<DayCardPayload['details'], string | undefined>()
 
 const dayDetails = (payload: DayCardPayload, dateIso: string): StravaActivityDetail[] => {
   let byDate = dayDetailsByMap.get(payload.details)

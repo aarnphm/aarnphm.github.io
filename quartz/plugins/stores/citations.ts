@@ -1,3 +1,4 @@
+import { releasedOnReload } from '../../util/module-caches'
 import { isRecord, readString } from '../../util/type-guards'
 import { hostnameMatches } from '../../util/url'
 
@@ -39,7 +40,11 @@ export const UNVERIFIED_TTL = 24 * 60 * 60 * 1000
 
 export const ARXIV_HEADERS = { 'User-Agent': 'curl/8.7.1' }
 
-export const cacheState: CacheState = { documents: new Map(), papers: new Map(), dirty: false }
+export const cacheState: CacheState = {
+  documents: releasedOnReload(new Map()),
+  papers: releasedOnReload(new Map()),
+  dirty: false,
+}
 
 const ARXIV_ID_PATTERN = String.raw`(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]+)?\/\d{7})`
 const ARXIV_ID_REGEX = new RegExp(`^${ARXIV_ID_PATTERN}(?:v\\d+)?$`, 'i')

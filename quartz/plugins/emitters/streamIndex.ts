@@ -20,6 +20,7 @@ import { isDevelopmentBuild } from '../../util/build-mode'
 import { componentSourceNames } from '../../util/component-source'
 import { BuildCtx, contentDataFor } from '../../util/ctx'
 import { descriptionToPlainText } from '../../util/description'
+import { ReloadableWeakMap } from '../../util/module-caches'
 import { joinSegments, pathToRoot, type FullSlug } from '../../util/path'
 import { EncryptedPayload, encryptContent, resolveProtectedPassword } from '../../util/protected'
 import {
@@ -63,7 +64,7 @@ const streamDay = (iso: string | null | undefined): Date | undefined => {
   return parts ? new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12)) : undefined
 }
 
-const entryPlainTextCache = new WeakMap<StreamEntry['content'], string>()
+const entryPlainTextCache = new ReloadableWeakMap<StreamEntry['content'], string>()
 
 const entryPlainText = (entry: StreamEntry): string => {
   let body = entryPlainTextCache.get(entry.content)

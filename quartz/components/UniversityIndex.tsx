@@ -5,6 +5,7 @@ import {
 } from '../types/component'
 import { BuildCtx } from '../util/ctx'
 import { classNames } from '../util/lang'
+import { onModuleRelease } from '../util/module-caches'
 import { FullSlug, resolveRelative } from '../util/path'
 import { UNIVERSITY_SLUG, courseCode, termLabel, universityIndexOf } from '../util/university'
 import style from './styles/university.scss'
@@ -21,6 +22,9 @@ interface Counts {
 const emptyCounts = (): Counts => ({ notes: 0, pdfs: 0, notebooks: 0 })
 
 let counted: { allFiles: BuildCtx['allFiles']; byCourse: Map<string, Counts> } | undefined
+onModuleRelease(() => {
+  counted = undefined
+})
 
 // Notes, PDFs and notebooks per course, counted from every source path: PDFs and
 // notebooks are not in the markdown file list.

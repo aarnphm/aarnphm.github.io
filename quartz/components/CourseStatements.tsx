@@ -9,6 +9,7 @@ import { CourseView, courseDirOf, courseOf } from '../util/course'
 import { BOLD_LEAD, STATEMENT_KINDS, statementRowId, termAnchor } from '../util/course-statements'
 import { classNames } from '../util/lang'
 import { MathText } from '../util/math-text'
+import { ReloadableWeakMap } from '../util/module-caches'
 import { FullSlug, resolveRelative } from '../util/path'
 import { concatenateResources } from '../util/resources'
 import { psetProblems } from './CourseDesk'
@@ -82,7 +83,7 @@ function boldLeads(file: QuartzPluginData, unit: number): Omit<Statement, 'cards
  * anchor (bold leads: cards in that unit's deck naming the term); `usedBy` lists pset problems
  * whose links reach the anchor.
  */
-const statementsCache = new WeakMap<CourseView, Statement[]>()
+const statementsCache = new ReloadableWeakMap<CourseView, Statement[]>()
 
 export function courseStatements(view: CourseView): Statement[] {
   const cached = statementsCache.get(view)

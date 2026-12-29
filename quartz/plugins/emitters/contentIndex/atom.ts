@@ -7,6 +7,7 @@ import { formatDate } from '../../../components/Date'
 import { i18n } from '../../../i18n'
 import { resolveAsset, resolveExtractedStaticResource } from '../../../util/asset-manifest'
 import { escapeHTML } from '../../../util/escape'
+import { ReloadableWeakMap } from '../../../util/module-caches'
 import {
   FilePath,
   FullSlug,
@@ -390,7 +391,10 @@ export async function writePatchedRootAtomFeed(
   return { file: await writeKnownChanged({ ctx, content, slug, ext: '.xml' }), cache: { entries } }
 }
 
-const simplifiedLinkIndexCache = new WeakMap<ContentIndexMap, Map<SimpleSlug, ContentDetails>>()
+const simplifiedLinkIndexCache = new ReloadableWeakMap<
+  ContentIndexMap,
+  Map<SimpleSlug, ContentDetails>
+>()
 
 function lookupSimplifiedLinkIndex(
   linkIndex: ContentIndexMap,

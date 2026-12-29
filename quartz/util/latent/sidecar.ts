@@ -12,6 +12,7 @@ import type {
   LatentTextPart,
   LatentTrackDoc,
 } from './types'
+import { ReloadableWeakMap, releasedOnReload } from '../module-caches'
 import { blockName, blockOf, decodeKnnBlock, decodeTrack, inScope, partName } from './types'
 
 /**
@@ -160,7 +161,7 @@ export interface Sidecar {
 
 // keyed by the pointer's hash too: a rebuild during `--watch` prunes the old hash directory, and a
 // cached reader would keep reading files that are gone
-const cache = new Map<string, Sidecar | null>()
+const cache = releasedOnReload(new Map<string, Sidecar | null>())
 
 function pointerHash(content: string, directory: string): string | null {
   const pointer = path.join(content, directory, 'latent', 'index.json')
@@ -370,7 +371,7 @@ export function docOfRow(sidecar: Sidecar, row: number): LatentDoc {
   return sorted[lo]
 }
 
-const rowIndexCache = new WeakMap<Sidecar, LatentDoc[]>()
+const rowIndexCache = new ReloadableWeakMap<Sidecar, LatentDoc[]>()
 function byRow(sidecar: Sidecar): LatentDoc[] {
   let sorted = rowIndexCache.get(sidecar)
   if (!sorted) {

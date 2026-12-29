@@ -10,6 +10,7 @@ import type {
   Runtime,
 } from '../../../components/scripts/latent-client/runtime'
 import type { Sidecar } from '../sidecar'
+import { releasedOnReload } from '../../module-caches'
 import { VectorEngine } from '../vectors'
 
 /**
@@ -34,7 +35,7 @@ export interface NodeLatent {
   docByRow: Runtime['docByRow']
 }
 
-const cache = new Map<string, NodeLatent>()
+const cache = releasedOnReload(new Map<string, NodeLatent>())
 
 export function nodeLatent(sidecar: Sidecar): NodeLatent {
   const key = sidecar.dir

@@ -1,3 +1,4 @@
+import { onModuleRelease } from './module-caches'
 import { sluggify } from './path'
 
 export const UNIVERSITY_ROOT = 'thoughts/university/'
@@ -50,6 +51,9 @@ export function universityIndexOf(slug: string): { term: string | null } | null 
 }
 
 let folderNames: { paths: readonly string[]; names: Map<string, string> } | undefined
+onModuleRelease(() => {
+  folderNames = undefined
+})
 
 /** Source names of university folders by slug (`…/05-Construction-of-a-Parser` → `05 Construction of a Parser`). */
 export function universityFolderName(paths: readonly string[], folderSlug: string): string {

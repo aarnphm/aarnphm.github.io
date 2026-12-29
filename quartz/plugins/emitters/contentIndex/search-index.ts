@@ -10,6 +10,7 @@ import {
   lexicalPrebuiltKind,
 } from '../../../components/scripts/lexical-search-prebuilt'
 import { defaultIoConcurrency, mapConcurrent } from '../../../util/async-pool'
+import { ReloadableWeakMap } from '../../../util/module-caches'
 import { FilePath, FullSlug, joinSegments } from '../../../util/path'
 import { write, writeKnownChanged } from '../helpers'
 
@@ -119,7 +120,7 @@ function searchChunkManifest(lexical: {
   })
 }
 
-const searchChunksByEntries = new WeakMap<
+const searchChunksByEntries = new ReloadableWeakMap<
   ReadonlyMap<FullSlug, string>,
   Map<string, Map<FullSlug, string>>
 >()

@@ -10,10 +10,11 @@ import { isJcastCanvasNode } from '../../plugins/transformers/jcast/types'
 import { visitJcast } from '../../plugins/transformers/jcast/visitor'
 import { dialectFromMarkdown } from '../../plugins/transformers/ofm/dialect'
 import { dialectSyntax } from '../../plugins/transformers/ofm/dialect-syntax'
+import { ReloadableWeakMap } from '../module-caches'
 import { referenceSourcePath } from '../references/context'
 import { isSearchExcluded } from '../search-exclude'
 
-const cache = new WeakMap<readonly QuartzPluginData[], SearchCorpus>()
+const cache = new ReloadableWeakMap<readonly QuartzPluginData[], SearchCorpus>()
 
 function visible(file: QuartzPluginData): boolean {
   const frontmatter = file.frontmatter

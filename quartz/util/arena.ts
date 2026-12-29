@@ -4,6 +4,7 @@ import type { QuartzComponentProps } from '../types/component'
 import type { FilePath } from './path'
 import { transcludeFinal } from '../components/renderPage'
 import { htmlToJsx } from './jsx'
+import { ReloadableWeakMap } from './module-caches'
 import {
   FullSlug,
   joinSegments,
@@ -32,8 +33,11 @@ interface ArenaNodeInspection {
   hasTransclude: boolean
 }
 
-const arenaNodeInspectionCache = new WeakMap<ElementContent, ArenaNodeInspection>()
-const arenaJsxCache = new WeakMap<ElementContent, Map<string, ReturnType<typeof htmlToJsx>>>()
+const arenaNodeInspectionCache = new ReloadableWeakMap<ElementContent, ArenaNodeInspection>()
+const arenaJsxCache = new ReloadableWeakMap<
+  ElementContent,
+  Map<string, ReturnType<typeof htmlToJsx>>
+>()
 
 function inspectArenaNode(node: ElementContent): ArenaNodeInspection {
   const cached = arenaNodeInspectionCache.get(node)

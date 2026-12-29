@@ -10,6 +10,7 @@ import {
   type EmbedResult,
 } from '../../util/latent/embed/render'
 import { axesSpec, openSidecar } from '../../util/latent/sidecar'
+import { releasedOnReload } from '../../util/module-caches'
 import { scopeHastIds } from '../../util/scope-element-ids'
 import {
   hasHastClass,
@@ -27,8 +28,8 @@ import { type TranscludeScope } from './transclude-scope'
  * anchor on it (site-has-restyle-cost).
  */
 
-const prepared = new Map<string, Promise<EmbedResult | null>>()
-const ready = new Map<string, EmbedResult | null>()
+const prepared = releasedOnReload(new Map<string, Promise<EmbedResult | null>>())
+const ready = releasedOnReload(new Map<string, EmbedResult | null>())
 
 export function isLatentPage(page: QuartzPluginData | undefined): boolean {
   return page?.frontmatter?.pageLayout === 'latent'

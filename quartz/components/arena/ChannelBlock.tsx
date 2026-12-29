@@ -4,6 +4,7 @@ import type { QuartzComponentProps } from '../../types/component'
 import { toArenaJsx, arenaBlockTimestamp } from '../../util/arena'
 import { isArenaPdfUrl } from '../../util/arena-embed'
 import { classNames } from '../../util/lang'
+import { ReloadableWeakMap } from '../../util/module-caches'
 import { FullSlug, slugTag, resolveRelative, joinSegments } from '../../util/path'
 import ArenaModalData from './ArenaModalData'
 import { arenaReferenceText } from './reference-text'
@@ -52,7 +53,7 @@ export interface ArenaChannelSectionsResult {
   indexById: ReadonlyMap<string, number>
 }
 
-const arenaChannelSectionsCache = new WeakMap<
+const arenaChannelSectionsCache = new ReloadableWeakMap<
   ArenaChannel,
   { blocksRef: ArenaBlock[]; length: number; result: ArenaChannelSectionsResult }
 >()
