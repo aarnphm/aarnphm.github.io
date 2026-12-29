@@ -126,6 +126,10 @@ migrations_dir = "migrations/arena-reader"
 binding = "SITE_ANALYTICS"
 dataset = "site_analytics"
 
+# Nightly copy of the finished UTC day from Analytics Engine to D1 (worker/site-analytics/rollup.ts).
+[triggers]
+crons = ["20 0 * * *"]
+
 [browser]
 binding = "BROWSER"
 remote = true
@@ -163,3 +167,10 @@ port = 8080
 ip = "0.0.0.0"
 # The worker sees this host as request.url; without the port, OAuth redirect_uri points at :80.
 host = "localhost:8080"
+
+# Daily history behind /stats: the Plausible import and the nightly rollup (docs/site-analytics.md).
+[[d1_databases]]
+binding = "SITE_ANALYTICS_HISTORY"
+database_name = "SITE_ANALYTICS_HISTORY"
+database_id = "b61de05c-0181-4198-b9a3-bf1b3b6e77c6"
+migrations_dir = "migrations/site-analytics"
