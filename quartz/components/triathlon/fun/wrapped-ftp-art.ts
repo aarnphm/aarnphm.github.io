@@ -1,93 +1,75 @@
 import type { FtpMark } from '../../../util/triathlon-wrapped-progress'
-import type { WrappedPalette } from './wrapped-art'
 import { shortDate } from '../../../util/triathlon-card/metric-text'
-import { matchedSmoothPath } from '../analytics/panels/matched/shared'
+import { annotate, pencil, stage, turn } from './wrapped-paint'
+import { atlases } from './wrapped-plates'
 
-const base = 540
-const strata = 11
+type Pen = CanvasRenderingContext2D
+const cloth = ['balloon-0', 'balloon-1', 'balloon-2', 'balloon-3', 'balloon-4'] as const
 
-// The ridgeline is the actual month-by-month estimate. A summit flag marks its maximum.
-export function drawFtp(
-  ctx: CanvasRenderingContext2D,
-  { paper, ink, bike, swim, accent }: WrappedPalette,
-  phase: number,
-  marks: FtpMark[],
-  mono: string,
-) {
+// One balloon per month, tethered by date and flying as high as that month's estimate.
+// The highest one carries the bike.
+export function drawFtp(ctx: Pen, marks: FtpMark[], phase: number, mono: string) {
+  const put = stage(ctx, 'ftp', atlases.ftp)
+  if (!put) return
   const highest = Math.max(...marks.map(m => m.estimate))
   const span = Math.max(32, highest - Math.min(...marks.map(m => m.estimate)))
   const month = (date: string) => Number(date.slice(5, 7))
   const start = month(marks[0].date)
-  const width = marks.length < 3 ? 580 : 850
+  const width = marks.length < 3 ? 480 : 860
   const steps = (month(marks[marks.length - 1].date) - start + 12) % 12
-  const points = marks.map(m => ({
-    x: steps ? 540 - width / 2 + (width * ((month(m.date) - start + 12) % 12)) / steps : 540,
-    y: 172 + ((highest - m.estimate) * 220) / span,
-    label: shortDate(m.date).split(' ')[0].toLowerCase(),
-  }))
-  const summit = points[marks.findIndex(m => m.estimate === highest)]
-  const left = points[0]
-  const right = points[points.length - 1]
+  const scale = Math.max(0.5, Math.min(1, width / Math.max(1, steps) / 145))
+  const best = marks.findIndex(m => m.estimate === highest)
+  const balloons = marks.map((m, i) => {
+    const x = steps ? 540 - width / 2 + (width * ((month(m.date) - start + 12) % 12)) / steps : 540
+    const sway = phase * turn + i * 1.9
+    return {
+      x,
+      flyX: x + 6 * Math.sin(sway),
+      flyY: 166 + ((highest - m.estimate) * 190) / span + 4 * Math.cos(sway),
+      tilt: 0.025 * Math.sin(sway - 0.6),
+      peg: 498 + 9 * Math.sin(i * 2.3),
+      label: shortDate(m.date).split(' ')[0].toLowerCase(),
+      name: i === best ? ('balloon-best' as const) : cloth[i % cloth.length],
+    }
+  })
 
-  // Each layer keeps the ridge's shape and flattens toward the base, so none of them cross.
-  const layer = (depth: number) => {
-    const y = (value: number) => base - (base - value) * (1 - depth)
-    const ridge = matchedSmoothPath(
-      points.map(p => p.y),
-      i => points[i].x,
-      y,
-    )
-    // Each estimate covers its month, so the ends run flat to the edge of the block.
-    return new Path2D(`M56 ${y(left.y)}${ridge.replace('M', 'L')}L1024 ${y(right.y)}`)
+  const drift = 24 * Math.sin(phase * turn)
+  // The note goes over the lower half of the year.
+  const half = (from: number, to: number) => {
+    const part = balloons.filter(({ x }) => x >= from && x <= to)
+    return part.length ? Math.min(...part.map(b => b.flyY)) : 645
   }
-  const ridge = layer(0)
-  ctx.lineJoin = 'round'
-  ctx.lineCap = 'butt'
-  const body = new Path2D(ridge)
-  body.lineTo(1024, base)
-  body.lineTo(56, base)
-  ctx.fillStyle = bike
-  ctx.fill(body)
-  for (let i = 1; i < strata; i++) {
-    const band = i % 3 === 0
-    ctx.strokeStyle = band ? swim : paper
-    ctx.lineWidth = band ? 9 : 4
-    ctx.stroke(layer(i / strata))
-  }
-  ctx.strokeStyle = ink
-  ctx.lineWidth = 8
-  ctx.stroke(ridge)
+  const left = half(0, 430) >= half(650, 1080)
+  put('cloud-0', (left ? 330 : 750) + drift, 146)
+  put('cloud-1', (left ? 610 : 470) - drift, 100)
+  put('scene', 0, 290)
 
-  ctx.lineWidth = 6
-  ctx.beginPath()
-  ctx.moveTo(summit.x, summit.y)
-  ctx.lineTo(summit.x, summit.y - 139)
-  ctx.stroke()
-  // The cloth is pinned at the pole; the ripple grows toward the fly end.
-  ctx.save()
-  ctx.translate(summit.x, summit.y - 136)
-  ctx.scale(summit.x > 850 ? -1 : 1, 1)
-  const ripple = (x: number) => 11 * (x / 124) * Math.sin(x / 21 - phase * 4 * Math.PI)
-  ctx.beginPath()
-  for (let x = 0; x <= 124; x += 4) ctx.lineTo(x, ripple(x))
-  ctx.lineTo(104, 33 + ripple(104))
-  for (let x = 124; x >= 0; x -= 4) ctx.lineTo(x, 66 + ripple(x))
-  ctx.closePath()
-  ctx.fillStyle = accent
-  ctx.fill()
-  ctx.restore()
-
-  ctx.font = '34px ' + mono
-  ctx.textAlign = 'center'
-  for (const { x, y, label } of points) {
+  ctx.lineCap = 'round'
+  for (const { x, peg, flyX, flyY, name } of balloons) {
+    const hang = flyY + (name === 'balloon-best' ? 194 : 136) * scale
+    ctx.fillStyle = 'rgba(58, 84, 60, .28)'
     ctx.beginPath()
-    ctx.arc(x, y, 13, 0, 2 * Math.PI)
-    ctx.fillStyle = paper
+    ctx.ellipse(x + 26, peg + 2, 30 * scale, 7 * scale, 0, 0, turn)
     ctx.fill()
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 7
+    ctx.strokeStyle = '#8a5a34'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.moveTo(flyX, hang)
+    ctx.quadraticCurveTo(x + 10, (hang + 2 * peg) / 3, x, peg - 6)
     ctx.stroke()
-    ctx.fillStyle = ink
-    ctx.fillText(label, x, 602)
+    ctx.lineWidth = 6
+    ctx.beginPath()
+    ctx.moveTo(x - 2, peg - 8)
+    ctx.lineTo(x + 2, peg + 5)
+    ctx.stroke()
   }
+  for (const { flyX, flyY, tilt, name } of balloons)
+    // Placed by the widest part of the cloth.
+    put(name, flyX, flyY + (name === 'balloon-best' ? 49 : 40) * scale, { scale, angle: tilt })
+
+  ctx.fillStyle = pencil
+  ctx.textAlign = 'center'
+  ctx.font = '28px ' + mono
+  for (const { x, label } of balloons) ctx.fillText(label, x, 574)
+  annotate(ctx, 'altitude in watts', mono, left ? 292 : 1032, 84)
 }

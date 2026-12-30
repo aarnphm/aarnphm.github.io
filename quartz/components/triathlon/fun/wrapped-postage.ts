@@ -1,5 +1,6 @@
 import type { WrappedPlace } from '../../../util/triathlon-wrapped-places'
 import type { WrappedPalette } from './wrapped-art'
+import { printOf } from './wrapped-paint'
 import { plateHeight, plateWidth, relight, type Lamp, type ReliefCard } from './wrapped-relief'
 import { stamp } from './wrapped-stories'
 
@@ -13,39 +14,20 @@ const art = new Map([
   ['Halton Hills', 'halton-hills'],
   ['Bridgetown', 'bridgetown'],
 ])
-const prints = new Map<string, ImageBitmap>()
-const loading = new Map<string, Promise<void>>()
 const width = 312
 const height = 416
 const edge = 14
 const foot = 42
 
 // The brushwork is an SVG of some thirty thousand strokes, kept in place-sources/ and baked
-// ahead of time at twice the size it prints. The bitmap decodes off the main thread.
-async function develop(file: string) {
-  const response = await fetch(`/static/triathlon/places/${file}.webp`)
-  if (response.ok) prints.set(file, await createImageBitmap(await response.blob()))
+// ahead of time at twice the size it prints.
+const card = (name: string) => {
+  const file = art.get(name)
+  return file && 'places/' + file
 }
 
-const cards = (places: WrappedPlace[]) =>
-  places.slice(0, 3).flatMap(({ name }) => art.get(name) ?? [])
-
-/** Resolves once every card in this print is ready; undefined when there is nothing to wait for. */
-export function loadPostage(places: WrappedPlace[]): Promise<unknown> | undefined {
-  const missing = cards(places).filter(file => !prints.has(file))
-  if (!missing.length) return
-  return Promise.all(
-    missing.map(file => {
-      const pending =
-        loading.get(file) ??
-        develop(file)
-          .catch(() => {})
-          .finally(() => loading.delete(file))
-      loading.set(file, pending)
-      return pending
-    }),
-  )
-}
+export const postageFiles = (places: WrappedPlace[]) =>
+  places.slice(0, 3).flatMap(({ name }) => card(name) ?? [])
 
 // Places without a card yet get the hills print.
 function hills(ctx: Pen, c: WrappedPalette, phase: number) {
@@ -121,8 +103,8 @@ export function drawPostage(
   const slots = new Map<ImageBitmap, number>()
   const painted: ReliefCard[] = []
   for (const [i, { name }] of shown.entries()) {
-    const file = art.get(name)
-    const bitmap = file && prints.get(file)
+    const file = card(name)
+    const bitmap = file && printOf(file)
     if (!bitmap) continue
     const left = 540 + (i - (shown.length - 1) / 2) * 348 * scale - (width * scale) / 2
     slots.set(bitmap, painted.length)
@@ -151,8 +133,8 @@ export function drawPostage(
     ctx.beginPath()
     ctx.rect(edge, edge, width, height)
     ctx.clip()
-    const file = art.get(place.name)
-    const print = file && prints.get(file)
+    const file = card(place.name)
+    const print = file && printOf(file)
     if (print) {
       ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(print, edge, edge, width, height)

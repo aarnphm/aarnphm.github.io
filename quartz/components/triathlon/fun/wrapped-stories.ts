@@ -27,7 +27,7 @@ export type WrappedStory = {
   | { id: 'power' }
   | { id: 'pace'; gain: number }
   | { id: 'ftp'; ftp: FtpMark[] }
-  | { id: 'prs'; seconds: number; saved: number | null }
+  | { id: 'prs'; sport: 'run' | 'bike'; seconds: number; saved: number | null }
   | { id: 'week'; week: Weekday[] }
 )
 
@@ -130,6 +130,7 @@ export function wrappedStories(year: WrappedYear, imperial: boolean, gear = 0): 
       : `Fastest ${label(best.label)} split in the ${year.month ? 'month' : 'year'}, on ${shortDate(best.date)}.`
     stories.push({
       id: 'prs',
+      sport: best.sport,
       seconds: best.seconds,
       saved: pr,
       label: pr ? `${sport} PRs` : `${sport} bests`,

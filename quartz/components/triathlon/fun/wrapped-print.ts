@@ -1,9 +1,10 @@
 import type { WrappedYear } from '../../../util/triathlon-wrapped'
 import { drawWrappedArt, type WrappedPalette } from './wrapped-art'
-import { drawStopwatch, drawWeek } from './wrapped-dials'
+import { drawStopwatch } from './wrapped-dials'
 import { drawFtp } from './wrapped-ftp-art'
 import { drawRacePace } from './wrapped-pace-art'
-import { drawPostage, loadPostage } from './wrapped-postage'
+import { isPainting, loadPaint, paintingFiles } from './wrapped-paint'
+import { drawPostage, postageFiles } from './wrapped-postage'
 import { lampOver } from './wrapped-relief'
 import { stamp, type WrappedStory } from './wrapped-stories'
 import { drawBike, drawWatts } from './wrapped-watts-art'
@@ -100,7 +101,7 @@ export function printWrapped(
     ctx.fillRect(0, 0, 1080, 645)
     switch (story.id) {
       case 'ftp':
-        drawFtp(ctx, palette, phase, story.ftp, mono)
+        drawFtp(ctx, story.ftp, phase, mono)
         break
       case 'pace':
         drawRacePace(ctx, palette, phase, story.gain, dark)
@@ -115,20 +116,28 @@ export function printWrapped(
         drawPostage(ctx, year.places, palette, phase, mono, lamp)
         break
       case 'prs':
-        drawStopwatch(ctx, palette, phase, story, dark, title)
-        break
-      case 'week':
-        drawWeek(ctx, story, palette, mono)
+        drawStopwatch(ctx, story, phase, mono)
         break
       default:
-        drawWrappedArt(ctx, story.id, year, palette, phase)
+        drawWrappedArt(ctx, story, year, phase, mono)
     }
     ctx.restore()
   }
   current.set(target, paint)
-  if (story.id === 'places')
-    void loadPostage(year.places)?.then(() => {
-      if (last && current.get(target) === paint) paint(...last)
-    })
+  const files = ({ id }: WrappedStory) =>
+    id === 'places'
+      ? postageFiles(year.places)
+      : isPainting(id)
+        ? paintingFiles(id)
+        : id === 'bike' || id === 'power'
+          ? ['wrapped/sheet']
+          : []
+  void (loadPaint(files(story)) ?? Promise.resolve()).then(() => {
+    if (current.get(target) !== paint) return
+    if (last) paint(...last)
+    // Have the next picture ready before the page turns.
+    const next = stories[index + 1]
+    if (next) void loadPaint(files(next))
+  })
   return paint
 }

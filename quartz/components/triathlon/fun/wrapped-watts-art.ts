@@ -1,10 +1,12 @@
 import type { WrappedPalette } from './wrapped-art'
 import { drive } from './wrapped-drive'
 import { disc, part } from './wrapped-dura-ace'
+import { press } from './wrapped-paint'
 
 type Pen = CanvasRenderingContext2D
 
-// The Carnelian finish is the same on the ink and paper prints.
+// The sheet is white in both editions, so the drawing is too.
+const sheet = { paper: '#fbfaf6', ink: '#1c1c1f', bike: '#969795' }
 const red = '#c30605'
 const shade = '#7c0b09'
 const edge = '#ff7560'
@@ -100,20 +102,23 @@ function s5(
   y: number,
   scale: number,
 ) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(scale, scale)
-  ctx.lineJoin = 'round'
-  ctx.lineCap = 'round'
-  frame(ctx, c)
-  drive(ctx, { ...c, bike: '#969795' }, phase, gear)
-  stays(ctx, c)
-  ctx.restore()
+  const colors = { ...c, ...sheet }
+  press(ctx, pen => {
+    pen.save()
+    pen.translate(x, y)
+    pen.scale(scale, scale)
+    pen.lineJoin = 'round'
+    pen.lineCap = 'round'
+    frame(pen, colors)
+    drive(pen, colors, phase, gear)
+    stays(pen, colors)
+    pen.restore()
+  })
 }
 
 export function drawBike(ctx: Pen, c: WrappedPalette, phase: number, gear?: number) {
-  s5(ctx, c, phase, gear, 201, 186, 1.615)
+  s5(ctx, c, phase, gear, 201, 198, 1.615)
 }
 export function drawWatts(ctx: Pen, c: WrappedPalette, phase: number, gear?: number) {
-  s5(ctx, c, phase, gear, 144, 432, 0.833)
+  s5(ctx, c, phase, gear, 205, 419, 0.73)
 }
