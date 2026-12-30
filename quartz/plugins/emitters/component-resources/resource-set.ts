@@ -19,6 +19,7 @@ const pseudoInlineEntry = 'quartz/components/scripts/clipboard-pseudo.inline.ts'
 const clipboardInlineEntry = 'quartz/components/scripts/clipboard.inline.ts'
 const collaborativeCommentsInlineEntry =
   'quartz/components/scripts/collaborative-comments.inline.ts'
+const headingLinkInlineEntry = 'quartz/components/scripts/heading-link.inline.ts'
 const markerInlineEntry = 'quartz/components/scripts/marker.inline.ts'
 const pageStylesInlineEntry = 'quartz/components/scripts/page-styles.inline.ts'
 const performanceDebugInlineEntry = 'quartz/components/scripts/performance-debug.inline.ts'
@@ -97,6 +98,7 @@ async function addGlobalPageResources(ctx: BuildCtx, componentResources: Compone
     pseudoScript,
     clipboardScript,
     collaborativeCommentsScript,
+    headingLinkScript,
     markerScript,
     pageStylesScript,
     performanceDebugScript,
@@ -111,6 +113,7 @@ async function addGlobalPageResources(ctx: BuildCtx, componentResources: Compone
     bundleInlineScript(pseudoInlineEntry),
     bundleInlineScript(clipboardInlineEntry),
     bundleInlineScript(collaborativeCommentsInlineEntry),
+    bundleInlineScript(headingLinkInlineEntry),
     bundleInlineScript(markerInlineEntry),
     bundleInlineScript(pageStylesInlineEntry),
     bundleInlineScript(performanceDebugInlineEntry),
@@ -131,6 +134,7 @@ async function addGlobalPageResources(ctx: BuildCtx, componentResources: Compone
   componentResources.afterDOMLoaded.push(
     pageStylesScript,
     clipboardScript,
+    headingLinkScript,
     pseudoScript,
     protectedScript,
     audioScript,
