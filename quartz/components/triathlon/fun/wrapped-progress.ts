@@ -112,6 +112,8 @@ export function progressStories(
     stories.push({
       id: 'pace',
       gain: baseline ? baseline.value / best.value : 1,
+      splits: [baseline ? split(baseline.value) : null, split(best.value)],
+      unit: imperial ? 'mile' : 'km',
       label: race ? 'race pace' : distance + ' pace',
       value: (baseline ? split(baseline.value) + ' → ' : '') + split(best.value) + unit,
       headline: race

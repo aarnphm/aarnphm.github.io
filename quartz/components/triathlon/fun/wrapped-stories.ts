@@ -29,7 +29,7 @@ export type WrappedStory = {
   | { id: 'words' | 'topics' | 'notes' | 'burst' }
   | { id: Sport | 'year' | 'streak' | 'mix' | 'park' | 'peak' | 'places' }
   | { id: 'power' }
-  | { id: 'pace'; gain: number }
+  | { id: 'pace'; gain: number; splits: [earlier: string | null, best: string]; unit: string }
   | { id: 'ftp'; ftp: FtpMark[] }
   | { id: 'prs'; sport: 'run' | 'bike'; seconds: number; saved: number | null }
   | { id: 'week'; week: Weekday[] }
