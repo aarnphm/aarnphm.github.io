@@ -184,7 +184,8 @@ export async function fakeInstagram() {
       mentionedIds: variables.mentioned_user_ids,
     })
     const image = { text_body: null, content: { __typename: 'SlideMessageImageContent' } }
-    const sent = chat.add('900', text, photo ? image : {})
+    const quoted = { replied_to_message_id: variables.reply_to_message_id }
+    const sent = chat.add('900', text, { ...quoted, ...(photo ? image : {}) })
     if (chat.loseNextResponse) {
       chat.loseNextResponse = false
       return request.socket.destroy()

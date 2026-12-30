@@ -170,14 +170,24 @@ try {
       /your_name,box\n[\s\S]*asker_replies_to,box\nmessage_replied_to,"Sunday 8am, bo/,
     )
   })
-  await check('the log leaves out messages to the bot and its answers', async () => {
+  await check('the log has its own answers, and a catch-up skips questions to it', async () => {
+    const plain = instagram.add('2', 'heading out now')
+    await polls(2)
+    gemini.answer = 'Answer one.'
     const asked = instagram.mention('2', 'and now?')
     await reply(asked)
-    instagram.add('2', 'lol same question', { replied_to_message_id: asked.message_id })
-    await reply(instagram.mention('1', 'and the time?'))
-    const log = gemini.first().split('recent.csv')[1].split('\n\n')[0]
-    assert.match(log, /,Bo Tran,,lol same question/)
-    assert.doesNotMatch(log, /catch me up|and now\?|are you sure|bo drives|and the time/)
+    await polls(2)
+    instagram.add('1', 'lol same question', { replied_to_message_id: asked.message_id })
+    await polls(2)
+    await reply(instagram.mention('2', 'and the time?'))
+    const input = gemini.first()
+    const log = input.split('recent.csv')[1].split('\n\n')[0]
+    const id = text => new RegExp(`^(\\d+),.*${text}`, 'm').exec(log)?.[1]
+    const question = id('and now\\?')
+    assert.match(log, new RegExp(`,box,${question},Answer one\\.$`, 'm'))
+    assert.match(log, new RegExp(`,Ana Lima,${question},lol same question$`, 'm'))
+    assert.ok(!log.includes('and the time'))
+    assert.match(input, new RegExp(`asker_last_message_id,${id(plain.text_body)}\n`))
   })
   await chatTools({ check, reply, instagram, gemini, admin })
   await webAndMedia({ check, reply, until, polls, instagram, gemini, admin })
@@ -205,7 +215,7 @@ try {
     for (const command of ['help?', 'memory?', 'usage?', 'system: <text>', 'system?', 'reset']) {
       assert.ok(text.includes(command), command)
     }
-    assert.match(text, /To follow up, reply to my message\.$/)
+    assert.match(text, /To follow up, mention me or reply to my message\.$/)
     await polls(2)
     assert.equal(instagram.sends.length, sends + 1)
     assert.equal(gemini.calls.length, calls)
@@ -333,7 +343,7 @@ try {
   await check('a long answer is split under the Instagram limit', async () => {
     const from = instagram.sends.length
     gemini.answer = 'This sentence is filler. '.repeat(90)
-    await reply(instagram.mention('2', 'long one'))
+    await reply(instagram.mention('3', 'long one'))
     const parts = await until(
       '3 parts',
       () => instagram.sends.length >= from + 3 && instagram.sends.slice(from),

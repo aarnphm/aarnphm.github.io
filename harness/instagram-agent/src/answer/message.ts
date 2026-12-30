@@ -37,11 +37,10 @@ export function buildInput(options: {
         ]
       : []),
   ]
-  const others = new Set([...members].filter(fbid => fbid !== self.fbid))
   return [
     ...(summary ? [`chat.csv (older messages, up to the last time in it)\n${summary}`] : []),
     `facts.csv\n${toCsv(['field', 'value'], facts)}`,
-    `people.csv\n${log.peopleCsv(others)}`,
+    `people.csv\n${log.peopleCsv(members)}`,
     `notes.csv\n${notes}`,
     `days.csv\n${log.daysCsv()}`,
     `recent.csv (the newest messages only)\n${log.recentCsv(RECENT)}`,

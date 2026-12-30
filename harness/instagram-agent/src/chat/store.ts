@@ -240,35 +240,22 @@ export class Store {
     return true
   }
 
-  /**
-   * What people wrote to each other up to `until`, oldest first: the bot's own messages and the
-   * ones addressed to it are left out. They stay stored, since replies and retries look them up.
-   */
+  /** Everything that was said before `until`, oldest first, with the bot's own part marked. */
   chatLog(until: number, self: Self) {
-    const toBot = new Set<number>()
     const rows = this.sql
-      .exec<LogRow & { reply_sender: string | null }>(
+      .exec<Omit<LogRow, 'withBot'> & { reply_sender: string | null }>(
         `SELECT m.rowid AS id, m.ts, m.sender, r.rowid AS reply_to, r.sender AS reply_sender,
            m.text || COALESCE(' | seen: ' || m.seen, '') AS text
          FROM messages m LEFT JOIN messages r ON r.id = m.reply_to
-         WHERE m.ts <= ? ORDER BY m.ts, m.rowid`,
+         WHERE m.ts < ? ORDER BY m.ts, m.rowid`,
         until,
       )
       .toArray()
-    for (const row of rows) {
-      const own = row.sender === self.fbid || row.reply_sender === self.fbid
-      if (own || mentions(row.text, self.username)) toBot.add(row.id)
-    }
-    const kept: LogRow[] = rows
-      .filter(row => !toBot.has(row.id))
-      .map(({ id, ts, sender, text, reply_to }) => ({
-        id,
-        ts,
-        sender,
-        text,
-        reply_to: reply_to !== null && toBot.has(reply_to) ? null : reply_to,
-      }))
-    return new ChatLog(kept, this.people(), this.at)
+      .map(({ reply_sender, ...row }) => {
+        const own = row.sender === self.fbid || reply_sender === self.fbid
+        return { ...row, withBot: own || mentions(row.text, self.username) }
+      })
+    return new ChatLog(rows, this.people(), this.at)
   }
 
   /**

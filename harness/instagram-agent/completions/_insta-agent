@@ -14,7 +14,7 @@ case $state in
       'ask:Show what it would answer someone, without posting'
       'import:Add older history from an Instagram data export'
       'users:Show who is saved and how much each wrote'
-      'memory:Show how it says the group talks, and the notes people asked for'
+      'memory:Show how it says the group talks, the notes people asked for, and the chat summary'
       'sources:Show the searches and links behind the newest web answers'
       'voice:Relearn how the group talks now, instead of once a day'
       'login:Store the bot session and start'

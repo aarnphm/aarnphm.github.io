@@ -162,7 +162,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     await this.answers.run(instagram, thread, self)
     const backfilling = await this.backfill(instagram, thread.id)
     const newest = Math.max(0, ...thread.page.messages.map(message => message.ts))
-    await this.memory.learn(self.username, newest, () => this.store.chatLog(Date.now(), self))
+    await this.memory.learn(self, newest, () => this.store.chatLog(Date.now(), self))
     return this.nextDelay(thread, backfilling)
   }
 
@@ -218,7 +218,8 @@ export class ChatAgent extends DurableObject<AgentEnv> {
   }
 
   memories() {
-    return { voice: this.memory.voice(), notes: this.memory.notes() }
+    const { memory } = this
+    return { voice: memory.voice(), notes: memory.notes(), tree: memory.summary().split('\n') }
   }
 
   /** What the newest web answers were based on. */
@@ -231,7 +232,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     const self = this.store.get('self')
     if (!self) return { error: 'it has not read the chat yet' }
     const log = this.store.chatLog(Date.now(), self)
-    return { voice: await this.memory.learnVoice(self.username, log) }
+    return { voice: await this.memory.learnVoice(self, log) }
   }
 
   importHistory(messages: ImportedMessage[]) {

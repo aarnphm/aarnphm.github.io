@@ -62,7 +62,7 @@ Commands, after @${username}:
 - system: <text> sets how I act for everyone
 - system? shows that, and reset clears it
 
-I read the whole chat, but not messages to me or my own answers. To follow up, reply to my message.`
+I read the whole chat, including my own answers. To follow up, mention me or reply to my message.`
 
 export function parseCommand(text: string, username: string): Command {
   const body = text

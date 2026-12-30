@@ -68,7 +68,10 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
     assert.equal(gemini.voices.length, 1)
     // The first look takes in the saved history too.
     const input = gemini.voices[0].input[0].content[0].text
-    assert.match(input, /messages\.csv\n[\s\S]*old message 1\n[\s\S]*ridge trail sunday/)
+    assert.match(
+      input,
+      /messages\.csv \(box is @a\.box\.of\._\)\n[\s\S]*old message 1\n[\s\S]*ridge trail sunday/,
+    )
     await dry('hi')
     const { system_instruction, tools } = gemini.calls.at(-1)
     assert.match(
@@ -144,6 +147,7 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
     const span = ([, level, i]) => [i * 2 ** level, (Number(i) + 1) * 2 ** level]
     await dry('hi')
     const [, view] = /^chat\.csv.*\n([\s\S]*?)\n\nfacts\.csv/.exec(gemini.first())
+    assert.equal((await admin('GET', '/memory')).tree.join('\n'), view)
     const rows = lines(view)
     assert.ok(rows.length > 6 && rows.length < 40, `${rows.length} lines`)
     rows.slice(1).forEach((row, n) => assert.equal(span(row)[0], span(rows[n])[1]))

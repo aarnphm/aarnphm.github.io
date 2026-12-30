@@ -25,6 +25,7 @@ const SYSTEM = (
 - Write at most ${MAX_LINE} characters, on one line, with no heading and nothing around it.
 - Keep what someone could ask about later: plans, decisions, dates, times, places, prices, recommendations, links and what they were about, questions left open, news people shared about themselves, and what was funny.
 - Say who, using the names given. Copy names, numbers and unusual words exactly, since they are what a search will look for. Write "they" for people.
+- When people talked with @${self}, say in a few words what they asked and what @${self} answered, and any correction. Its answers can be wrong, so never give them as something people said or decided.
 - Give a minor topic two or three words rather than leaving it out. Leave out greetings and reactions.
 - Leave out private matters, even when they were shared here: health, sex, relationships, legal trouble, and where someone lives more exactly than the city. Leave out jokes about race, ethnicity, nationality, religion or bodies.
 - Report what was said as said. Do not make a plan look more settled than it was, and do not add anything.

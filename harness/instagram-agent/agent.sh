@@ -6,7 +6,7 @@
 #   insta-agent log [username]      newest 1,000 saved messages
 #   insta-agent ask <username> <text>   what it would answer that person, without posting
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
-#   insta-agent memory              how it says the group talks, and people's notes
+#   insta-agent memory              how it says the group talks, people's notes, and the chat summary
 #   insta-agent voice               relearn how the group talks now, instead of once a day
 #   insta-agent sources             searches and links behind the newest web answers
 #   insta-agent users               who is saved, and how much each wrote

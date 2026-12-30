@@ -119,8 +119,8 @@ export async function chatTools({ check, reply, instagram, gemini, admin }) {
     assert.deepEqual([turns, lookups.length], [3, 3])
   })
 
-  await check('search, read and count page through the log and leave the bot out', async () => {
-    const [found, count, hidden] = await lookUp(
+  await check('search, read and count page through the log, with the bot in it', async () => {
+    const [found, count, own] = await lookUp(
       ['search_chat', { terms: ['filler 1', 'nope'], person: '@BO', limit: 5, context: 0 }],
       ['count_messages', { by: 'person', terms: ['filler'] }],
       ['search_chat', { terms: ['look it up', 'catch me up'] }],
@@ -129,7 +129,7 @@ export async function chatTools({ check, reply, instagram, gemini, admin }) {
     assert.match(found, /^311 messages match \(filler 1: 311; nope: 0\)\. Showing the newest 5\./)
     assert.equal(found.split('\n').length, 7)
     assert.match(count, /person,messages\nBo Tran,1200$/)
-    assert.match(hidden, /^0 messages match/)
+    assert.match(own, /^2 messages match[\s\S]*,box,\d+,"Sunday 8am, bo drives/)
     const id = Number(/\n(\d+),[^\n]*filler 1195\n/.exec(found)[1])
     const [around, forward] = await lookUp(
       ['read_chat', { around_id: id, limit: 5 }],

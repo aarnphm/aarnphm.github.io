@@ -9,6 +9,8 @@ export type LogRow = {
   sender: string
   text: string
   reply_to: number | null
+  /** The bot wrote it, or it was written to the bot. */
+  withBot: boolean
 }
 type Range = { person?: string; after?: string; before?: string }
 
@@ -16,7 +18,7 @@ const MAX_TEXT = 600
 const DAYS = 30
 const fold = (text: string) => text.normalize('NFKC').toLowerCase()
 
-/** What people wrote to each other, oldest first, and the lookups the model can run on it. */
+/** The whole chat, oldest first, and the lookups the model can run on it. */
 export class ChatLog {
   private people: Map<string, Person>
   private position: Map<number, number>
@@ -37,7 +39,8 @@ export class ChatLog {
   }
 
   facts(asker: string) {
-    const last = this.rows.findLast(row => row.sender === asker)
+    // A question to the bot does not show that they had read the chat, so a catch-up starts earlier.
+    const last = this.rows.findLast(row => row.sender === asker && !row.withBot)
     return [
       ['messages_in_log', this.rows.length],
       ['log_starts', this.rows[0] ? this.at(this.rows[0].ts) : 'empty'],
