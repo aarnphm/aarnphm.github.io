@@ -22,8 +22,8 @@ const Playback = () => (
     <button
       type="button"
       data-wrap-play
-      aria-label="advance automatically"
-      title="advance automatically"
+      aria-label="advance automatically with music"
+      title="advance automatically with music"
       aria-pressed="false"
     >
       auto
@@ -59,6 +59,7 @@ export const WrappedPanel = ({ years = [] }: { years?: WrappedYear[] }) => (
         <div class="tri-wrap-share">
           <div class="tri-wrap-controls">
             <div class="tri-wrap-actions" role="group" aria-label="poster actions">
+              {/* Each glyph stands 9px tall, from the labels’ baseline to their ascenders. */}
               <button
                 type="button"
                 data-wrap-invert
@@ -66,20 +67,40 @@ export const WrappedPanel = ({ years = [] }: { years?: WrappedYear[] }) => (
                 aria-pressed="false"
                 title="invert poster colours"
               >
-                <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true">
-                  <circle
-                    cx="10"
-                    cy="10"
-                    r="8.5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                  />
-                  <path d="M10 1.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor" />
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <circle cx="6" cy="5.5" r="4" fill="none" stroke="currentColor" />
+                  <path d="M6 1.5a4 4 0 0 0 0 8Z" fill="currentColor" />
                 </svg>
               </button>
-              <button type="button" data-wrapped-share hidden>
-                share
+              <button
+                type="button"
+                data-wrapped-share
+                hidden
+                aria-label="share poster"
+                title="share poster"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M4.2 4.5H2v5h8v-5H7.8M6 7.2V1.7M3.8 3.9 6 1.7l2.2 2.2" />
+                </svg>
+              </button>
+              <button type="button" data-wrap-music title="play music" aria-label="play music">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="-0.5 0.17 22 22"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M7 4L18 2v12a3 2.5 0 1 1-2-2.36V6L9 7.3V16a3 2.5 0 1 1-2-2.36Z" />
+                  <path d="M5.5 2H9v16.5H5.5zM12 2h3.5v16.5H12z" />
+                </svg>
               </button>
               <button type="button" data-wrapped-save aria-label="save png" title="save png">
                 <span>save&nbsp;</span>png

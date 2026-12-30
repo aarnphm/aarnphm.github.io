@@ -9,10 +9,14 @@
   --wrap-fill: var(--pdf-instrument-selected);
   --pdf-instrument-height: 26px;
   --pdf-instrument-font: var(--text-meta);
+  --pdf-instrument-icon: 12px;
   --pdf-instrument-line: var(--wrap-line);
   --pdf-instrument-surface: var(--ledger-surface);
+  // The narrowest panel that holds the actions and the gears on one line.
+  --wrap-panel: 352px;
 
   @media (pointer: coarse) {
+    --wrap-panel: 0px;
     --pdf-instrument-height: 30px;
     // Room above the heading for its tap areas, which the scroll box would clip.
     padding-block-start: 7px;
@@ -28,7 +32,7 @@
 .tri-wrap {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.22fr) minmax(var(--wrap-panel), 1fr);
   grid-template-areas:
     'print heading'
     'print intro'
@@ -126,7 +130,7 @@
 }
 
 // One column would outgrow the poster, either at finger size or beside a small print.
-@container wrapped (min-width: 680px) and (max-width: 860px) {
+@container wrapped (min-width: 680px) and ((max-width: 860px) or (max-height: 610px)) {
   @include paired-chapters;
 }
 
@@ -134,11 +138,16 @@
   @container wrapped (min-width: 680px) {
     @include paired-chapters;
   }
+  @container wrapped (min-width: 861px) {
+    .tri-wrap {
+      --wrap-panel: 455px;
+    }
+  }
 }
 
 @container wrapped (min-width: 680px) and (max-height: 500px) {
   .tri-wrap {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(var(--wrap-panel), 1fr);
   }
   .tri-wrap > canvas {
     position: sticky;
@@ -293,22 +302,23 @@
   }
 }
 
-// The actions keep their width on every poster. The gears come and go at the far edge.
+// One line, so the chapters above hold still. The actions keep their width on every poster
+// and the gears come and go at the far edge.
 .tri-wrap-controls {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.6rem 0.75rem;
-
-  @media (pointer: coarse) {
-    // Keep the 44 px tap areas of two rows clear of each other.
-    row-gap: 1rem;
-  }
+  column-gap: 0.4rem;
 }
 
 .tri-wrap-actions {
   button:not([hidden]) {
     padding-inline: 0.35rem;
+    &[data-wrap-music]:not([data-playing]) path:last-child,
+    &[data-wrap-music][data-playing] path:first-child {
+      display: none;
+    }
+    &[data-wrap-music],
+    &[data-wrapped-share],
     &[data-wrap-invert] {
       @include instrument.button;
       @media (pointer: coarse) {
@@ -335,9 +345,6 @@
     min-height: 1.3em;
     margin-block-start: 0.35rem;
   }
-  .tri-wrap-intro {
-    min-height: 0;
-  }
 }
 
 @container wrapped (max-width: 355px) {
@@ -346,7 +353,25 @@
   }
 }
 
+// Too narrow for one line. The second line keeps its place while the gears are away.
 @mixin stacked-controls {
+  .tri-wrap-controls {
+    flex-wrap: wrap;
+    row-gap: 0.6rem;
+
+    @media (pointer: coarse) {
+      // Keep the 44 px tap areas of two rows clear of each other.
+      row-gap: 1rem;
+    }
+
+    &:has(.tri-wrap-gears[hidden]) {
+      padding-block-end: calc(var(--pdf-instrument-height) + 0.6rem);
+
+      @media (pointer: coarse) {
+        padding-block-end: calc(var(--pdf-instrument-height) + 1rem);
+      }
+    }
+  }
   .tri-wrap-actions,
   .tri-wrap-gears:not([hidden]) {
     flex: 1 0 100%;
@@ -367,36 +392,34 @@
 }
 
 @media (pointer: fine) {
-  @container wrap-share (max-width: 371px) {
+  @container wrap-share (max-width: 351px) {
     @include stacked-controls;
   }
-  @container wrap-share (min-width: 372px) and (max-width: 579px) {
+  @container wrap-share (min-width: 352px) and (max-width: 609px) {
     @include short-controls;
   }
 }
 
 @media not (pointer: fine) {
-  @container wrap-share (max-width: 449px) {
+  @container wrap-share (max-width: 454px) {
     @include stacked-controls;
   }
-  @container wrap-share (min-width: 450px) and (max-width: 639px) {
+  @container wrap-share (min-width: 455px) and (max-width: 679px) {
     @include short-controls;
   }
 }
 
-@container wrap-share (max-width: 390px) {
+@container wrap-share (max-width: 430px) {
   .tri-wrap-actions [data-wrapped-save] span {
     display: none;
   }
 }
 
-@container wrap-share (max-width: 355px) {
+@container wrap-share (max-width: 395px) {
   .tri-wrap-share .tri-wrap-actions button:not([hidden]) {
     padding-inline: 0.16rem;
   }
-  .tri-wrap-actions:has([data-wrapped-clip]:not([hidden])):has([data-wrapped-share]:not([hidden])) {
-    span {
-      display: none;
-    }
+  .tri-wrap-actions button span {
+    display: none;
   }
 }

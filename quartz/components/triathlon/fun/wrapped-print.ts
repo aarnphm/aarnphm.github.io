@@ -13,6 +13,9 @@ import { drawWriting, isWriting } from './wrapped-writing-art'
 export const wrappedLoopMs = 6000
 export const wrappedFps = 30
 
+export const wrappedPeriod = (year: WrappedYear) =>
+  year.month ? stamp(year.first).split(' ')[0] + ' ' + year.year : String(year.year)
+
 // The latest print on each canvas, so late artwork never lands on a newer poster.
 const current = new WeakMap<HTMLCanvasElement, (cycles: number, gear?: number) => void>()
 
@@ -50,8 +53,7 @@ export function printWrapped(
   ctx.textAlign = 'left'
   ctx.font = '37px ' + mono
   ctx.letterSpacing = '0px'
-  const month = year.month ? stamp(year.first).split(' ')[0].toUpperCase() + ' ' : ''
-  ctx.fillText(`${month}${year.year}  /  ${story.label.toUpperCase()}`, 56, 77)
+  ctx.fillText(story.label.toUpperCase(), 56, 77)
 
   const fit = (text: string, y: number, size: number, width: number, weight: number) => {
     ctx.textAlign = 'left'
@@ -82,7 +84,7 @@ export function printWrapped(
   ctx.font = '37px ' + mono
   ctx.fillText('aarnphm/wrapped', 56, 1314)
   ctx.textAlign = 'right'
-  ctx.fillText(String(year.year), 1024, 1314)
+  ctx.fillText(wrappedPeriod(year).toUpperCase(), 1024, 1314)
 
   // Only repaint the illustration. The same plates drive the live preview and the detached clip.
   // An exported clip has no pointer over it.

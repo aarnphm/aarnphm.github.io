@@ -3,11 +3,11 @@ import type { WrappedYear } from '../../../util/triathlon-wrapped'
 import { triathlonHostLinkUrl, triathlonHostUrl } from '../../../util/triathlon-host'
 import { buildSelect } from '../../controls/select'
 import { initialGear, outerRing, rearCogs } from './wrapped-drive'
-import { printWrapped, wrappedFps, wrappedLoopMs } from './wrapped-print'
+import { setupWrappedMusic } from './wrapped-music'
+import { printWrapped, wrappedFps, wrappedLoopMs, wrappedPeriod } from './wrapped-print'
 import { setupWrappedShare } from './wrapped-share'
 import { stamp, wrappedStories } from './wrapped-stories'
 
-const dwell = 7000
 const shiftMs = 180
 const periodId = (value: WrappedYear) =>
   value.month ? value.year + '.' + value.month : String(value.year)
@@ -20,6 +20,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   const list = pane?.querySelector<HTMLElement>('.tri-wrap-index')
   const edition = pane?.querySelector<HTMLElement>('.tri-wrap-edition')
   const play = pane?.querySelector<HTMLButtonElement>('[data-wrap-play]')
+  const music = pane?.querySelector<HTMLButtonElement>('[data-wrap-music]')
   const motion = pane?.querySelector<HTMLButtonElement>('[data-wrap-motion]')
   const invert = pane?.querySelector<HTMLButtonElement>('[data-wrap-invert]')
   const shifter = pane?.querySelector<HTMLElement>('.tri-wrap-gears')
@@ -30,13 +31,14 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     return null
 
   const editions: WrappedYear[] = JSON.parse(source.textContent ?? '[]')
-  if (!editions.length) return null
+  if (!editions.length || !music) return null
   const events = new AbortController()
   const { signal } = events
   // Opening someone else's poster must never persist their units for the reader.
   let sharedUnit: boolean | undefined
   const imperial = () => sharedUnit ?? siteImperial()
   let year = editions[0]
+  const soundtrack = setupWrappedMusic(pane, music, signal)
   let stories = wrappedStories(year, imperial())
   let index = 0
   let dark = true
@@ -48,7 +50,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   const cycling = () => stories[index].id === 'bike' || stories[index].id === 'power'
   const restingGear = () => (stories[index].id === 'power' ? 0 : initialGear)
   const read = () => wrappedStories(year, imperial(), picked)
-  let timer: number | undefined
+  let cancelCard: (() => void) | undefined
   const hash = () => {
     const rear = cycling() && gear !== restingGear() ? '-' + rearCogs[gear] : ''
     return `#wrapped-${periodId(year)}-${stories[index].id}-${dark ? 'ink' : 'paper'}-${imperial() ? 'mi' : 'km'}${rear}`
@@ -138,8 +140,8 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     { signal },
   )
   const pause = () => {
-    window.clearTimeout(timer)
-    timer = undefined
+    cancelCard?.()
+    cancelCard = undefined
     play.setAttribute('aria-pressed', 'false')
     list.classList.remove('is-playing')
   }
@@ -149,8 +151,8 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     canvas.setAttribute(
       'aria-label',
       [
-        year.year,
         story.label,
+        wrappedPeriod(year),
         story.value,
         story.headline.replace(/\.$/, ''),
         ...story.facts.map(([label, value]) => label + ': ' + value),
@@ -176,6 +178,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   const show = (next: number, publish = true) => {
     stories = read()
     index = (next + stories.length) % stories.length
+    soundtrack.select(stories[index].id)
     gear = picked ?? restingGear()
     updateGears()
     if (publish && standalone) history.replaceState(history.state, '', hash())
@@ -235,21 +238,45 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   edition.replaceChildren(picker.element)
   signal.addEventListener('abort', picker.mount(), { once: true })
   edition.addEventListener('focusin', pause, { signal })
+  const stopAuto = () => {
+    pause()
+    soundtrack.pause()
+  }
+  const startCard = () => {
+    cancelCard?.()
+    const audio = soundtrack.audio
+    let timer: number
+    const schedule = () => {
+      // Reserve one full excerpt plus the start of its loop for the crossfade.
+      const seconds = Number.isFinite(audio.duration) ? audio.duration : 126
+      const dwell = (seconds + 1) * 1000
+      window.clearTimeout(timer)
+      list.style.setProperty('--wrap-dwell', dwell + 'ms')
+      timer = window.setTimeout(advance, dwell)
+    }
+    schedule()
+    if (!audio.paused && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)
+      audio.addEventListener('playing', schedule, { once: true, signal })
+    cancelCard = () => {
+      window.clearTimeout(timer)
+      audio.removeEventListener('playing', schedule)
+    }
+  }
   const advance = () => {
     if (pane.hidden || pane.closest('[aria-hidden="true"]') || index === stories.length - 1)
-      return pause()
+      return stopAuto()
     show(index + 1)
-    timer = window.setTimeout(advance, dwell)
+    startCard()
   }
   play.addEventListener(
     'click',
     () => {
-      if (timer !== undefined) return pause()
+      if (cancelCard) return stopAuto()
       if (index === stories.length - 1) show(0)
+      if (soundtrack.audio.paused) void soundtrack.play()
       play.setAttribute('aria-pressed', 'true')
-      list.style.setProperty('--wrap-dwell', dwell + 'ms')
       list.classList.add('is-playing')
-      timer = window.setTimeout(advance, dwell)
+      startCard()
     },
     { signal },
   )
@@ -270,6 +297,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   const shift = (delta: number) => {
     if (!cycling() || rearCogs[gear + delta] === undefined) return
     pause()
+    sharing.reset()
     picked = gear += delta
     updateGears()
     if (standalone) history.replaceState(history.state, '', hash())
@@ -374,11 +402,16 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
 
   const sharing = setupWrappedShare(pane, () => {
     pause()
+    const audio = soundtrack.audio
     const selected = gear
     settle()
     const story = stories[index]
     return {
       canvas,
+      music:
+        audio.paused || !audio.currentSrc
+          ? undefined
+          : { url: audio.currentSrc, offset: audio.currentTime },
       title: `triathlon wrapped · ${periodId(year)} · ${story.label}`,
       text: [story.value + '.', story.headline, story.caption].filter(Boolean).join(' '),
       drawClip: target => {
@@ -400,12 +433,16 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   document.addEventListener(
     'visibilitychange',
     () => {
-      if (document.hidden) pause()
+      if (document.hidden) {
+        pause()
+        soundtrack.pause()
+      }
       syncMotion()
     },
     { signal },
   )
   const leave = () => {
+    soundtrack.pause()
     pause()
     sharing.reset()
     cancelAnimationFrame(frame)

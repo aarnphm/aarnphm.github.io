@@ -7,9 +7,22 @@ interface WrappedPoster {
   url: string
   drawClip: (target: HTMLCanvasElement) => (phase: number) => void
   filename: string
+  music?: { url: string; offset: number }
 }
 
 const pngType = 'image/png'
+
+function audioMime() {
+  if (typeof MediaRecorder === 'undefined' || typeof AudioContext === 'undefined') return
+  return [
+    'video/mp4;codecs=avc1.42002a,mp4a.40.2',
+    'video/mp4;codecs=avc1,mp4a.40.2',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/mp4',
+    'video/webm',
+  ].find(type => MediaRecorder.isTypeSupported(type))
+}
 
 function posterBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
@@ -56,10 +69,18 @@ export function setupWrappedShare(root: HTMLElement, current: () => WrappedPoste
       typeof navigator.clipboard?.write !== 'function' ||
       (typeof ClipboardItem.supports === 'function' && !ClipboardItem.supports(pngType))
 
+  let cancelClip: (() => void) | null = null
+  let prepared: File | undefined
   let operation = 0
-  const start = () => {
-    const id = ++operation
+  const reset = () => {
+    prepared = undefined
+    cancelClip?.()
+    ++operation
     status?.replaceChildren()
+  }
+  const start = () => {
+    reset()
+    const id = operation
     return (message: string, manualUrl?: string) => {
       if (signal.aborted || id !== operation || !status) return
       status.textContent = message
@@ -78,12 +99,18 @@ export function setupWrappedShare(root: HTMLElement, current: () => WrappedPoste
   share?.addEventListener(
     'click',
     async () => {
-      const report = start()
+      const file = prepared
       const poster = current()
+      if (!file && poster.music) return record(poster, true)
+      const report = start()
       try {
-        await navigator.share(shareData(poster))
+        await navigator.share(file ? { files: [file] } : shareData(poster))
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return
+        if (file) {
+          download(file, file.name)
+          return report('sharing unavailable. video download started')
+        }
         report('sharing unavailable. copy this link:', poster.url)
       }
     },
@@ -150,12 +177,6 @@ export function setupWrappedShare(root: HTMLElement, current: () => WrappedPoste
           'video/webm',
         ].find(type => MediaRecorder.isTypeSupported(type))
       : undefined
-  let cancelClip: (() => void) | null = null
-  const reset = () => {
-    cancelClip?.()
-    ++operation
-    status?.replaceChildren()
-  }
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -165,83 +186,115 @@ export function setupWrappedShare(root: HTMLElement, current: () => WrappedPoste
   )
   window.addEventListener('pagehide', reset, { signal })
   if (clip) clip.hidden = !mime
-  if (clip && mime)
-    clip.addEventListener(
-      'click',
-      () => {
-        if (cancelClip) return
-        const report = start()
-        const { drawClip, filename } = current()
-        const canvas = document.createElement('canvas')
-        canvas.width = 1080
-        canvas.height = 1350
-        let stream: MediaStream | undefined
-        let recorder: MediaRecorder | undefined
-        let frame = 0
-        const release = () => {
-          cancelAnimationFrame(frame)
-          if (recorder) {
-            recorder.onstop = recorder.ondataavailable = recorder.onerror = null
-            if (recorder.state !== 'inactive') recorder.stop()
-          }
-          stream?.getTracks().forEach(track => track.stop())
-          clip.disabled = false
-          cancelClip = null
+  clip?.addEventListener('click', () => record(current(), false), { signal })
+
+  async function record({ drawClip, filename, music }: WrappedPoster, forShare: boolean) {
+    if (cancelClip) return
+    const report = start()
+    const format = music ? audioMime() : mime
+    if (!clip || !format) return report('video unavailable. pause music to share a poster.')
+    const controller = new AbortController()
+    let context: AudioContext | undefined
+    let source: AudioBufferSourceNode | undefined
+    const canvas = document.createElement('canvas')
+    canvas.width = 1080
+    canvas.height = 1350
+    let stream: MediaStream | undefined
+    let recorder: MediaRecorder | undefined
+    let frame = 0
+    const release = () => {
+      controller.abort()
+      cancelAnimationFrame(frame)
+      if (context) void context.close()
+      if (recorder) {
+        recorder.onstop = recorder.ondataavailable = recorder.onerror = null
+        if (recorder.state !== 'inactive') recorder.stop()
+      }
+      stream?.getTracks().forEach(track => track.stop())
+      if (share) share.disabled = false
+      clip.disabled = false
+      cancelClip = null
+    }
+    const fail = () => {
+      release()
+      report('could not save video. use save png.')
+    }
+    try {
+      clip.disabled = true
+      if (share) share.disabled = true
+      cancelClip = release
+      const paint = drawClip(canvas)
+      stream = canvas.captureStream(wrappedFps)
+      if (music) {
+        // Record a private copy at the tap position, even if playback pauses mid-export.
+        report('preparing music…')
+        context = new AudioContext()
+        await context.resume()
+        const response = await fetch(music.url, { signal: controller.signal })
+        if (!response.ok) throw new Error('audio unavailable')
+        const buffer = await context.decodeAudioData(await response.arrayBuffer())
+        if (controller.signal.aborted) return
+        const output = context.createMediaStreamDestination()
+        source = context.createBufferSource()
+        source.buffer = buffer
+        source.loop = true
+        source.connect(output)
+        stream.addTrack(output.stream.getAudioTracks()[0])
+      }
+      recorder = new MediaRecorder(stream, { mimeType: format, videoBitsPerSecond: 6_000_000 })
+      const type = recorder.mimeType || format
+      const chunks: Blob[] = []
+      recorder.ondataavailable = event => {
+        if (event.data.size > 0) chunks.push(event.data)
+      }
+      recorder.onerror = fail
+      recorder.onstop = () => {
+        release()
+        if (!chunks.length) return report('could not save video. use save png.')
+        const ext = type.startsWith('video/mp4') ? '.mp4' : '.webm'
+        const file = new File(chunks, filename.replace(/\.png$/i, ext), {
+          type: type.split(';')[0],
+        })
+        // Encoding outlasts transient activation. A second tap opens the native sheet.
+        if (forShare && navigator.canShare?.({ files: [file] })) {
+          prepared = file
+          return report('video ready. tap share again.')
         }
-        const fail = () => {
-          release()
-          report('could not save video. use save png.')
-        }
+        download(file, file.name)
+        report(
+          forShare ? 'file sharing unavailable. video download started' : 'video download started',
+        )
+      }
+      recorder.start()
+      source?.start(0, music?.offset)
+      paint(0)
+      const began = performance.now()
+      let lastFrame = 0
+      const tick = (now: number) => {
+        if (root.closest('[hidden]') || !clip.getClientRects().length) return reset()
         try {
-          const paint = drawClip(canvas)
-          stream = canvas.captureStream(wrappedFps)
-          recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 })
-          const type = recorder.mimeType || mime
-          const chunks: Blob[] = []
-          recorder.ondataavailable = event => {
-            if (event.data.size > 0) chunks.push(event.data)
+          const elapsed = Math.max(0, now - began)
+          if (elapsed >= wrappedLoopMs) {
+            paint(1)
+            recorder?.stop()
+            return
           }
-          recorder.onerror = fail
-          recorder.onstop = () => {
-            release()
-            if (!chunks.length) return report('could not save video. use save png.')
-            const ext = type.startsWith('video/mp4') ? '.mp4' : '.webm'
-            download(new Blob(chunks, { type }), filename.replace(/\.png$/i, ext))
-            report('video download started')
-          }
-          clip.disabled = true
-          cancelClip = release
-          recorder.start()
-          paint(0)
-          const began = performance.now()
-          let lastFrame = 0
-          const tick = (now: number) => {
-            if (root.closest('[hidden]') || !clip.getClientRects().length) return reset()
-            try {
-              const elapsed = Math.max(0, now - began)
-              if (elapsed >= wrappedLoopMs) {
-                paint(1)
-                recorder?.stop()
-                return
-              }
-              const index = Math.floor((elapsed * wrappedFps) / 1000)
-              if (index > lastFrame) {
-                paint(elapsed / wrappedLoopMs)
-                lastFrame = index
-              }
-              frame = requestAnimationFrame(tick)
-            } catch {
-              fail()
-            }
+          const index = Math.floor((elapsed * wrappedFps) / 1000)
+          if (index > lastFrame) {
+            paint(elapsed / wrappedLoopMs)
+            lastFrame = index
           }
           frame = requestAnimationFrame(tick)
-          report(`saving ${wrappedLoopMs / 1000} seconds of animation…`)
         } catch {
           fail()
         }
-      },
-      { signal },
-    )
+      }
+      frame = requestAnimationFrame(tick)
+      report(`saving ${wrappedLoopMs / 1000} seconds of animation${music ? ' with music' : ''}…`)
+    } catch {
+      if (!controller.signal.aborted) fail()
+    }
+  }
   return {
     reset,
     destroy() {
