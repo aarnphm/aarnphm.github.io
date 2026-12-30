@@ -1112,6 +1112,18 @@ idioms, Québec first where it has its own.
 | to kill two birds with one stone     | {{faire d'une pierre deux coups}}     |                                             |
 | to feel blue                         | {{avoir le cafard}}                   |                                             |
 
+### la fête et l'entraînement
+
+Pratique orale : [le début du sketch](https://www.instagram.com/reel/DgUBdQrgOqe/) et la suite du récit fournie pour l'exercice.
+
+| English                  | Français                 | exemple                                        |
+| ------------------------ | ------------------------ | ---------------------------------------------- |
+| to party                 | {{faire la fête}}        | `Tu faisais la fête.`                          |
+| to throw a party         | {{organiser une fête}}   | `J'ai organisé une fête.`                      |
+| to show up (informal)    | {{se pointer}}           | `Tout le monde s'est pointé avec un chapeau.`  |
+| to do push-ups           | {{faire des pompes}}     | `Ma grand-mère faisait des pompes.`            |
+| to give it one's all     | {{se donner à fond}}     | `Toute la ville se donne à fond.`              |
+
 ## les faux amis
 
 the French look-alike of each English word below means something else. the card gives the English word and asks for the French one; the look-alike sits on the back.
