@@ -5,6 +5,7 @@
 
 import { mountClamps, type ClampFit } from './fr-margins-clamp'
 import { mountInteractions } from './fr-margins-interactions'
+import { leaderStretches } from './fr-margins-leader'
 import { layout, mountNotes, mountReview } from './fr-margins-review'
 import { rootNavSignal } from './root-lifecycle'
 
@@ -15,10 +16,6 @@ const GROUP_GAP = 12
 const STOP = 6
 // stacked elbows take their own trunk columns through the gutter, this far apart
 const STEP = 4
-// where a section's rail stands between the gutter and the number, the leader breaks at the rail
-// and a dash this long resumes before the number, this short of it (Locher's broken leaders)
-const TICK = 6
-const TICK_STOP = 4
 
 const SVG = 'http://www.w3.org/2000/svg'
 
@@ -161,7 +158,8 @@ function mountLayout(article: HTMLElement, signal: AbortSignal) {
       end: { x: number; y: number }
       /** Centres relative to the final top, updated by the clamp's flex-column model. */
       heads: number[]
-      tick?: [number, number]
+      /** past the text's edge: the stretches that carry the leader on to the number */
+      reach?: [number, number][]
       move: (by: number) => void
       fit?: (room: number) => ClampFit
     }
@@ -173,17 +171,6 @@ function mountLayout(article: HTMLElement, signal: AbortSignal) {
       const m = mark.getBoundingClientRect()
       const rect = group.getBoundingClientRect()
       const align = mid(m) - mid(label.getBoundingClientRect())
-      let markX = Math.round(m.left - box.left)
-      const li = anchor.closest<HTMLElement>('li')
-      if (li && getComputedStyle(li).listStylePosition === 'outside') {
-        const list = li.parentElement!.getBoundingClientRect()
-        markX = Math.round(
-          Math.min(
-            list.left,
-            li.getBoundingClientRect().left - 1.5 * parseFloat(getComputedStyle(li).fontSize),
-          ) - box.left,
-        )
-      }
       items.push({
         el: group,
         side: 'left',
@@ -193,10 +180,7 @@ function mountLayout(article: HTMLElement, signal: AbortSignal) {
         right: rect.right,
         heads: [],
         end: { x: -STOP, y: mid(m) - box.top },
-        tick:
-          markX > STOP + TICK + TICK_STOP
-            ? [markX - TICK_STOP - TICK, markX - TICK_STOP]
-            : undefined,
+        reach: leaderStretches(mark, anchor, article, -STOP),
         move: by => {
           group.style.top = `${top + align + by}px`
         },
@@ -278,14 +262,14 @@ function mountLayout(article: HTMLElement, signal: AbortSignal) {
         }
     }
     // entries that point at the same line share one leader: a trunk through the gutter that each
-    // head's arm meets, one stem from the trunk to the target, one dash before the number. The
+    // head's arm meets, one stem from the trunk to the text's edge, one run on to the number. The
     // stroke is translucent, so a stretch drawn twice would read darker than its neighbours
     interface Target {
       side: 'left' | 'right'
       /** where the stem ends and the y of what it points at, in the article's frame */
       x1: number
       y1: number
-      tick?: [number, number]
+      reach?: [number, number][]
       /** each head's y and the entry's near edge, in the article's frame */
       heads: { item: Item; x0: number; y0: number }[]
       lo: number
@@ -303,7 +287,7 @@ function mountLayout(article: HTMLElement, signal: AbortSignal) {
         target = { side: item.side, x1: item.end.x, y1, heads: [], lo: y1, hi: y1, level: 0 }
         targets.set(key, target)
       }
-      target.tick ??= item.tick
+      target.reach ??= item.reach
       // every entry of a group points at the same number: the first level with it, the rest as
       // elbows that meet its line
       for (const head of item.heads) {
@@ -338,7 +322,7 @@ function mountLayout(article: HTMLElement, signal: AbortSignal) {
     }
     const paths = document.createDocumentFragment()
     for (const target of targets.values()) {
-      const { side, x1, y1, tick, heads, level } = target
+      const { side, x1, y1, reach, heads, level } = target
       const dir = side === 'left' ? 1 : -1
       // the trunk stands in the gutter, never past the entries' edge
       const gutter = Math.min(...heads.map(h => Math.abs(h.x0 - x1)))
@@ -349,7 +333,7 @@ function mountLayout(article: HTMLElement, signal: AbortSignal) {
       const below = heads.filter(h => h.y0 > y1).sort((p, q) => q.y0 - p.y0)[0]
       const above = heads.filter(h => h.y0 < y1).sort((p, q) => p.y0 - q.y0)[0]
       let stem = !straight
-      let dash = tick ? `M${tick[0]} ${y1}H${tick[1]}` : ''
+      let onward = (reach ?? []).map(([a, b]) => `M${a} ${y1}H${b}`).join('')
       for (const head of heads) {
         const { item, x0, y0 } = head
         let d =
@@ -359,8 +343,8 @@ function mountLayout(article: HTMLElement, signal: AbortSignal) {
               ? `M${x0} ${y0}H${turn}V${y1}${stem ? `H${x1}` : ''}`
               : `M${x0} ${y0}H${turn}`
         if (head === below || head === above) stem = false
-        d += dash
-        dash = ''
+        d += onward
+        onward = ''
         const path = document.createElementNS(SVG, 'path')
         path.setAttribute('d', d)
         paths.append(path)
