@@ -1,12 +1,10 @@
 import type { WrappedPalette } from './wrapped-art'
 import { drive } from './wrapped-drive'
 import { disc, part } from './wrapped-dura-ace'
-import { press } from './wrapped-paint'
+import { inks, press } from './wrapped-paint'
 
 type Pen = CanvasRenderingContext2D
 
-// The sheet is white in both editions, so the drawing is too.
-const sheet = { paper: '#fbfaf6', ink: '#1c1c1f', bike: '#969795' }
 const red = '#c30605'
 const shade = '#7c0b09'
 const edge = '#ff7560'
@@ -102,7 +100,7 @@ function s5(
   y: number,
   scale: number,
 ) {
-  const colors = { ...c, ...sheet }
+  const colors = { ...c, ...inks, bike: '#969795' }
   press(ctx, pen => {
     pen.save()
     pen.translate(x, y)

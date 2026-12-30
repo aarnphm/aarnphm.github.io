@@ -105,7 +105,7 @@ export function printWrapped(
         drawFtp(ctx, story.ftp, phase, mono)
         break
       case 'pace':
-        drawRacePace(ctx, palette, phase, story.gain, dark)
+        drawRacePace(ctx, palette, phase, story.gain)
         break
       case 'bike':
         drawBike(ctx, palette, cycles, gear)
@@ -136,7 +136,7 @@ export function printWrapped(
       ? postageFiles(year.places)
       : isPainting(id) || isWriting(id)
         ? paintingFiles(id)
-        : id === 'bike' || id === 'power'
+        : id === 'bike' || id === 'power' || id === 'pace'
           ? ['wrapped/sheet']
           : []
   void (loadPaint(files(story)) ?? Promise.resolve()).then(() => {

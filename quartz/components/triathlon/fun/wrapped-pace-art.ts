@@ -1,4 +1,5 @@
 import type { WrappedPalette } from './wrapped-art'
+import { inks, press } from './wrapped-paint'
 
 type Pen = CanvasRenderingContext2D
 const tau = 2 * Math.PI
@@ -168,40 +169,35 @@ function sprayed(ctx: Pen, { paper, foam, line, color, trim }: Colorway) {
 // The ground streams past each shoe at its own pace. Whole cycles per loop keep the seam invisible.
 const cycles = 12
 
-export function drawRacePace(
-  ctx: Pen,
-  c: WrappedPalette,
-  phase: number,
-  gain: number,
-  dark: boolean,
-) {
+export function drawRacePace(ctx: Pen, c: WrappedPalette, phase: number, gain: number) {
+  const { paper, ink } = inks
   const flats: [typeof laced, number, number, number, number, number, string, string][] = [
-    [laced, 96, 106, 1.28, -0.19, cycles, c.swim, c.bike],
-    [sprayed, 380, 300, 1.32, -0.16, Math.round(cycles * gain), c.run, c.accent],
+    [laced, 96, 116, 1.2, -0.19, cycles, c.swim, c.bike],
+    [sprayed, 380, 296, 1.24, -0.16, Math.round(cycles * gain), c.run, c.accent],
   ]
-  // Foam stays pale and its seams dark in both editions.
-  const [line, foam] = dark ? [c.paper, c.ink] : [c.ink, c.paper]
-  for (const [shoe, x, y, scale, tilt, speed, color, trim] of flats) {
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.rotate(tilt)
-    ctx.scale(scale, scale)
-    ctx.lineCap = 'butt'
-    const gap = 150
-    for (const [row, start] of [14, 62, 38, 74].entries()) {
-      const h = 92 + row * 30
-      const dash = 88 - (row % 2) * 34
-      ctx.setLineDash([dash, gap - dash])
-      ctx.lineDashOffset = -start - phase * speed * gap
-      ctx.beginPath()
-      ctx.moveTo(30, h)
-      ctx.lineTo(-130, h)
-      ctx.strokeStyle = row % 2 ? c.ink : trim
-      ctx.lineWidth = row % 2 ? 4 : 7
-      ctx.stroke()
+  press(ctx, pen => {
+    for (const [shoe, x, y, scale, tilt, speed, color, trim] of flats) {
+      pen.save()
+      pen.translate(x, y)
+      pen.rotate(tilt)
+      pen.scale(scale, scale)
+      pen.lineCap = 'butt'
+      const gap = 150
+      for (const [row, start] of [14, 62, 38, 74].entries()) {
+        const h = 92 + row * 30
+        const dash = 88 - (row % 2) * 34
+        pen.setLineDash([dash, gap - dash])
+        pen.lineDashOffset = -start - phase * speed * gap
+        pen.beginPath()
+        pen.moveTo(30, h)
+        pen.lineTo(-130, h)
+        pen.strokeStyle = row % 2 ? ink : trim
+        pen.lineWidth = row % 2 ? 4 : 7
+        pen.stroke()
+      }
+      pen.setLineDash([])
+      shoe(pen, { paper, foam: paper, line: ink, color, trim })
+      pen.restore()
     }
-    ctx.setLineDash([])
-    shoe(ctx, { paper: c.paper, foam, line, color, trim })
-    ctx.restore()
-  }
+  })
 }

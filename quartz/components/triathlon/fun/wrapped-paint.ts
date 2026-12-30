@@ -81,6 +81,9 @@ export function stage<Name extends string>(ctx: Pen, id: string, frames: Record<
   return paper && brush(ctx, id, frames)
 }
 
+/** Printing colours for the sheet, which is white in both editions. */
+export const inks = { paper: '#fbfaf6', ink: '#1c1c1f' }
+
 let plate: CanvasRenderingContext2D | null | undefined
 
 /** Prints flat artwork on the torn paper: it picks up the grain and stops at the torn edge. */
