@@ -22,6 +22,7 @@ insta-agent login <thread-id>         # store the secrets and start
 insta-agent status                    # also: pause, resume, users, log [username], memory, voice
 insta-agent ask <username> "question"  # what it would answer that person, without posting
 insta-agent import <folder>           # older history, from an Instagram export
+insta-agent describe <folder>         # its photos, videos and voice messages
 insta-agent deploy                    # check, deploy, restart; --fast skips the checks
 ```
 
@@ -34,6 +35,8 @@ Tab completion is `completions/_insta-agent`. Link it into a folder on `fpath`, 
 ## Older history
 
 Instagram shows a new member only recent messages. To add the rest, someone who has the whole chat exports it: Accounts Center > Your information and permissions > Export your information, messages only, all time, JSON. Then run `insta-agent import` on the folder of that chat, the one with `message_1.json`. It adds only messages older than what the bot read itself, so running it twice is safe.
+
+`insta-agent describe` takes the same folder. It sends each photo, video and voice message to Gemini once and saves a short note or a transcript with the message, so chat search finds it. It matches messages by their exact time, stops at half of the daily budget, and continues where it stopped when you run it again.
 
 ## How it is built
 

@@ -13,6 +13,7 @@ case $state in
       'log:Show the newest 1,000 saved messages'
       'ask:Show what it would answer someone, without posting'
       'import:Add older history from an Instagram data export'
+      'describe:Describe the photos, videos and voice messages in an export'
       'users:Show who is saved and how much each wrote'
       'memory:Show its notes, reference page and chat summary'
       'sources:Show the searches and links behind the newest web answers'
@@ -23,7 +24,7 @@ case $state in
     ;;
   argument)
     case $line[1] in
-      import) _files -/ ;;
+      import | describe) _files -/ ;;
       deploy) _values 'option' '--fast[skip the checks]' ;;
       memory) _values 'option' '--pretty[draw the notes and the summary tree]' ;;
       log | ask)

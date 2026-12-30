@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import type { AgentEnv } from './env'
 import type { ChatMessage, Thread } from './instagram/data'
 import { Answers } from './answer'
+import { describeFiles, type MediaFile } from './answer/opener'
 import { Budget } from './budget'
 import { isAddressed, type Self } from './chat/commands'
 import { type ImportedMessage, Store } from './chat/store'
@@ -294,6 +295,23 @@ export class ChatAgent extends DurableObject<AgentEnv> {
       this.memory.learnReference(self),
     ])
     return { ...this.memories(false), voice }
+  }
+
+  /** Describes the files of one saved message from an export, unless that was done before. */
+  async describe(ts: number, files: MediaFile[]) {
+    const message = this.store.mediaAt(ts)
+    if (!message) return 'no saved message matches'
+    if (message.seen) return 'already described'
+    // The rest of the day's budget is for answers.
+    if (!this.budget.left(0.5)) return 'half of the daily budget is used, so run it again tomorrow'
+    try {
+      const note = await describeFiles(new Gemini(this.env, this.budget), files)
+      if (!note) return 'Gemini wrote nothing'
+      this.store.saveSeen(message.id, note)
+      return 'described'
+    } catch (error) {
+      return `Gemini failed: ${error instanceof Error ? error.message : String(error)}`
+    }
   }
 
   importHistory(messages: ImportedMessage[]) {

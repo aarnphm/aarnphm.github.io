@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+const MP4 = Buffer.from('\0\0\0\x18ftypM4A clip')
 
 /** Checks of sources, links, photos and reels. They ask as Gia, or as dry runs, which have no limit. */
-export async function webAndMedia({ check, reply, until, polls, instagram, gemini, admin }) {
+export async function webAndMedia(tools) {
+  const { check, reply, until, polls, instagram, gemini, admin, url } = tools
   const ask = async (...turns) => {
     gemini.lookups = turns
     await admin('POST', '/ask', JSON.stringify({ username: 'gia', request: 'look' }))
@@ -176,6 +185,48 @@ export async function webAndMedia({ check, reply, until, polls, instagram, gemin
     await ask([['view_media', { message_id: id, question: 'what colour?' }]])
     assert.equal(gemini.reads.length, from + 2)
     assert.match(gemini.reads.at(-1).input[0].content[0].text, /^what colour\?/)
+  })
+
+  await check('the media of an export is described once, on the message it came with', async () => {
+    const photo = attach('SlideMessageImageContent', { attachments: [file('party.jpg')] })
+    // Two messages from the same millisecond could be mixed up.
+    await new Promise(done => setTimeout(done, 5))
+    const voice = attach('SlideMessageAudioContent', {})
+    await polls(3)
+    const folder = mkdtempSync(join(tmpdir(), 'instagram-media-'))
+    for (const name of ['photos', 'audio']) mkdirSync(join(folder, name))
+    // Some files in an export have no extension.
+    writeFileSync(join(folder, 'photos/123'), JPEG)
+    writeFileSync(join(folder, 'audio/clip.mp4'), MP4)
+    const top = 'your_instagram_activity/messages/inbox/chat_1'
+    const messages = [
+      { timestamp_ms: Number(photo.timestamp_ms), photos: [{ uri: `${top}/photos/123` }] },
+      { timestamp_ms: Number(voice.timestamp_ms), audio_files: [{ uri: `${top}/audio/clip.mp4` }] },
+      { timestamp_ms: 5, photos: [{ uri: `${top}/photos/123` }] },
+      { timestamp_ms: 6, photos: [{ uri: `${top}/../../etc/passwd` }] },
+    ]
+    writeFileSync(join(folder, 'message_1.json'), JSON.stringify({ messages }))
+    const describe = async () => {
+      const script = join(import.meta.dirname, '../describe-media.py')
+      const env = {
+        ...process.env,
+        INSTAGRAM_AGENT_URL: url('/api'),
+        INSTAGRAM_AGENT_TOKEN: 'admin',
+      }
+      return JSON.parse((await promisify(execFile)('python3', [script, folder], { env })).stdout)
+    }
+    const from = gemini.reads.length
+    assert.deepEqual(await describe(), { described: 2, 'no saved message matches': 1 })
+    assert.deepEqual(await describe(), { 'already described': 2, 'no saved message matches': 1 })
+    rmSync(folder, { recursive: true })
+    const reads = gemini.reads.slice(from).map(call => call.input[0].content)
+    const types = reads.map(([, part]) => part.mime_type)
+    assert.deepEqual(types.toSorted(), ['audio/mp4', 'image/jpeg'])
+    const [said] = reads.find(([, part]) => part.type === 'audio')
+    assert.match(said.text, /^Write down exactly what is said/)
+    const image = reads.find(([, part]) => part.type === 'image')[1]
+    assert.equal(image.data, JPEG.toString('base64'))
+    assert.match((await find('[voice message]', 'text'))[0], /\[voice message\] \| seen: read \d+/)
   })
 
   await check('a shared reel is watched at a small size, with its caption', async () => {

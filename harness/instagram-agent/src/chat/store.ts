@@ -284,6 +284,18 @@ export class Store {
     return rowid !== undefined && this.media(rowid) ? rowid : null
   }
 
+  /** The message with a photo, video or voice message that was sent at exactly this time. */
+  mediaAt(ts: number) {
+    const rows = this.sql
+      .exec<{ id: number; text: string; seen: string | null }>(
+        `SELECT rowid AS id, text, seen FROM messages
+         WHERE ts = ? AND text IN ('[photo]', '[photos]', '[video]', '[voice message]')`,
+        ts,
+      )
+      .toArray()
+    return rows.length === 1 ? rows[0]! : null
+  }
+
   saveSeen(rowid: number, text: string) {
     this.sql.exec('UPDATE messages SET seen = ? WHERE rowid = ?', text, rowid)
   }

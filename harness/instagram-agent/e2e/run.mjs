@@ -190,7 +190,7 @@ try {
     assert.match(input, new RegExp(`messages_after_asker_last_wrote,${after}\n`))
   })
   await chatTools({ check, reply, polls, instagram, gemini, admin })
-  await webAndMedia({ check, reply, until, polls, instagram, gemini, admin })
+  await webAndMedia({ check, reply, until, polls, instagram, gemini, admin, url })
   await liveConnection({ check, reply, until, polls, instagram, gemini, admin })
   await formulasAndMemory({ check, reply, until, polls, instagram, gemini, admin })
   await check('@username in a reply becomes a tag, only for people in the chat', async () => {

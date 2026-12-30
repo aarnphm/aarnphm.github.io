@@ -6,6 +6,7 @@
 #   insta-agent log [username]      newest 1,000 saved messages
 #   insta-agent ask <username> <text>   what it would answer that person, without posting
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
+#   insta-agent describe <folder>   describe the photos, videos and voice messages in that export
 #   insta-agent memory [--pretty [line]]   its notes, reference page and chat summary (--pretty draws them)
 #   insta-agent voice               rewrite its notes on the group and each person, and the reference page, now
 #   insta-agent sources             searches and links behind the newest web answers
@@ -105,6 +106,10 @@ case "${1:-}" in
   voice) call POST /voice 90 ;;
   ask) ask "${2:-}" "${3:-}" ;;
   import) import_history "${2:-}" ;;
+  describe)
+    (cd "$from" && INSTAGRAM_AGENT_URL="$url" INSTAGRAM_AGENT_TOKEN="$(cd "$here" && value INSTAGRAM_AGENT_TOKEN)" \
+      python3 "$here/describe-media.py" "${2:?folder with message_1.json}")
+    ;;
   log) call GET "/log${2:+?user=$2}" ;;
-  *) sed -n '2,12p' agent.sh; exit 1 ;;
+  *) sed -n '2,13p' agent.sh; exit 1 ;;
 esac

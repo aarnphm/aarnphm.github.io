@@ -1,3 +1,4 @@
+import type { MediaFile } from './answer/opener'
 import type { ImportedMessage } from './chat/store'
 import type { AgentEnv } from './env'
 import { ChatAgent } from './agent'
@@ -46,6 +47,10 @@ export default {
     }
     if (route === 'POST /import') {
       return Response.json(await chat(env).importHistory(await request.json<ImportedMessage[]>()))
+    }
+    if (route === 'POST /describe') {
+      const { ts, files } = await request.json<{ ts: number; files: MediaFile[] }>()
+      return Response.json({ result: await chat(env).describe(ts, files) })
     }
     if (route === 'POST /pause') return Response.json(await chat(env).pause())
     if (route === 'POST /resume') return Response.json(await (await current(env)).resume())
