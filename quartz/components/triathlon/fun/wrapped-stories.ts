@@ -43,7 +43,8 @@ const duration = (seconds: number) => {
   return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
 }
 
-export function wrappedStories(year: WrappedYear, imperial: boolean): WrappedStory[] {
+/** `gear` counts cogs from the smallest and picks the bike power window. */
+export function wrappedStories(year: WrappedYear, imperial: boolean, gear = 0): WrappedStory[] {
   const { sports, streak, peak, mixed, triple, park, days, places, records } = year
   const distance = (km: number, sport?: Sport) => {
     if (sport === 'swim') return `${format(km * 1000)} m`
@@ -145,7 +146,7 @@ export function wrappedStories(year: WrappedYear, imperial: boolean): WrappedSto
       link: { text: `open the ${sport}`, href: best.href },
     })
   }
-  if (year.progress) stories.push(...progressStories(year.progress, !!year.month, imperial))
+  if (year.progress) stories.push(...progressStories(year.progress, !!year.month, imperial, gear))
   if (places.length) {
     const starts = places.reduce((n, place) => n + place.sessions, 0)
     const home = places[0]

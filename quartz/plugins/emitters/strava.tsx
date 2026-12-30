@@ -164,6 +164,7 @@ export const Strava: QuartzEmitterPlugin<Partial<FullPageLayout>> = userOpts => 
                 elevationM: activity.totalElevationGain,
                 location: payload.details[id]?.location,
                 virtual: payload.details[id]?.virtual,
+                bestEfforts: payload.details[id]?.bestEfforts,
               },
             ]
           }),

@@ -1,6 +1,10 @@
-import type { WrappedProgress } from '../../../util/triathlon-wrapped-progress'
 import type { WrappedStory } from './wrapped-stories'
 import { clock, KM_TO_MI, shortDate } from '../../../util/triathlon-card/metric-text'
+import {
+  wrappedPowerFacts,
+  wrappedPowerSeconds,
+  type WrappedProgress,
+} from '../../../util/triathlon-wrapped-progress'
 import { hms } from '../analytics/shared'
 
 const month = (date: string) => shortDate(date).split(' ')[0]
@@ -8,29 +12,55 @@ const watts = (w: number) => w.toLocaleString('en-US') + ' W'
 const difference = (n: number) =>
   n === 0 ? 'level with' : watts(Math.abs(n)) + (n > 0 ? ' above' : ' below')
 
+const words: Record<number, string> = { 1: 'one', 2: 'two', 3: 'three', 5: 'five', 6: 'six' }
+const effort = (seconds: number) => {
+  const [n, unit] =
+    seconds < 60
+      ? [seconds, 'second']
+      : seconds % 3600
+        ? [seconds / 60, 'minute']
+        : [seconds / 3600, 'hour']
+  const name = words[n] ?? String(n)
+  return { adjective: name + '-' + unit, span: name + ' ' + unit + (n === 1 ? '' : 's') }
+}
+
 export function progressStories(
   { ftp, power, pace, zoneFtp }: WrappedProgress,
   monthly: boolean,
   imperial: boolean,
+  gear: number,
 ) {
   const stories: WrappedStory[] = []
-  if (power) {
-    const { sprint, baseline, curve } = power
-    const change = baseline
-      ? difference(sprint.value - baseline.value) + ' ' + month(baseline.date) + '’s best.'
-      : ''
-    const caption =
-      'Peak five-second power came on ' + shortDate(sprint.date) + (change ? ', ' + change : '.')
+  if (power.length) {
+    const seconds = wrappedPowerSeconds[gear]
+    const best = power.find(mark => mark.seconds === seconds)
+    const { adjective, span } = effort(seconds)
+    const change = best?.baseline
+      ? ', ' +
+        difference(best.value - best.baseline.value) +
+        ' ' +
+        month(best.baseline.date) +
+        '’s best.'
+      : '.'
+    const landmarks = wrappedPowerFacts
+      .flatMap(fact => power.filter(mark => mark.seconds === fact && fact !== seconds))
+      .slice(0, 3)
+      .sort((a, b) => a.seconds - b.seconds)
     stories.push({
       id: 'power',
       label: 'bike power',
-      value: watts(sprint.value),
-      headline: 'for five seconds.',
-      caption,
-      facts: curve.length
-        ? curve.map(p => [p.seconds === 3600 ? '1 hour' : p.seconds / 60 + ' min', watts(p.watts)])
-        : [['date', shortDate(sprint.date).toLowerCase()]],
-      link: { text: 'open the ride', href: sprint.href },
+      value: best ? watts(best.value) : '–',
+      headline: best ? `for ${span}.` : `no ${adjective} effort.`,
+      caption: best
+        ? `Peak ${adjective} power came on ${shortDate(best.date)}${change}`
+        : `No ride here recorded power for ${span}.`,
+      facts: landmarks.length
+        ? landmarks.map(mark => [
+            mark.seconds === 3600 ? '1 hour' : mark.seconds / 60 + ' min',
+            watts(mark.value),
+          ])
+        : [['date', best ? shortDate(best.date).toLowerCase() : '–']],
+      link: best && { text: 'open the ride', href: best.href },
     })
   }
   const last = ftp.at(-1)

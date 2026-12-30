@@ -5,14 +5,14 @@ import type { TriathlonCalendar } from './triathlon-calendar'
 import { shiftIsoDay } from './local-date'
 import { triathlonActivityHref } from './triathlon-date-route'
 import { wrappedPlaces, type WrappedPlace } from './triathlon-wrapped-places'
-import { wrappedProgress, type WrappedProgress } from './triathlon-wrapped-progress'
+import { powerEntries, wrappedProgress, type WrappedProgress } from './triathlon-wrapped-progress'
 import { wrappedRecords, type WrappedRecord } from './triathlon-wrapped-records'
 
 type WrappedActivity = Pick<
   StravaActivityDetail,
   'id' | 'date' | 'sport' | 'distanceKm' | 'movingTimeS' | 'elevationM'
 > &
-  Partial<Pick<StravaActivityDetail, 'location' | 'virtual'>>
+  Partial<Pick<StravaActivityDetail, 'location' | 'virtual' | 'bestEfforts'>>
 
 export interface WrappedSport {
   count: number
@@ -59,8 +59,9 @@ export function wrappedEditions(
     if (month) editions.push({ ...month, month: key.slice(5) })
   }
   const tracked = new Set(details.map(activity => activity.id))
+  const power = powerEntries(details)
   for (const edition of editions) {
-    edition.progress = wrappedProgress(efforts, tracked, calendars, edition)
+    edition.progress = wrappedProgress(efforts, tracked, power, calendars, edition)
     if (edition === editions[0]) edition.progress.zoneFtp = zoneFtp
   }
   return editions

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { ActivityKind } from '../plugins/stores/strava'
+import { rearCogs } from '../components/triathlon/fun/wrapped-drive'
+import { wrappedStories } from '../components/triathlon/fun/wrapped-stories'
+import { emptyBestEfforts } from './best-efforts'
 import { buildHighParkLoops } from './high-park-loops'
-import { buildWrapped } from './triathlon-wrapped'
+import { buildWrapped, wrappedEditions } from './triathlon-wrapped'
+import { wrappedPowerSeconds } from './triathlon-wrapped-progress'
 
 const activity = (
   id: string,
@@ -80,4 +84,59 @@ test('park distance and visits come only from matched cycling laps on included r
   )
   const [year] = buildWrapped([entries[0], entries[2]], loops)
   assert.deepEqual(year.park, { visits: 1, laps: 1, estimated: 0, km: 1.85 })
+})
+
+test('each cog prints the best bike power for its own duration', () => {
+  assert.equal(wrappedPowerSeconds.length, rearCogs.length)
+  const ride = (id: string, date: string, power: [durationS: number, averageWatts: number][]) => ({
+    ...activity(id, date, 'bike', 40, 5400),
+    bestEfforts: {
+      weightKg: null,
+      weightDate: null,
+      distance: [],
+      climbs: [],
+      power: power.map(([durationS, averageWatts]) => ({
+        durationS,
+        averageWatts,
+        startElapsedS: 0,
+        endElapsedS: durationS,
+        wattsPerKg: null,
+        averageHeartRate: null,
+        elevationDeltaM: 0,
+      })),
+    },
+  })
+  const [year] = wrappedEditions(
+    [
+      ride('2', '2026-06-10', [
+        [5, 900],
+        [60, 500],
+        [1200, 270],
+      ]),
+      ride('1', '2026-05-20', [
+        [5, 950],
+        [60, 420],
+        [1200, 230],
+      ]),
+      { ...ride('3', '2026-06-11', [[1200, 400]]), sport: 'run' as const },
+    ],
+    buildHighParkLoops([]),
+    emptyBestEfforts(),
+    [],
+    null,
+  )
+  const card = (cog: number) =>
+    wrappedStories(year, false, rearCogs.indexOf(cog)).find(story => story.id === 'power')
+  assert.equal(card(11)?.value, '950 W')
+  assert.equal(card(11)?.caption, 'Peak five-second power came on May 20.')
+  assert.deepEqual(card(11)?.facts, [
+    ['1 min', '500 W'],
+    ['20 min', '270 W'],
+  ])
+  assert.equal(card(19)?.value, '270 W')
+  assert.equal(card(19)?.headline, 'for 20 minutes.')
+  assert.equal(card(19)?.caption, 'Peak 20-minute power came on Jun 10, 40 W above May’s best.')
+  assert.deepEqual(card(19)?.facts, [['1 min', '500 W']])
+  assert.equal(card(34)?.value, '–')
+  assert.equal(card(34)?.headline, 'no two-hour effort.')
 })

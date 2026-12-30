@@ -25,7 +25,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   const shifter = pane?.querySelector<HTMLElement>('.tri-wrap-gears')
   const up = shifter?.querySelector<HTMLButtonElement>('[data-shift-up]')
   const down = shifter?.querySelector<HTMLButtonElement>('[data-shift-down]')
-  const ratio = shifter?.querySelector('span')
+  const ratio = shifter?.querySelector('[data-gear]')
   if (!pane || !source || !canvas || !intro || !list || !edition || !play || !motion || !invert)
     return null
 
@@ -40,12 +40,17 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   let stories = wrappedStories(year, imperial())
   let index = 0
   let dark = true
+  // Both cycling posters share a chosen cog. Until then the bike rests on the 27 and
+  // power opens on the 11, its five-second sprint.
+  let picked: number | undefined
   let gear = initialGear
   let position = gear
   const cycling = () => stories[index].id === 'bike' || stories[index].id === 'power'
+  const restingGear = () => (stories[index].id === 'power' ? 0 : initialGear)
+  const read = () => wrappedStories(year, imperial(), picked)
   let timer: number | undefined
   const hash = () => {
-    const rear = cycling() && gear !== initialGear ? '-' + rearCogs[gear] : ''
+    const rear = cycling() && gear !== restingGear() ? '-' + rearCogs[gear] : ''
     return `#wrapped-${periodId(year)}-${stories[index].id}-${dark ? 'ink' : 'paper'}-${imperial() ? 'mi' : 'km'}${rear}`
   }
   const updateGears = () => {
@@ -139,15 +144,8 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     list.classList.remove('is-playing')
   }
 
-  const show = (next: number, publish = true) => {
-    stories = wrappedStories(year, imperial())
-    index = (next + stories.length) % stories.length
+  const describe = () => {
     const story = stories[index]
-    updateGears()
-    if (publish && standalone) history.replaceState(history.state, '', hash())
-    invert.setAttribute('aria-pressed', String(!dark))
-    sharing.reset()
-    phase = 0
     canvas.setAttribute(
       'aria-label',
       [
@@ -160,23 +158,32 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
         .filter(Boolean)
         .join('. '),
     )
-    paint()
     render(
       <>
         <div class="tri-wrap-range">
           {stamp(year.first)} – {stamp(year.last)} · {year.year}
         </div>
-        <p>
-          {story.caption}{' '}
-          {story.link && (
-            <a class="internal" href={triathlonHostLinkUrl(story.link.href, location.href)}>
-              {story.link.text} ↗
-            </a>
-          )}
-        </p>
+        <p>{story.caption}</p>
+        {story.link && (
+          <a class="internal" href={triathlonHostLinkUrl(story.link.href, location.href)}>
+            {story.link.text} ↗
+          </a>
+        )}
       </>,
       intro,
     )
+  }
+  const show = (next: number, publish = true) => {
+    stories = read()
+    index = (next + stories.length) % stories.length
+    gear = picked ?? restingGear()
+    updateGears()
+    if (publish && standalone) history.replaceState(history.state, '', hash())
+    invert.setAttribute('aria-pressed', String(!dark))
+    sharing.reset()
+    phase = 0
+    paint()
+    describe()
     render(
       <>
         {stories.map(({ id, label }, i) => (
@@ -263,13 +270,55 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   const shift = (delta: number) => {
     if (!cycling() || rearCogs[gear + delta] === undefined) return
     pause()
-    gear += delta
+    picked = gear += delta
     updateGears()
     if (standalone) history.replaceState(history.state, '', hash())
+    if (stories[index].id === 'power') {
+      // Set the new type now. The chain keeps its place and walks to the cog.
+      stories = read()
+      draw = printWrapped(canvas, year, stories, index, dark)
+      draw(phase, position)
+      describe()
+    }
     if (!animate || !visible) settle()
   }
   up?.addEventListener('click', () => shift(-1), { signal })
   down?.addEventListener('click', () => shift(1), { signal })
+  const turn = (next: number) => {
+    const focusChapter =
+      list.contains(document.activeElement) || shifter?.contains(document.activeElement)
+    choose(next)
+    if (focusChapter) list.querySelector<HTMLButtonElement>('[aria-current]')?.focus()
+  }
+  // Focus usually sits outside the pane, and the site scrolls on j and k. Capture them first.
+  document.addEventListener(
+    'keydown',
+    event => {
+      if (
+        (event.key !== 'j' && event.key !== 'k') ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        pane.hidden ||
+        pane.closest('[aria-hidden="true"]') ||
+        document.querySelector('.link-hint-marker, #palette-container.active')
+      )
+        return
+      const target = event.target instanceof Element ? event.target : null
+      if (
+        (target && edition.contains(target)) ||
+        target?.closest('input, textarea, select, [contenteditable], .search-container')
+      )
+        return
+      event.preventDefault()
+      turn(index + (event.key === 'j' ? 1 : -1))
+      // Narrow panes scroll. Bring the new poster back into view.
+      pane.scrollTop = 0
+    },
+    { signal, capture: true },
+  )
   pane.addEventListener(
     'keydown',
     event => {
@@ -291,16 +340,13 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
       }
       if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'Home' && key !== 'End') return
       event.preventDefault()
-      const focusChapter =
-        list.contains(document.activeElement) || shifter?.contains(document.activeElement)
-      choose(
+      turn(
         key === 'Home'
           ? 0
           : key === 'End'
             ? stories.length - 1
             : index + (key === 'ArrowRight' ? 1 : -1),
       )
-      if (focusChapter) list.querySelector<HTMLButtonElement>('[aria-current]')?.focus()
     },
     { signal },
   )
@@ -394,7 +440,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
         )
         dark = palette !== 'paper'
         const requestedGear = rearCogs.indexOf(Number(teeth))
-        gear = cycling() && requestedGear >= 0 ? requestedGear : initialGear
+        picked = cycling() && requestedGear >= 0 ? requestedGear : undefined
       }
       show(index, false)
       if (document.fonts.status === 'loading')
