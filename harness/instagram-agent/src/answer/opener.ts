@@ -4,6 +4,7 @@ import type { Store } from '../chat/store'
 import type { AgentEnv } from '../env'
 import type { Gemini } from '../gemini'
 import type { InstagramClient } from '../instagram/client'
+import { warn } from '../events'
 import { readBody, timedFetch } from '../http'
 import { integer, list, number, string, strings, text, type Tool, ToolError } from '../tool'
 import { cleanLink, linkKey, type Source } from './links'
@@ -185,7 +186,7 @@ export class Opener {
       return await this.deps.instagram.post(code)
     } catch (error) {
       // The next poll finds out whether the session itself is in trouble.
-      console.warn('post lookup failed:', String(error))
+      warn('post lookup failed:', error)
       throw new ToolError('Instagram did not return this post. It may be private or deleted')
     }
   }

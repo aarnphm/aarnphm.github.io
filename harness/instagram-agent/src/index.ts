@@ -35,6 +35,10 @@ export default {
     if (route === 'GET /log') {
       return Response.json(await chat(env).log(url.searchParams.get('user')))
     }
+    if (route === 'GET /events') {
+      const after = Number(url.searchParams.get('after')) || 0
+      return Response.json(await chat(env).eventsAfter(after))
+    }
     if (route === 'GET /users') return Response.json(await chat(env).users())
     if (route === 'GET /memory') {
       return Response.json(await chat(env).memories(url.searchParams.has('drawn')))

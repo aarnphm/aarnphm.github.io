@@ -1,3 +1,4 @@
+import { warn } from '../events'
 import { readBody, timedFetch } from '../http'
 import { ToolError } from '../tool'
 import { tidyTitle } from './links'
@@ -49,9 +50,9 @@ async function render(browser: BrowserRun, url: string) {
     })
     const body = await response.json<{ success: boolean; result?: string }>()
     if (body.success && body.result) return body.result
-    console.warn('browser could not read a page:', response.status)
+    warn('browser could not read a page:', response.status)
   } catch (error) {
-    console.warn('browser failed:', String(error))
+    warn('browser failed:', error)
   }
   return null
 }

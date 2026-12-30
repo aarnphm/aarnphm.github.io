@@ -4,6 +4,7 @@
 #   insta-agent status | pause | resume
 #   insta-agent deploy [--fast]    check, deploy and restart (--fast skips the checks)
 #   insta-agent log [username]      newest 1,000 saved messages
+#   insta-agent poll [--once] [--json]   follow messages, thinking, tools and problems as they happen
 #   insta-agent ask <username> <text>   what it would answer that person, without posting
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
 #   insta-agent describe <folder>   describe the photos, videos and voice messages in that export
@@ -110,6 +111,10 @@ case "${1:-}" in
     (cd "$from" && INSTAGRAM_AGENT_URL="$url" INSTAGRAM_AGENT_TOKEN="$(cd "$here" && value INSTAGRAM_AGENT_TOKEN)" \
       python3 "$here/describe-media.py" "${2:?folder with message_1.json}")
     ;;
+  poll)
+    INSTAGRAM_AGENT_URL="$url" INSTAGRAM_AGENT_TOKEN="$(value INSTAGRAM_AGENT_TOKEN)" \
+      exec python3 "$here/poll.py" --file "$here/.cache/events.jsonl" "${@:2}"
+    ;;
   log) call GET "/log${2:+?user=$2}" ;;
-  *) sed -n '2,13p' agent.sh; exit 1 ;;
+  *) sed -n '2,/^set /{/^#/p;}' agent.sh; exit 1 ;;
 esac

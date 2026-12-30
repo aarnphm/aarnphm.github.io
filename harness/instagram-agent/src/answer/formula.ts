@@ -1,5 +1,6 @@
 import katex from 'katex'
 import type { Part } from '../instagram/outbox'
+import { warn } from '../events'
 import { readBody } from '../http'
 import { string, text, type Tool, ToolError } from '../tool'
 import { MAX_PART } from './message'
@@ -47,9 +48,9 @@ async function drawFormula(browser: BrowserRun, latex: string) {
       gotoOptions: { waitUntil: 'networkidle0', timeout: 15_000 },
       actionTimeout: 10_000,
     })
-    .catch(error => console.warn('browser failed:', String(error)))
+    .catch(error => warn('browser failed:', error))
   if (!response?.ok || !response.headers.get('content-type')?.startsWith('image/png')) {
-    console.warn('formula not drawn:', response?.status, (await response?.text())?.slice(0, 300))
+    warn(`formula not drawn: ${response?.status}`, await response?.text())
     throw new ToolError('the picture could not be drawn, so write the formula as plain text')
   }
   const png = new Uint8Array(await (await readBody(response, MAX_BYTES)).arrayBuffer())

@@ -11,6 +11,7 @@ case $state in
       'pause:Stop polling until resume'
       'resume:Start polling with a fresh page'
       'log:Show the newest 1,000 saved messages'
+      'poll:Follow what it does live, and save it to a local file'
       'ask:Show what it would answer someone, without posting'
       'import:Add older history from an Instagram data export'
       'describe:Describe the photos, videos and voice messages in an export'
@@ -26,6 +27,7 @@ case $state in
     case $line[1] in
       import | describe) _files -/ ;;
       deploy) _values 'option' '--fast[skip the checks]' ;;
+      poll) _values -w 'option' '--once[fetch what is new and stop]' '--json[print whole events]' ;;
       memory) _values 'option' '--pretty[draw the notes and the summary tree]' ;;
       log | ask)
         ((CURRENT == 2)) || return

@@ -1,4 +1,5 @@
 import type { InstagramClient } from './client'
+import { record, warn } from '../events'
 import {
   ack,
   connectRequest,
@@ -86,7 +87,7 @@ export class Live {
         if (done) open.close()
         else show(true)
       })
-      .catch(error => console.warn('no typing dots:', String(error)))
+      .catch(error => warn('no typing dots:', error))
     const renew = setInterval(() => show(true), TYPING_MS)
     try {
       return await work()
@@ -137,6 +138,7 @@ export class Live {
       },
     )
     this.inbox = stream
+    record('live', { state: 'connected' })
     // Something may have been written while it was opening.
     this.changed()
   }
@@ -166,10 +168,11 @@ export class Live {
     const { inbox } = this
     this.inbox = null
     inbox?.close()
+    record('live', { state: 'closed' })
     if (!problem) return this.changed()
     this.problem = problem
     this.retryAt = Date.now() + this.retryMs * 2 ** Math.min(this.failures++, 5)
-    console.warn('live connection:', problem)
+    warn('live connection:', problem)
   }
 
   private async open(
