@@ -5,6 +5,7 @@ import { KM_TO_MI, M_TO_FT, shortDate } from '../../../util/triathlon-card/metri
 import { triathlonDayHrefFromReference } from '../../../util/triathlon-date-route'
 import { hms } from '../analytics/shared'
 import { progressStories } from './wrapped-progress'
+import { writingStories } from './wrapped-writing'
 
 interface Weekday {
   name: string
@@ -22,7 +23,10 @@ export type WrappedStory = {
   caption: string
   facts: [label: string, value: string][]
   link?: { text: string; href: string }
+  /** First and last day, when they differ from the training log's. */
+  range?: [first: string, last: string]
 } & (
+  | { id: 'words' | 'topics' | 'notes' | 'burst' }
   | { id: Sport | 'year' | 'streak' | 'mix' | 'park' | 'peak' | 'places' }
   | { id: 'power' }
   | { id: 'pace'; gain: number }
@@ -282,5 +286,6 @@ export function wrappedStories(year: WrappedYear, imperial: boolean, gear = 0): 
       link: log,
     })
   }
+  if (year.writing) stories.push(...writingStories(year.writing, !!year.month))
   return stories
 }

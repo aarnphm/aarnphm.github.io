@@ -47,6 +47,7 @@ import {
 } from '../../util/triathlon-preview'
 import { buildStravaActivityIndex } from '../../util/triathlon-shortcut'
 import { wrappedEditions } from '../../util/triathlon-wrapped'
+import { loadVaultWriting } from '../../util/vault-writing-cache'
 import { buildDataFeed, parseVo2Lab } from '../stores/analytics'
 import { buildMatchedRides, emptyMatchedRides } from '../stores/matched-rides'
 import { buildMatchedRuns, emptyMatchedRuns } from '../stores/matched-runs'
@@ -173,6 +174,7 @@ export const Strava: QuartzEmitterPlugin<Partial<FullPageLayout>> = userOpts => 
         analytics.bestEfforts,
         calendars,
         payload.zones.ftp,
+        loadVaultWriting(),
       )
       const triathlonRenderData: TriathlonRenderData = {
         highParkLoops,

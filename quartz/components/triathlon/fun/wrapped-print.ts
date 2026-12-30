@@ -8,6 +8,7 @@ import { drawPostage, postageFiles } from './wrapped-postage'
 import { lampOver } from './wrapped-relief'
 import { stamp, type WrappedStory } from './wrapped-stories'
 import { drawBike, drawWatts } from './wrapped-watts-art'
+import { drawWriting, isWriting } from './wrapped-writing-art'
 
 export const wrappedLoopMs = 6000
 export const wrappedFps = 30
@@ -118,6 +119,12 @@ export function printWrapped(
       case 'prs':
         drawStopwatch(ctx, story, phase, mono)
         break
+      case 'words':
+      case 'topics':
+      case 'notes':
+      case 'burst':
+        if (year.writing) drawWriting(ctx, story.id, year.writing, phase, mono, title)
+        break
       default:
         drawWrappedArt(ctx, story, year, phase, mono)
     }
@@ -127,7 +134,7 @@ export function printWrapped(
   const files = ({ id }: WrappedStory) =>
     id === 'places'
       ? postageFiles(year.places)
-      : isPainting(id)
+      : isPainting(id) || isWriting(id)
         ? paintingFiles(id)
         : id === 'bike' || id === 'power'
           ? ['wrapped/sheet']

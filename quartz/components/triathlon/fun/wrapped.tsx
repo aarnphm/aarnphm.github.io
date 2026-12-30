@@ -161,7 +161,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     render(
       <>
         <div class="tri-wrap-range">
-          {stamp(year.first)} – {stamp(year.last)} · {year.year}
+          {(story.range ?? [year.first, year.last]).map(stamp).join(' – ')} · {year.year}
         </div>
         <p>{story.caption}</p>
         {story.link && (

@@ -7,6 +7,7 @@ import { triathlonActivityHref } from './triathlon-date-route'
 import { wrappedPlaces, type WrappedPlace } from './triathlon-wrapped-places'
 import { powerEntries, wrappedProgress, type WrappedProgress } from './triathlon-wrapped-progress'
 import { wrappedRecords, type WrappedRecord } from './triathlon-wrapped-records'
+import { wrappedWriting, type VaultWriting, type WrappedWriting } from './vault-writing'
 
 type WrappedActivity = Pick<
   StravaActivityDetail,
@@ -40,6 +41,7 @@ export interface WrappedYear {
   places: WrappedPlace[]
   records: WrappedRecord[]
   progress?: WrappedProgress
+  writing?: WrappedWriting
 }
 
 const emptySport = (): WrappedSport => ({ count: 0, km: 0, seconds: 0, climb: 0, longest: null })
@@ -51,6 +53,7 @@ export function wrappedEditions(
   efforts: BestEffortsBlock,
   calendars: readonly TriathlonCalendar[],
   zoneFtp: number | null,
+  writing: VaultWriting | null = null,
 ) {
   const editions = buildWrapped(details, loops, efforts)
   const months = Map.groupBy(details, item => item.date.slice(0, 7))
@@ -63,6 +66,8 @@ export function wrappedEditions(
   for (const edition of editions) {
     edition.progress = wrappedProgress(efforts, tracked, power, calendars, edition)
     if (edition === editions[0]) edition.progress.zoneFtp = zoneFtp
+    const { year, month } = edition
+    if (writing) edition.writing = wrappedWriting(writing, month ? `${year}-${month}` : `${year}`)
   }
   return editions
 }
