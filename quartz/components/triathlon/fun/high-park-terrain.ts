@@ -2,8 +2,8 @@ import type { Palette, Pin, TerrainData, TerrainView } from './terrain-gl'
 
 type TerrainModule = typeof import('./terrain-gl')
 
-// The renderer is its own LazyScripts bundle (quartz.config.ts), fetched with the heightfield
-// only when the map scrolls near view; WebGL never touches pages that do not show it.
+// The renderer is its own LazyScripts bundle (quartz.config.ts), fetched with the heightfield as
+// soon as the fun page mounts; the WebGL context waits until the map is near view.
 let modulePromise: Promise<TerrainModule> | undefined
 const loadModule = () =>
   (modulePromise ??= (
@@ -91,8 +91,10 @@ const palette = (probe: HTMLElement): Palette => {
 
 /**
  * Turns the High Park map into a 3D relief of the park with the fastest lap standing on it.
- * The SSR'd SVG stays as the 2D view and the fallback; every write here is an inline style or
- * Text.data, which the site's `:has()` rules do not watch (see site-has-restyle-cost).
+ * The SSR'd SVG stays as the 2D view and the fallback. high-park.scss keeps it unseen while the
+ * relief loads, so the map never opens flat and then changes; `showFlat` is what reveals it.
+ * Every write here is an inline style or Text.data, which the site's `:has()` rules do not watch
+ * (see site-has-restyle-cost).
  */
 export const setupHighParkTerrain = (
   root: HTMLElement,
@@ -103,9 +105,11 @@ export const setupHighParkTerrain = (
   const plate = figure?.querySelector<HTMLElement>('.tri-hp-plate')
   const svg = plate?.querySelector<SVGSVGElement>('svg')
   const route = svg?.querySelector('.tri-hp-trace-best')?.getAttribute('d')
-  const flat = figure?.querySelector<HTMLElement>('.tri-hp-2d')
+  const flat = figure?.querySelector<HTMLElement>('.tri-hp-flat')
+  // The scale and north arrow only hold for the flat map; hidden, they keep the legend's height.
+  const legend = figure?.querySelector<HTMLElement>('.tri-hp-2d')
   const tabs = figure?.querySelector<HTMLElement>('.tri-hp-dims')
-  if (!figure || !plate || !svg || !route || !flat || !tabs) return null
+  if (!figure || !plate || !svg || !route || !flat || !legend || !tabs) return null
   const tabButtons = [...tabs.querySelectorAll<HTMLButtonElement>('[data-dim]')]
   const href = figure.dataset.terrain!
   const exaggeration = Number(figure.dataset.exaggeration) || 5
@@ -140,16 +144,19 @@ export const setupHighParkTerrain = (
     }
   }
 
+  const showFlat = (on: boolean) => {
+    for (const { style } of [flat, legend]) {
+      // The stylesheet's timed reveal would outrank the inline visibility.
+      style.animation = 'none'
+      style.visibility = on ? 'visible' : 'hidden'
+    }
+  }
   const show = (next: '2d' | '3d') => {
     dim = next
     const three = next === '3d' && view !== null
-    svg.style.visibility = three ? 'hidden' : ''
-    for (const node of plate.querySelectorAll<HTMLElement>('.tri-hp-start-label'))
-      node.style.display = three ? 'none' : ''
+    showFlat(!three)
     if (canvas) canvas.style.display = three ? '' : 'none'
     for (const { node } of labels) node.style.display = three ? '' : 'none'
-    // The scale and north arrow only hold for the flat map; hidden, they keep the legend's height.
-    flat.style.visibility = three ? 'hidden' : ''
     for (const button of tabButtons) {
       const pressed = String(button.dataset.dim === next)
       if (button.getAttribute('aria-pressed') !== pressed)
@@ -161,10 +168,27 @@ export const setupHighParkTerrain = (
     }
   }
 
+  // No WebGL2, or the relief failed to load: the flat map is the only view, so no tabs.
+  const flatOnly = () => {
+    showFlat(true)
+    tabs.style.display = 'none'
+    canvas?.remove()
+    canvas = null
+    probe?.remove()
+    probe = null
+    for (const { node } of labels) node.remove()
+    labels = []
+  }
+
   const start = async () => {
     if (starting || view) return
     starting = true
     try {
+      canvas = document.createElement('canvas')
+      // Asked for before the download so a browser without WebGL2 gets the flat map at once;
+      // mountTerrain's own call returns this same context.
+      if (!canvas.getContext('webgl2', { antialias: true })) return flatOnly()
+      tabs.style.display = ''
       const [mod, terrain] = await Promise.all([loadModule(), loadTerrain(href)])
       if (dead || signal.aborted) return
       const points = tracePoints(route)
@@ -178,7 +202,6 @@ export const setupHighParkTerrain = (
       ]
       pinHeights.start = heights[0]
       pinHeights.top = heights[top]
-      canvas = document.createElement('canvas')
       canvas.className = 'tri-hp-terrain'
       canvas.setAttribute('role', 'img')
       canvas.setAttribute(
@@ -209,25 +232,20 @@ export const setupHighParkTerrain = (
         palette: palette(probe),
         onFrame: placeLabels,
       })
-      if (!view) {
-        // No WebGL2: the flat map stays and the tabs never show.
-        canvas.remove()
-        probe.remove()
-        for (const { node } of labels) node.remove()
-        labels = []
-        return
-      }
+      if (!view) return flatOnly()
       // The module keeps its canvas sized itself (a ResizeObserver on the canvas).
-      tabs.style.display = ''
       show(dim)
     } catch (error) {
-      if (!signal.aborted)
-        console.warn('High Park relief could not load; the flat map stays.', error)
+      if (dead || signal.aborted) return
+      flatOnly()
+      console.warn('High Park relief could not load; the flat map stays.', error)
     } finally {
       starting = false
     }
   }
 
+  // start() handles a failure; here it only must not surface as an unhandled rejection.
+  void Promise.all([loadModule(), loadTerrain(href)]).catch(() => {})
   const near = new IntersectionObserver(
     entries => {
       if (!entries.some(entry => entry.isIntersecting)) return
@@ -242,7 +260,7 @@ export const setupHighParkTerrain = (
     const button = (event.target as Element).closest<HTMLButtonElement>('button')
     if (!button || !figure.contains(button)) return
     const next = button.dataset.dim
-    if ((next === '2d' || next === '3d') && next !== dim && view) show(next)
+    if ((next === '2d' || next === '3d') && next !== dim) show(next)
   }
   const onTheme = () =>
     requestAnimationFrame(() => {
@@ -266,5 +284,8 @@ export const setupHighParkTerrain = (
     canvas?.remove()
     probe?.remove()
     for (const { node } of labels) node.remove()
+    // Back to the server-rendered state, so a later mount opens the same way.
+    tabs.style.display = 'none'
+    for (const { style } of [flat, legend]) style.animation = style.visibility = ''
   }
 }

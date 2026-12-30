@@ -31,6 +31,8 @@ const Unit = ({ metric, imperial }: { metric: string; imperial: string }) => (
 const MI_M = 1609.344
 // Heightfield for the 3D relief, baked by docs/verification/high-park-3d/bake.py.
 const TERRAIN_HREF = '/static/high-park/terrain.json'
+// The relief's renderer, the `high-park-terrain` LazyScripts bundle.
+const TERRAIN_SCRIPT = '/static/scripts/high-park-terrain.js'
 // The park's relief is ~35 m across a kilometre; the loop itself climbs ~10 m.
 const RELIEF_X = 5
 // Laps slower than this are stops, not efforts; they sit on the chart's floor.
@@ -88,6 +90,9 @@ const LoopMap = ({ loops, data }: { loops: HighParkLoops; data: HighParkSport })
     `${r1(((value - origin) / span) * 100)}%`
   return (
     <figure class="tri-hp-map" data-terrain={TERRAIN_HREF} data-exaggeration={RELIEF_X}>
+      {/* Fetched beside the page's own script, so the relief is ready when the client mounts. */}
+      <link rel="modulepreload" href={TERRAIN_SCRIPT} />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href={TERRAIN_HREF} />
       <div class="tri-hp-plate">
         <div class="tri-hp-flat" style={`aspect-ratio:${frame.width}/${frame.height}`}>
           <svg
@@ -120,7 +125,7 @@ const LoopMap = ({ loops, data }: { loops: HighParkLoops; data: HighParkSport })
             </span>
           )}
         </div>
-        {/* The client shows the tabs once the relief has loaded (fun/high-park-terrain.ts). */}
+        {/* The client shows the tabs once it has a WebGL2 context (fun/high-park-terrain.ts). */}
         <div class="tri-hp-dims" role="group" aria-label="map view" style="display:none">
           <button class="tri-hp-dim" type="button" data-dim="3d" aria-pressed="true">
             3d

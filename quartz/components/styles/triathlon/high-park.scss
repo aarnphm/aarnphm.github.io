@@ -203,6 +203,23 @@
   margin-inline: auto;
 }
 
+// The map opens on the relief, so with scripts on the flat map holds its space unseen until the
+// client shows one or the other (fun/high-park-terrain.ts). If the client is slow or never
+// arrives, the flat map shows by itself. No reduced-motion variant: nothing moves.
+@media (scripting: enabled) {
+  .tri-hp-flat,
+  .tri-hp-2d {
+    visibility: hidden;
+    animation: tri-hp-flat-reveal 0s 5s forwards;
+  }
+}
+
+@keyframes tri-hp-flat-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
 // Keep the view switch clear of the relief's elevation labels.
 .tri-hp-map .tri-hp-dims {
   position: absolute;
