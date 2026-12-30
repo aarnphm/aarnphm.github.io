@@ -108,7 +108,7 @@ export const WrappedPanel = ({ years = [] }: { years?: WrappedYear[] }) => (
                   stroke="currentColor"
                   aria-hidden="true"
                 >
-                  <path d="M4.2 4.5H2v5h8v-5H7.8M6 7.2V1.7M3.8 3.9 6 1.7l2.2 2.2" />
+                  <path d="M4 4.5H2.5v5h6v-5H7M5.5 7V1.2M3.6 3 5.5 1.1 7.4 3" />
                 </svg>
               </button>
               <button type="button" data-wrap-music title="play music" aria-label="play music">

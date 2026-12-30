@@ -20,9 +20,11 @@ $art: '/static/triathlon/wrapped/paper/';
   --prop: 7.2rem;
   color-scheme: light;
   overflow-x: hidden;
-  // The props hang over the sides, so let the pane scroll box run to the frame.
-  margin-inline: -1.75rem;
-  padding-inline: 1.75rem;
+  // The props hang over the sides, so let the pane scroll box run to the frame, or on phones to
+  // the edge of the page. Any wider and the page itself would grow.
+  --bleed: min(1.75rem, 3.9vw);
+  margin-inline: calc(-1 * var(--bleed));
+  padding-inline: var(--bleed);
 
   .tri-wrap {
     box-sizing: border-box;
