@@ -1,5 +1,5 @@
 /**
- * The four Instagram web calls the agent needs. Request shapes and document ids come from
+ * The Instagram web calls the agent needs. Request shapes and document ids come from
  * mautrix-meta (AGPL-3.0, github.com/mautrix/meta at fcd011b, pkg/instameow and pkg/messagix).
  */
 
@@ -20,6 +20,7 @@ const DOCS = {
   page: { id: '27502152406082940', name: 'IGDMessageListOffMsysQuery' },
   send: { id: '26911679871773184', name: 'IGDirectTextSendMutation' },
   sendPhoto: { id: '25766288509716264', name: 'IGDirectMediaSendMutation' },
+  inbox: { id: '27262915580045003', name: 'PolarisDirectInboxQuery' },
 }
 const DEFAULT_APP_ID = '936619743392459'
 const PLEASE_LOG_IN = 1357001
@@ -48,6 +49,8 @@ type Tokens = {
   connection: string
   webSession: string
   site: { rev: string; spinB: string; spinT: string; hsi: string; hs: string }
+  /** What the live connection needs to say who it is. */
+  live: { deviceId: string; appId: string; viewerId: string; viewerFbid: string }
   loadedAt: number
 }
 /** Survives restarts: Instagram rotates cookies, so the stored copy outranks the secret. */
@@ -116,6 +119,12 @@ function readTokens(html: string): Tokens {
       hsi: String(site?.hsi ?? ''),
       hs: String(site?.haste_session ?? ''),
     },
+    live: {
+      deviceId: String(readDefinition(html, 'IGDMqttWebDeviceID')?.clientId ?? crypto.randomUUID()),
+      appId: String(readDefinition(html, 'DGWWebConfig')?.appId ?? DEFAULT_APP_ID),
+      viewerId: String(viewer.id),
+      viewerFbid: String(viewer.data?.fbid ?? viewer.id),
+    },
     loadedAt: Date.now(),
   }
 }
@@ -152,6 +161,7 @@ export class InstagramClient {
     if (!raw?.viewer) throw new Error('thread is not visible to this account')
     return {
       id: String(raw.id),
+      shortId: String(raw.thread_id ?? ''),
       title: String(raw.thread_title ?? ''),
       viewer: toUser(raw.viewer),
       users: (raw.users ?? []).map(toUser),
@@ -281,6 +291,58 @@ export class InstagramClient {
       forwarded_from_thread_id: null,
       is_forwarded_from_own_message: null,
     })
+  }
+
+  async liveIds() {
+    // A session saved by an older version has none yet.
+    return this.session.tokens?.live ?? (await this.loadTokens()).live
+  }
+
+  /** Where the inbox is in its list of changes, so that the live connection starts there. */
+  async inboxPosition() {
+    const { deviceId } = await this.liveIds()
+    const pv = '__relay_internal__pv__'
+    const data = await this.query(DOCS.inbox, {
+      device_id_for_iris_subscription: deviceId,
+      [`${pv}IGDIsProfessionalAccountGKrelayprovider`]: false,
+      [`${pv}IGDPinnedThreadsRenderEnabledGKrelayprovider`]: true,
+      [`${pv}IGDMaxUnreadMessagesCountrelayprovider`]: 5,
+      [`${pv}PolarisAIGMAccountLabelEnabledrelayprovider`]: false,
+      [`${pv}IGDThreadListActionsEnabledGKrelayprovider`]: true,
+    })
+    const found = /"iris_inactive_subscription_uq_seq_id":"?(\d+)/.exec(JSON.stringify(data))?.[1]
+    if (!found) throw new Error('the inbox has no position')
+    return Number(found)
+  }
+
+  /** Opens one of the live sockets. A refusal never halts the bot, because polling still works. */
+  async socket(path: 'lightspeed' | 'mqttbypass') {
+    const { deviceId, appId, viewerId, viewerFbid } = await this.liveIds()
+    const own = this.origin === 'https://www.instagram.com'
+    const host = own ? 'https://gateway.instagram.com' : this.origin
+    const query = new URLSearchParams({
+      'x-dgw-appid': appId,
+      'x-dgw-appversion': '0',
+      'x-dgw-authtype': '6:0',
+      'x-dgw-version': '5',
+      'x-dgw-uuid': path === 'lightspeed' ? viewerFbid : viewerId,
+      'x-dgw-tier': 'prod',
+      ...(path === 'mqttbypass' ? { 'x-dgw-loggingid': crypto.randomUUID() } : {}),
+      'x-dgw-deviceid': deviceId,
+    })
+    const response = await fetch(`${host}/ws/${path}?${query}`, {
+      headers: {
+        upgrade: 'websocket',
+        cookie: this.cookieHeader(),
+        origin: this.origin,
+        'sec-fetch-dest': 'empty',
+        'sec-fetch-mode': 'websocket',
+        'sec-fetch-site': 'same-site',
+        'user-agent': USER_AGENT,
+      },
+    })
+    if (!response.webSocket) throw new Error(`${path}: HTTP ${response.status}`)
+    return response.webSocket
   }
 
   private async query(

@@ -19,6 +19,8 @@ export type Tag = { offset: number; length: number; fbid: string }
 export type MessagePage = { messages: ChatMessage[]; older: string | null }
 export type Thread = {
   id: string
+  /** The id that the typing dots use. */
+  shortId: string
   title: string
   viewer: ChatUser
   users: ChatUser[]

@@ -1,6 +1,7 @@
 import type { Job } from '../chat/store'
 import type { InstagramClient } from '../instagram/client'
 import type { Thread } from '../instagram/data'
+import type { Live } from '../instagram/live'
 import type { Outbox } from '../instagram/outbox'
 import { helpText, parseCommand, type Self } from '../chat/commands'
 import { GeminiError } from '../gemini'
@@ -22,6 +23,7 @@ export class Answers {
   constructor(
     private deps: Deps,
     private outbox: Outbox,
+    private live: Live,
     sql: SqlStorage,
   ) {
     this.receipts = new Receipts(sql)
@@ -61,7 +63,7 @@ export class Answers {
     // Counted before it starts, so a question that crashes the bot cannot hold up the others.
     store.retryJob(job.message_id, Date.now() + Number(env.POLL_ACTIVE_MS) * 2 ** job.attempts)
     try {
-      const { parts, receipt } = await this.think(instagram, {
+      const request = {
         self,
         members: new Set(thread.users.map(user => user.fbid)),
         asker: sender,
@@ -70,7 +72,10 @@ export class Answers {
         quoted: message.reply_to ? store.message(message.reply_to) : undefined,
         until: message.ts,
         dry: false,
-      })
+      }
+      const { parts, receipt } = await this.live.typing(thread.shortId, () =>
+        this.think(instagram, request),
+      )
       this.outbox.reply(job.message_id, parts)
       if (receipt) this.receipts.save(job.message_id, receipt)
     } catch (error) {

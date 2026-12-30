@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path'
 import { chatTools } from './chat-tools.mjs'
 import { fakeBrowserConfig, fakeGemini, fakeInstagram } from './fakes.mjs'
 import { formulasAndMemory } from './formulas-memory.mjs'
+import { liveConnection } from './live.mjs'
 import { webAndMedia } from './web-media.mjs'
 
 const here = import.meta.dirname
@@ -190,6 +191,7 @@ try {
   })
   await chatTools({ check, reply, polls, instagram, gemini, admin })
   await webAndMedia({ check, reply, until, polls, instagram, gemini, admin })
+  await liveConnection({ check, reply, until, polls, instagram, gemini, admin })
   await formulasAndMemory({ check, reply, until, polls, instagram, gemini, admin })
   await check('@username in a reply becomes a tag, only for people in the chat', async () => {
     gemini.answer = '😀 @bo. ask @nobody or mail x@ana.com, then @Ana and @bo'

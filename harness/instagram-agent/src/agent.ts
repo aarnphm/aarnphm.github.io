@@ -7,6 +7,7 @@ import { isAddressed, type Self } from './chat/commands'
 import { type ImportedMessage, Store } from './chat/store'
 import { Gemini } from './gemini'
 import { HaltError, InstagramClient, parseCookies, RateLimitError } from './instagram/client'
+import { Live } from './instagram/live'
 import { Outbox } from './instagram/outbox'
 import { Memory } from './memory'
 import { clock } from './text'
@@ -15,6 +16,8 @@ const MAX_GAP_PAGES = 25
 /** Instagram lets people edit a message for this long. */
 const EDITABLE_MS = 15 * 60_000
 const ACTIVE_WINDOW_MS = 10 * 60_000
+/** An open connection keeps the object awake and billed, so it closes when nobody is around. */
+const LIVE_WINDOW_MS = 60 * 60_000
 const MAX_BACKOFF_MS = 15 * 60_000
 const RATE_LIMIT_BACKOFF_MS = 10 * 60_000
 
@@ -23,14 +26,19 @@ async function fingerprint(value: string) {
   return btoa(String.fromCharCode(...new Uint8Array(digest)))
 }
 
-/** One group chat: polls it, and gives each part of the bot its turn. */
+/** One group chat: reads it when it changes, and gives each part of the bot its turn. */
 export class ChatAgent extends DurableObject<AgentEnv> {
   private store: Store
   private budget: Budget
   private memory: Memory
   private outbox: Outbox
   private answers: Answers
+  private live: Live
   private instagram: InstagramClient | null = null
+  private ticking = false
+  /** The chat changed since the last read began. */
+  private changed = false
+  private nextRead = 0
   private awakeSince = Date.now()
 
   constructor(ctx: DurableObjectState, env: AgentEnv) {
@@ -42,8 +50,13 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     const gemini = new Gemini(env, this.budget)
     this.memory = new Memory(storage, this.store, this.budget, gemini, at)
     this.outbox = new Outbox(storage, this.store)
-    const { store, budget, memory } = this
-    this.answers = new Answers({ env, store, budget, memory, at }, this.outbox, storage.sql)
+    this.live = new Live(
+      () => this.client(),
+      () => this.onChange(),
+      20 * this.active(),
+    )
+    const { store, budget, memory, live } = this
+    this.answers = new Answers({ env, store, budget, memory, at }, this.outbox, live, storage.sql)
   }
 
   /** Called by cron. New cookies clear a halt; a pause lasts until /resume. */
@@ -64,8 +77,14 @@ export class ChatAgent extends DurableObject<AgentEnv> {
   }
 
   override async alarm() {
-    if (this.state().mode !== 'running') return
+    if (this.state().mode !== 'running') return this.live.listen(false)
+    // Cloudflare sometimes drops a quiet object with its connection, without an error. Waking often
+    // keeps it here, or opens the connection again.
+    if (this.live.connected && !this.changed && Date.now() < this.nextRead)
+      return this.wakeIn(this.active())
     let delay: number
+    this.ticking = true
+    this.changed = false
     try {
       delay = await this.tick()
       this.store.set('failures', 0)
@@ -73,14 +92,32 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       console.error('tick failed:', message)
-      if (error instanceof HaltError) return this.setState('halted', message)
+      if (error instanceof HaltError) {
+        this.live.listen(false)
+        return this.setState('halted', message)
+      }
       const failures = (this.store.get('failures') ?? 0) + 1
       this.store.set('failures', failures)
       this.store.set('lastError', { message, at: Date.now() })
       const base = error instanceof RateLimitError ? RATE_LIMIT_BACKOFF_MS : this.active()
       delay = Math.min(base * 2 ** (failures - 1), MAX_BACKOFF_MS)
+    } finally {
+      this.ticking = false
     }
-    if (this.state().mode === 'running') await this.ctx.storage.setAlarm(Date.now() + delay)
+    this.nextRead = Date.now() + delay
+    if (this.state().mode !== 'running') return
+    await this.wakeIn(this.live.connected ? Math.min(delay, this.active()) : delay)
+  }
+
+  private wakeIn(ms: number) {
+    return this.ctx.storage.setAlarm(Date.now() + ms)
+  }
+
+  /** Reads the chat now, unless it is backing off from an error. */
+  private onChange() {
+    this.changed = true
+    const calm = this.state().mode === 'running' && !this.store.get('failures')
+    if (calm && !this.ticking) this.ctx.waitUntil(this.ctx.storage.setAlarm(Date.now()))
   }
 
   /** Cloudflare swaps the code within 30 seconds of a deploy. This does it now, for new cookies. */
@@ -104,6 +141,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
       lastAnswerError: this.store.get('answerError'),
       messages: this.store.count(),
       backfill: this.store.get('backfill')?.done ? 'done' : 'running',
+      live: this.live.connected ? 'connected' : (this.live.problem ?? 'closed'),
       waiting: this.store.waitingJobs().length + this.outbox.waiting().length,
       prompt: this.store.prompt(),
       tree: this.memory.progress(),
@@ -124,6 +162,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
 
   async pause() {
     this.setState('paused')
+    this.live.listen(false)
     await this.ctx.storage.deleteAlarm()
     return this.status()
   }
@@ -135,6 +174,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     this.store.set('failures', 0)
     this.store.delete('lastError')
     await this.ctx.storage.deleteAlarm()
+    this.live.reset()
     this.setState('running')
     await this.ensureRunning()
     return this.status()
@@ -162,11 +202,12 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     await this.answers.run(instagram, thread, self)
     const backfilling = await this.backfill(instagram, thread.id)
     const newest = Math.max(0, ...thread.page.messages.map(message => message.ts))
+    this.live.listen(Date.now() - newest < LIVE_WINDOW_MS)
     await this.memory.learn(self, newest, {
       log: () => this.store.chatLog(Date.now(), self),
-      stop: () => false,
+      stop: () => this.changed,
     })
-    return this.nextDelay(thread, backfilling)
+    return this.changed ? 0 : this.nextDelay(newest, backfilling)
   }
 
   /** Reads back to the last known message, so a burst longer than one page leaves no hole. */
@@ -253,9 +294,9 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     return this.store.importHistory(messages)
   }
 
-  private nextDelay(thread: Thread, backfilling: boolean) {
-    const newest = Math.max(0, ...thread.page.messages.map(message => message.ts))
+  private nextDelay(newest: number, backfilling: boolean) {
     const busy = backfilling || this.store.waitingJobs().length > 0
+    if (this.live.connected && !busy) return 4 * this.active()
     return busy || Date.now() - newest < ACTIVE_WINDOW_MS
       ? this.active()
       : Number(this.env.POLL_IDLE_MS)

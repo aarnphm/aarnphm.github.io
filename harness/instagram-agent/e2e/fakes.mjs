@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
+import { fakeLive } from './live.mjs'
 
 export const SELF = {
   interop_messaging_user_fbid: '900',
@@ -27,7 +28,11 @@ function listen(handler) {
       handler(request, Buffer.concat(chunks).toString(), response)
     })
     server.listen(0, '127.0.0.1', () =>
-      resolve({ origin: `http://127.0.0.1:${server.address().port}`, close: () => server.close() }),
+      resolve({
+        server,
+        origin: `http://127.0.0.1:${server.address().port}`,
+        close: () => server.close(),
+      }),
     )
   })
 }
@@ -120,7 +125,14 @@ export async function fakeInstagram() {
       const define = [
         ['DTSGInitialData', [], { token: chat.token }, 258],
         ['LSD', [], { token: 'lsd-1' }, 323],
-        ['PolarisViewer', [], { id: SELF.id, data: { username: SELF.username } }, 7000],
+        ['IGDMqttWebDeviceID', [], { clientId: 'device-1' }, 3003],
+        ['DGWWebConfig', [], { appId: '936619743392459' }, 4001],
+        [
+          'PolarisViewer',
+          [],
+          { id: SELF.id, data: { username: SELF.username, fbid: '900' } },
+          7000,
+        ],
         [
           'CurrentUserInitialData',
           [],
@@ -162,6 +174,7 @@ export async function fakeInstagram() {
       chat.polls++
       const thread = {
         id: variables.thread_fbid,
+        thread_id: `short-${variables.thread_fbid}`,
         thread_title: 'test chat',
         viewer: SELF,
         users: USERS,
@@ -172,6 +185,10 @@ export async function fakeInstagram() {
     if (form.get('fb_api_req_friendly_name') === 'IGDMessageListOffMsysQuery') {
       const slide_messages = page(Number(variables.after))
       return json({ data: { fetch__SlideThread: { as_ig_direct_thread: { slide_messages } } } })
+    }
+    if (form.get('fb_api_req_friendly_name') === 'PolarisDirectInboxQuery') {
+      const position = { iris_inactive_subscription_uq_seq_id: String(chat.live.position) }
+      return json({ data: { get_slide_mailbox_for_iris_subscription: position } })
     }
     const photo = variables.attachment_fbid
     const text = photo ? '[photo]' : variables.text.sensitive_string_value
@@ -198,6 +215,7 @@ export async function fakeInstagram() {
       },
     })
   })
+  chat.live = fakeLive(server.server, chat)
   return Object.assign(chat, server)
 }
 
