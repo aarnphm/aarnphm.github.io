@@ -11,6 +11,8 @@ export type AgentEnv = {
   GEMINI_MODEL: string
   GEMINI_THINKING: string
   DAILY_USD: string
+  /** The username of the only person who can switch the personality in the chat. */
+  OWNER: string
   WEB_SEARCH: string
   TIME_ZONE: string
   POLL_ACTIVE_MS: string

@@ -4,8 +4,9 @@ import type { ChatMessage, Thread } from './instagram/data'
 import { Answers } from './answer'
 import { describeFiles, type MediaFile } from './answer/opener'
 import { Budget } from './budget'
-import { isAddressed, type Self } from './chat/commands'
+import { DEFAULT_NAME, isAddressed, type Self } from './chat/commands'
 import { type ImportedMessage, Store } from './chat/store'
+import { Events, record, recordTo, warn } from './events'
 import { Gemini } from './gemini'
 import { HaltError, InstagramClient, parseCookies, RateLimitError } from './instagram/client'
 import { Live } from './instagram/live'
@@ -29,6 +30,7 @@ async function fingerprint(value: string) {
 
 /** One group chat: reads it when it changes, and gives each part of the bot its turn. */
 export class ChatAgent extends DurableObject<AgentEnv> {
+  private events: Events
   private store: Store
   private budget: Budget
   private memory: Memory
@@ -47,18 +49,21 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     super(ctx, env)
     const { storage } = ctx
     const at = clock(env.TIME_ZONE)
+    this.events = new Events(storage.sql)
+    recordTo(this.events)
+    record('started', { version: env.VERSION.id.slice(0, 8) })
     this.store = new Store(storage, at)
     this.budget = new Budget(storage.sql, at, Number(env.DAILY_USD))
     const gemini = new Gemini(env, this.budget)
     this.memory = new Memory(storage, this.store, this.budget, gemini, at)
-    this.outbox = new Outbox(storage, this.store)
+    this.outbox = new Outbox(storage, this.store, 0.1 * this.active())
     this.live = new Live(
       () => this.client(),
       () => this.onChange(),
       20 * this.active(),
     )
     const { store, budget, memory, live } = this
-    this.answers = new Answers({ env, store, budget, memory, at }, this.outbox, live, storage.sql)
+    this.answers = new Answers({ env, store, budget, memory, at }, this.outbox, live, storage)
   }
 
   /** Called by cron. New cookies clear a halt; a pause lasts until /resume. */
@@ -83,7 +88,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     // Cloudflare sometimes drops a quiet object with its connection, without an error. Waking often
     // keeps it here, or opens the connection again.
     if (this.live.connected && !this.changed && Date.now() < this.nextRead)
-      return this.wakeIn(this.active())
+      return this.wakeIn(Math.min(this.active(), this.nextRead - Date.now()))
     let delay: number
     this.ticking = true
     this.changed = false
@@ -93,7 +98,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
       this.store.delete('lastError')
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      console.error('tick failed:', message)
+      warn('tick failed:', message)
       if (error instanceof HaltError) {
         this.live.listen(false)
         return this.setState('halted', message)
@@ -154,8 +159,64 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     }
   }
 
+  eventsAfter(id: number) {
+    return this.events.after(id, this.store)
+  }
+
   log(username: string | null) {
     return this.store.newest(username)
+  }
+
+  personas() {
+    const { personas } = this.answers
+    const active = this.store.names().get(this.store.get('self')?.fbid ?? '') ?? DEFAULT_NAME
+    const bob = personas.find(DEFAULT_NAME) ?? {
+      text: '(the prompt in src/answer/prompt.ts)',
+      model: null,
+      thinking: null,
+    }
+    const others = personas.all().filter(({ name }) => name !== DEFAULT_NAME)
+    return [{ ...bob, name: DEFAULT_NAME }, ...others].map(({ name, text, model, thinking }) => ({
+      name,
+      text,
+      model: model ?? this.env.GEMINI_MODEL,
+      thinking: thinking ?? this.env.GEMINI_THINKING,
+      active: name === active,
+    }))
+  }
+
+  /** Each of these returns what is wrong, or every personality as it is now. */
+  usePersona(name: string) {
+    const self = this.store.get('self')
+    if (!self) return { error: 'The bot has not read the chat yet.' }
+    const error = this.answers.become(name, self)
+    return error ? { error } : this.personas()
+  }
+
+  /** Takes over the Markdown files. Whoever answers by default stays so under a new name. */
+  pushPersonas(files: Record<string, string>, all: boolean) {
+    const self = this.store.get('self')
+    if (!self) return { error: 'The bot has not read the chat yet.' }
+    const active = this.personas().find(persona => persona.active)?.name ?? DEFAULT_NAME
+    const others = this.store.people().filter(({ fbid }) => fbid !== self.fbid)
+    const result = this.answers.personas.push(files, all, others)
+    if ('error' in result) return { error: result.error }
+    const { changes, renamed } = result
+    if (active !== DEFAULT_NAME) {
+      const now = renamed.get(active) ?? active
+      this.answers.become(this.answers.personas.find(now) ? now : DEFAULT_NAME, self)
+    }
+    return { changes, personas: this.personas() }
+  }
+
+  removePersona(name: string) {
+    const persona = this.personas().find(p => p.name.toLowerCase() === name.trim().toLowerCase())
+    if (!persona) return { error: `There is no personality called ${name}.` }
+    if (persona.active && persona.name !== DEFAULT_NAME) {
+      return { error: `${persona.name} is in use. Switch to another one first.` }
+    }
+    this.answers.personas.remove(persona.name)
+    return this.personas()
   }
 
   users() {
@@ -195,9 +256,13 @@ export class ChatAgent extends DurableObject<AgentEnv> {
   private async tick() {
     const instagram = this.client()
     const thread = await instagram.thread(this.env.INSTAGRAM_THREAD_ID ?? '')
-    const self: Self = { fbid: thread.viewer.fbid, username: thread.viewer.username }
+    const { fbid, username } = thread.viewer
+    this.store.putUsers([{ ...thread.viewer, fullName: DEFAULT_NAME }, ...thread.users])
+    // The name of another personality is kept as its nickname.
+    const name = this.store.names().get(fbid) ?? DEFAULT_NAME
+    const names = [DEFAULT_NAME, ...this.answers.personas.all().map(persona => persona.name)]
+    const self: Self = { fbid, username, name, names: [...new Set(names)] }
     this.store.set('self', self)
-    this.store.putUsers([thread.viewer, ...thread.users])
     await this.ingest(instagram, thread, self)
     this.store.set('lastPoll', Date.now())
 
@@ -206,7 +271,9 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     const newest = Math.max(0, ...thread.page.messages.map(message => message.ts))
     this.live.listen(Date.now() - newest < LIVE_WINDOW_MS)
     this.learn(self, newest)
-    return this.changed ? 0 : this.nextDelay(newest, backfilling)
+    if (this.changed) return 0
+    const untilTask = (this.answers.tasks.next() ?? Infinity) - Date.now()
+    return Math.max(0, Math.min(this.nextDelay(newest, backfilling), untilTask))
   }
 
   /** Updates the memory in the background, so that a question never waits for it. */
@@ -247,11 +314,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
   }
 
   private addressed(message: ChatMessage, self: Self) {
-    const quoted = message.replyTo ? this.store.message(message.replyTo) : undefined
-    return isAddressed(
-      { ...message, replyToSender: message.replyToSender ?? quoted?.sender ?? null },
-      self,
-    )
+    return isAddressed(message, self, message.replyTo ? this.store.thread(message.replyTo) : [])
   }
 
   private async backfill(instagram: InstagramClient, threadId: string) {
@@ -336,5 +399,6 @@ export class ChatAgent extends DurableObject<AgentEnv> {
 
   private setState(mode: 'running' | 'paused' | 'halted', reason?: string) {
     this.store.set('state', { mode, reason, at: Date.now() })
+    record('state', { mode, reason })
   }
 }

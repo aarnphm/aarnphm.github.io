@@ -1,4 +1,5 @@
 import type { Session } from '../instagram/client'
+import { record } from '../events'
 import { type ChatMessage, type ChatUser, postCode } from '../instagram/data'
 import { type Clock, toCsv } from '../text'
 import { ToolError } from '../tool'
@@ -43,6 +44,7 @@ type Meta = {
   learnAfter: number
 }
 
+const MAX_THREAD = 30
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS users (
@@ -226,16 +228,10 @@ export class Store {
           message.replyTo,
           message.files.length ? JSON.stringify(message.files) : null,
         )
+        if (!before && latest) record('message', { late: Date.now() - message.ts }, message.id)
+        if (before && changed) record('edited', {}, message.id)
         if (changed && needsAnswer(message)) {
-          this.sql.exec(
-            `INSERT INTO jobs (message_id, sender, created_at, status, next_at)
-             VALUES (?, ?, ?, 'waiting', 0)
-             ON CONFLICT (message_id) DO UPDATE SET created_at = excluded.created_at,
-               status = 'waiting', attempts = 0, next_at = 0`,
-            message.id,
-            message.sender,
-            Date.now(),
-          )
+          this.addJob(message.id, message.sender)
         }
       }
       const stored = this.sql
@@ -247,12 +243,25 @@ export class Store {
         .toArray()
       for (const { id } of stored.filter(row => !ids.has(row.id))) {
         this.sql.exec('DELETE FROM messages WHERE id = ?', id)
+        record('unsent')
       }
     })
   }
 
   message(id: string) {
     return this.sql.exec<StoredMessage>('SELECT * FROM messages WHERE id = ?', id).toArray()[0]
+  }
+
+  /** A message and what it replies to, up to the start of the thread. */
+  thread(id: string) {
+    const thread: StoredMessage[] = []
+    for (let next: string | null = id; next && thread.length < MAX_THREAD; ) {
+      const found = this.message(next)
+      if (!found) break
+      thread.push(found)
+      next = found.reply_to
+    }
+    return thread
   }
 
   people() {
@@ -326,17 +335,17 @@ export class Store {
   /** Everything that was said before `until`, oldest first, with the bot's own part marked. */
   chatLog(until: number, self: Self) {
     const rows = this.sql
-      .exec<Omit<LogRow, 'withBot'> & { reply_sender: string | null }>(
+      .exec<Omit<LogRow, 'withBot'> & { reply_sender: string | null; replied: string | null }>(
         `SELECT m.rowid AS id, m.ts, m.sender, r.rowid AS reply_to, r.sender AS reply_sender,
-           m.text || COALESCE(' | seen: ' || m.seen, '') AS text
+           r.text AS replied, m.text || COALESCE(' | seen: ' || m.seen, '') AS text
          FROM messages m LEFT JOIN messages r ON r.id = m.reply_to
          WHERE m.ts < ? ORDER BY m.ts, m.rowid`,
         until,
       )
       .toArray()
-      .map(({ reply_sender, ...row }) => {
+      .map(({ reply_sender, replied, ...row }) => {
         const own = row.sender === self.fbid || reply_sender === self.fbid
-        return { ...row, withBot: own || mentions(row.text, self.username) }
+        return { ...row, withBot: own || mentions(`${row.text} ${replied ?? ''}`, self) }
       })
     return new ChatLog(rows, this.people(), this.at)
   }
@@ -423,6 +432,19 @@ export class Store {
       .toArray()
   }
 
+  /** Puts something in line for an answer, also when it was answered before. */
+  addJob(id: string, sender: string) {
+    this.sql.exec(
+      `INSERT INTO jobs (message_id, sender, created_at, status, next_at)
+       VALUES (?, ?, ?, 'waiting', 0)
+       ON CONFLICT (message_id) DO UPDATE SET created_at = excluded.created_at,
+         status = 'waiting', attempts = 0, next_at = 0`,
+      id,
+      sender,
+      Date.now(),
+    )
+  }
+
   waitingJobs() {
     return this.sql
       .exec<Job>(
@@ -431,12 +453,15 @@ export class Store {
       .toArray()
   }
 
-  answersSince(sender: string, since: number) {
+  /** How many questions of theirs were answered, or left out. Scheduled tasks do not count. */
+  questionsSince(sender: string, since: number, status: 'done' | 'dropped') {
     return this.sql
       .exec<{ n: number }>(
-        `SELECT COUNT(*) AS n FROM jobs WHERE sender = ? AND created_at > ? AND status = 'done'`,
+        `SELECT COUNT(*) AS n FROM jobs WHERE sender = ? AND created_at > ? AND status = ?
+           AND message_id NOT LIKE 'task:%'`,
         sender,
         since,
+        status,
       )
       .one().n
   }

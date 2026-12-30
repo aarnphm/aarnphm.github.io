@@ -21,3 +21,13 @@ export function clock(timeZone: string): Clock {
   })
   return ts => format.format(ts)
 }
+
+/** The moment that a clock shows this time. An hour that is skipped in spring moves to the next. */
+export function fromLocal(time: string, at: Clock) {
+  const utc = (text: string) => Date.parse(`${text.replace(' ', 'T')}Z`)
+  const wanted = utc(time)
+  let ts = wanted
+  // Twice, because the first guess can be on the other side of a clock change.
+  for (let i = 0; i < 2 && !Number.isNaN(ts); i++) ts += wanted - utc(at(ts))
+  return ts
+}

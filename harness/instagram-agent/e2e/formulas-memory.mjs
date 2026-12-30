@@ -72,7 +72,7 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
     const input = gemini.voices[0].input[0].content[0].text
     assert.match(
       input,
-      /messages\.csv \(box is @a\.box\.of\._\)\n[\s\S]*old message 1\n[\s\S]*ridge trail sunday/,
+      /messages\.csv \(Bob is @a\.box\.of\._\)\n[\s\S]*old message 1\n[\s\S]*ridge trail sunday/,
     )
     await dry('hi')
     const { system_instruction, tools } = gemini.calls.at(-1)

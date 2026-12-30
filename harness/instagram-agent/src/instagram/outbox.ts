@@ -1,6 +1,7 @@
 import type { Store } from '../chat/store'
 import type { Thread } from './data'
 import { findTags } from '../chat/commands'
+import { warn } from '../events'
 import { type InstagramClient, RejectedError } from './client'
 
 const MAX_TRIES = 5
@@ -31,6 +32,8 @@ export class Outbox {
   constructor(
     private storage: DurableObjectStorage,
     private store: Store,
+    /** Between the parts of a long answer, so that people can read along. */
+    private pauseMs: number,
   ) {
     this.sql = storage.sql
     this.sql.exec(`CREATE TABLE IF NOT EXISTS outbox (
@@ -72,7 +75,8 @@ export class Outbox {
   }
 
   async flush(instagram: InstagramClient, thread: Thread) {
-    for (const row of this.waiting()) {
+    for (const [i, row] of this.waiting().entries()) {
+      if (i) await new Promise(done => setTimeout(done, this.pauseMs))
       // A send whose response was lost may have reached the chat.
       const text = row.image ? '[photo]' : row.text
       if (row.tried_at && this.store.arrived(thread.viewer.fbid, text, row.tried_at)) {
@@ -80,7 +84,7 @@ export class Outbox {
         continue
       }
       if (row.tries >= MAX_TRIES) {
-        console.error(`dropping the reply to ${row.message_id} after ${row.tries} failed sends`)
+        warn(`dropping a reply after ${row.tries} failed sends`)
         this.sql.exec('DELETE FROM outbox WHERE message_id = ? AND sent_at IS NULL', row.message_id)
         return
       }
@@ -91,11 +95,19 @@ export class Outbox {
     }
   }
 
+  /** Sends something at once that is not worth keeping. The answer comes later in any case. */
+  async sendNow(instagram: InstagramClient, thread: Thread, replyTo: string, text: string) {
+    const tags = findTags(text, thread.users)
+    await instagram
+      .send(thread.id, { text, replyTo, sendId: newSendId(), tags })
+      .catch(error => warn('quick message not sent:', error))
+  }
+
   private async sendText(instagram: InstagramClient, thread: Thread, row: Row) {
     this.markTried(row)
     await instagram.send(thread.id, {
       text: row.text,
-      replyTo: replyTo(row),
+      replyTo: this.replyTo(row),
       sendId: row.send_id,
       tags: findTags(row.text, thread.users),
     })
@@ -108,20 +120,29 @@ export class Outbox {
       try {
         const photo = await instagram.upload(new Uint8Array(row.image!), row.send_id)
         this.markTried(row)
-        await instagram.sendPhoto(thread.id, { photo, replyTo: replyTo(row), sendId: row.send_id })
+        await instagram.sendPhoto(thread.id, {
+          photo,
+          replyTo: this.replyTo(row),
+          sendId: row.send_id,
+        })
         return true
       } catch (error) {
         if (!(error instanceof RejectedError)) throw error
         reason = error.message
       }
     }
-    console.warn('sending a formula as text:', reason)
+    warn('sending a formula as text:', reason)
     this.sql.exec(
       'UPDATE outbox SET image = NULL WHERE message_id = ? AND idx = ?',
       row.message_id,
       row.idx,
     )
     return false
+  }
+
+  /** A scheduled task answers no message, and a question can be unsent meanwhile. */
+  private replyTo(row: Row) {
+    return row.idx === 0 && this.store.has(row.message_id) ? row.message_id : null
   }
 
   private markTried(row: Row) {
@@ -142,5 +163,3 @@ export class Outbox {
     )
   }
 }
-
-const replyTo = (row: Row) => (row.idx === 0 ? row.message_id : null)

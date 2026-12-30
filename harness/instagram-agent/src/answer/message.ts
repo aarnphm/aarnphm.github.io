@@ -1,7 +1,10 @@
+import type { Self } from '../chat/commands'
 import type { ChatLog } from '../chat/log'
 import { type Clock, toCsv } from '../text'
 
 const RECENT = 40
+/** The model cannot keep to "one in five" by itself: it uses an emoji every time or never. */
+const EMOJI_EVERY = 5
 /** Instagram caps a message at 1,000 characters. */
 export const MAX_PART = 950
 const MAX_PARTS = 4
@@ -10,14 +13,16 @@ const MAX_PARTS = 4
 export function buildInput(options: {
   log: ChatLog
   members: Set<string>
-  self: { fbid: string; username: string }
+  self: Self
   asker: string
   request: string
   edited: boolean
+  quiet: boolean
   quoted: { sender: string; text: string; media: number | null } | undefined
   /** First, because it changes least and the start of a request is cached. */
   summary: string
   notes: string
+  tasks: string
   reference: string | null
   about: string
   at: Clock
@@ -29,9 +34,11 @@ export function buildInput(options: {
     asker,
     request,
     edited,
+    quiet,
     quoted,
     summary,
     notes,
+    tasks,
     about,
     reference,
     at,
@@ -39,11 +46,14 @@ export function buildInput(options: {
   const facts = [
     ['now', at(Date.now())],
     ['weekday', new Date(`${at(Date.now()).slice(0, 10)}T12:00Z`).toUTCString().slice(0, 3)],
-    ['your_name', log.name(self.fbid)],
+    ['your_name', self.name],
+    ...(self.names.length > 1 ? [['your_names', self.names.join(', ')]] : []),
     ['your_username', self.username],
     ['asker', log.name(asker)],
     ...log.facts(asker),
     ...(edited ? [['request_was_edited', 'yes']] : []),
+    ...(quiet ? [['may_stay_quiet', 'yes']] : []),
+    ['emoji', log.usedEmoji(self.fbid, EMOJI_EVERY - 1) ? 'not this time' : 'due'],
     ...(quoted
       ? [
           ['asker_replies_to', log.name(quoted.sender)],
@@ -59,6 +69,7 @@ export function buildInput(options: {
     `reference.md\n${reference ?? '(nothing yet)'}`,
     `about.csv\n${about}`,
     `notes.csv\n${notes}`,
+    ...(tasks ? [`tasks.csv\n${tasks}`] : []),
     `days.csv\n${log.daysCsv()}`,
     `recent.csv (the newest messages only)\n${log.recentCsv(RECENT)}`,
     `${log.name(asker)} to @${self.username}: ${request || '(only mentioned you)'}`,

@@ -6,6 +6,8 @@
 #   insta-agent log [username]      newest 1,000 saved messages
 #   insta-agent poll [--once] [--json]   follow messages, thinking, tools and problems as they happen
 #   insta-agent ask <username> <text>   what it would answer that person, without posting
+#   insta-agent persona [name]      who it can be, or who answers when nobody says a name
+#   insta-agent persona push [name]   upload personas/<name>.md, or all of them; also: show, remove <name>
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
 #   insta-agent describe <folder>   describe the photos, videos and voice messages in that export
 #   insta-agent memory [--pretty [line]]   its notes, reference page and chat summary (--pretty draws them)
@@ -96,6 +98,10 @@ case "${1:-}" in
   pause) call POST /pause ;;
   resume) call POST /resume ;;
   users) call GET /users ;;
+  persona)
+    INSTAGRAM_AGENT_URL="$url" INSTAGRAM_AGENT_TOKEN="$(value INSTAGRAM_AGENT_TOKEN)" \
+      python3 "$here/persona.py" "${@:2}"
+    ;;
   memory)
     if [[ "${2:-}" == --pretty ]]; then
       call GET '/memory?drawn' 30 | python3 "$here/pretty-memory.py" ${3:+"$3"}

@@ -13,6 +13,7 @@ case $state in
       'log:Show the newest 1,000 saved messages'
       'poll:Follow what it does live, and save it to a local file'
       'ask:Show what it would answer someone, without posting'
+      'persona:Show or switch who it is, or upload, show or remove a personality'
       'import:Add older history from an Instagram data export'
       'describe:Describe the photos, videos and voice messages in an export'
       'users:Show who is saved and how much each wrote'
@@ -29,6 +30,16 @@ case $state in
       deploy) _values 'option' '--fast[skip the checks]' ;;
       poll) _values -w 'option' '--once[fetch what is new and stop]' '--json[print whole events]' ;;
       memory) _values 'option' '--pretty[draw the notes and the summary tree]' ;;
+      persona)
+        local -a personas
+        personas=(${(f)"$(insta-agent persona 2>/dev/null | cut -c3-22 | sed 's/ *$//')"})
+        if ((CURRENT == 2)); then
+          _describe 'personality' personas
+          _values 'action' 'push[upload the Markdown files]' 'show[print its description]' 'remove[delete one]'
+        elif ((CURRENT == 3)); then
+          _describe 'personality' personas
+        fi
+        ;;
       log | ask)
         ((CURRENT == 2)) || return
         local -a users

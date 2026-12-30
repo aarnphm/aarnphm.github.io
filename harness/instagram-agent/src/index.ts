@@ -40,6 +40,19 @@ export default {
       return Response.json(await chat(env).eventsAfter(after))
     }
     if (route === 'GET /users') return Response.json(await chat(env).users())
+    if (route === 'GET /personas') return Response.json(await chat(env).personas())
+    if (route === 'PUT /personas') {
+      const { files, all } = await request.json<{ files: Record<string, string>; all: boolean }>()
+      const result = await chat(env).pushPersonas(files, all)
+      return Response.json(result, { status: 'error' in result ? 400 : 200 })
+    }
+    if (route === 'POST /personas' || route === 'DELETE /personas') {
+      const { name } = await request.json<{ name: string }>()
+      const result = await (request.method === 'POST'
+        ? chat(env).usePersona(name)
+        : chat(env).removePersona(name))
+      return Response.json(result, { status: 'error' in result ? 400 : 200 })
+    }
     if (route === 'GET /memory') {
       return Response.json(await chat(env).memories(url.searchParams.has('drawn')))
     }

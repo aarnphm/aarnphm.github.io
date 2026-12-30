@@ -17,6 +17,8 @@ const USERS = [
   { interop_messaging_user_fbid: '5', id: '15', username: 'finn', full_name: 'Finn' },
   { interop_messaging_user_fbid: '6', id: '16', username: 'gia', full_name: 'Gia' },
   { interop_messaging_user_fbid: '7', id: '17', username: 'hana', full_name: 'Hana' },
+  { interop_messaging_user_fbid: '8', id: '18', username: 'ivy', full_name: 'Ivy' },
+  { interop_messaging_user_fbid: '9', id: '19', username: 'jo', full_name: 'Jo' },
 ]
 const PAGE = 20
 
@@ -42,6 +44,8 @@ export async function fakeInstagram() {
   const chat = {
     messages: [],
     sends: [],
+    reactions: [],
+    refuseReactions: false,
     requests: 0,
     /** How often the newest page was asked for. */
     polls: 0,
@@ -191,6 +195,12 @@ export async function fakeInstagram() {
       const position = { iris_inactive_subscription_uq_seq_id: String(chat.live.position) }
       return json({ data: { get_slide_mailbox_for_iris_subscription: position } })
     }
+    if (form.get('fb_api_req_friendly_name') === 'IGDirectReactionSendMutation') {
+      const { message_id: id, emoji, thread_id: thread, reaction_status: status } = variables.input
+      chat.reactions.push({ id, emoji, thread, status })
+      const name = 'xig_direct_reaction_send_with_slide_messaging_response'
+      return json({ data: { [name]: chat.refuseReactions ? null : { id, reactions: [] } } })
+    }
     const photo = variables.attachment_fbid
     const text = photo ? '[photo]' : variables.text.sensitive_string_value
     chat.sends.push({
@@ -234,15 +244,22 @@ export async function fakeGemini() {
     first: () => gemini.calls.at(-1).input[0].content[0].text,
     results: () =>
       gemini.calls
-        .at(-1)
+        .findLast(call => !call.input[0].content[0].text.includes(': (scheduled task'))
         .input.filter(step => step.type === 'function_result')
         .map(step => step.result[0].text),
     calls: [],
     failures: 0,
+    /** Whether every scheduled task fails. */
+    failTasks: false,
+    /** The line that is sent before a hard question is answered. */
+    quip: 'warming up',
     /** Requests for the note on how the group talks, and for lines of the summary tree. */
     voices: [],
     /** The requests to write a note about someone. */
     abouts: [],
+    /** The requests to pick a reaction, and what it picks. */
+    reactions: [],
+    emoji: 'none',
     /** The requests to write the page of lasting facts. */
     pages: [],
     lines: [],
@@ -255,7 +272,8 @@ export async function fakeGemini() {
     usage: { total_input_tokens: 100, total_output_tokens: 10 },
   }
   const server = await listen(async (_request, body, response) => {
-    if (gemini.delay) await new Promise(done => setTimeout(done, gemini.delay))
+    const quick = body.includes('the one short message you send first')
+    if (gemini.delay && !quick) await new Promise(done => setTimeout(done, gemini.delay))
     const call = JSON.parse(body)
     const say = text => {
       const output = { type: 'model_output', content: [{ type: 'text', text }] }
@@ -271,6 +289,13 @@ export async function fakeGemini() {
       const { length } = gemini.abouts
       await new Promise(done => setTimeout(done, gemini.learningDelay))
       return say(`${about} note ${length}`)
+    }
+    if (call.system_instruction?.includes('the one short message you send first')) {
+      return say(gemini.quip)
+    }
+    if (call.system_instruction?.includes('The emoji becomes your reaction')) {
+      gemini.reactions.push(call)
+      return say(gemini.emoji)
     }
     if (call.system_instruction?.includes('Keep one page of Markdown')) {
       gemini.pages.push(call.input[0].content[0].text)
@@ -292,8 +317,9 @@ export async function fakeGemini() {
     }
     gemini.calls.push(call)
     if (gemini.nonsense.length) return response.end(gemini.nonsense.shift())
-    if (gemini.failures > 0) {
-      gemini.failures--
+    const task = call.input[0].content[0].text.includes(': (scheduled task')
+    if (gemini.failures > 0 || (gemini.failTasks && task)) {
+      if (!task) gemini.failures--
       response.writeHead(503)
       return response.end('{"error":{"code":"service_unavailable"}}')
     }

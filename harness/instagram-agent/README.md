@@ -6,14 +6,17 @@ Meta's messaging API does not cover group chats, so this uses the Instagram web 
 
 ## In the chat
 
-| message                             | effect                                                                           |
-| ----------------------------------- | -------------------------------------------------------------------------------- |
-| `@bot catch me up`, or any question | One threaded reply. Replying to the bot also counts as a mention.                |
-| `@bot system: <text>`               | Sets the group's prompt, on top of `src/answer/prompt.ts`. Anyone can change it. |
-| `@bot system?`                      | Shows the group's prompt and who set it.                                         |
-| `@bot reset`                        | Clears the group's prompt.                                                       |
-| `@bot help?`                        | Says how to use it. Free, like the next two.                                     |
-| `@bot usage?`, `@bot memory?`       | Shows the spend, or what it remembers.                                           |
+| message                                             | effect                                                                                  |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `@bot catch me up`, or any question                 | One threaded reply. Replying to the bot, or to a message that mentions it, also counts. |
+| a message with "bob" in it, or in a thread with him | Counts like a tag.                                                                      |
+| `ultrathink` in a question                          | Slower, more careful thinking for that answer.                                          |
+| `@bot system: <text>`                               | Sets the group's prompt, on top of `src/answer/prompt.ts`. Anyone can change it.        |
+| `@bot system?`                                      | Shows the group's prompt and who set it.                                                |
+| `@bot reset`                                        | Clears the group's prompt.                                                              |
+| `@bot persona?`, `persona: <name>`                  | Shows the names it answers to. Its owner can set who answers when nobody says a name.   |
+| `@bot help?`                                        | Says how to use it. Free, like the next two.                                            |
+| `@bot usage?`, `memory?`, `tasks?`                  | Shows the spend, what it remembers, or what is scheduled.                               |
 
 ## Run it
 
@@ -21,6 +24,7 @@ Meta's messaging API does not cover group chats, so this uses the Instagram web 
 insta-agent login <thread-id>         # store the secrets and start
 insta-agent status                    # also: pause, resume, users, log [username], memory, voice
 insta-agent ask <username> "question"  # what it would answer that person, without posting
+insta-agent poll                      # follow what it does, live
 insta-agent import <folder>           # older history, from an Instagram export
 insta-agent describe <folder>         # its photos, videos and voice messages
 insta-agent deploy                    # check, deploy, restart; --fast skips the checks
@@ -31,6 +35,49 @@ insta-agent deploy                    # check, deploy, restart; --fast skips the
 Tab completion is `completions/_insta-agent`. Link it into a folder on `fpath`, such as `/opt/homebrew/share/zsh/site-functions`, and open a new shell.
 
 `login` reads the cookie from the clipboard and writes only to Cloudflare secrets. Run it yourself.
+
+## Personalities
+
+A personality is a name and a description of how it talks. Saying its name calls it, like "irene, what's the plan?". The rest of that thread stays with it until someone says another name. "bob" always calls Bob. A tag without a name goes to the active one, which is Bob unless it was switched.
+
+The description is added to the prompt in `src/answer/prompt.ts` and wins over it on style. Facts, memory and rules stay the same.
+
+```sh
+insta-agent persona                       # who it can be, * is active
+insta-agent persona push                  # upload every personas/*.md, or: push Irene
+insta-agent persona show irene            # what the bot has now
+insta-agent persona irene                 # who answers when nobody says a name
+insta-agent persona bob                   # back to the default
+insta-agent persona remove irene
+```
+
+A name that people already use for someone in the chat is refused, because it would answer whenever they talk about that person.
+
+Write each one as Markdown in `personas/`. Git ignores that folder, because this repository is public and a description can be about a real person.
+
+```md
+---
+name: Irene # without it, the file name
+model: gemini-helium # or gemini-4-hydrogen, gemini-4-neon, gemini-4-carbon
+thinking: medium # minimal, low, medium, high or xhigh
+---
+
+You are the friend who sees everything and says it in five words.
+```
+
+All three settings are optional. Neon costs twice as much as Helium, and Carbon 2.7 times. Only Helium has `minimal`, and Carbon has no `xhigh`.
+
+The bot uses its own copy, so push after an edit. A push of the whole folder makes the bot match it: a changed name renames the personality, also when it is the active one, and one without a file is removed. If one file is wrong, nothing changes.
+
+A personality based on someone in the chat borrows their style, says it is a bot, and never speaks for them.
+
+## Watching it
+
+`insta-agent poll` prints each message, thinking step, tool call, answer with its time and cost, reaction and problem as it happens. `--json` prints whole events, for `jq`. `--once` fetches what is new and stops.
+
+Every event is also added to `.cache/events.jsonl`, which git ignores. The next run continues after the last one there. The bot keeps its newest 5,000 events. The file holds chat text, including messages that people unsend later, so delete it when you do not need it.
+
+In the code, `record` and `warn` from `src/events.ts` add an event.
 
 ## Older history
 
@@ -48,6 +95,7 @@ Instagram shows a new member only recent messages. To add the rest, someone who 
 | `src/chat/`      | The stored messages, people, waiting questions and bot state, `search_chat`, `query_chat`       |
 | `src/memory/`    | The summary tree, how the group talks, and notes: per person, reference page, asked for         |
 | `src/answer/`    | One answer from question to messages: commands, limits, prompt, links, sources, media, formulas |
+| `src/events.ts`  | What happened, for `insta-agent poll`                                                           |
 | `src/gemini.ts`  | Every model call. It charges `src/budget.ts` itself, so nothing can spend unseen                |
 | `src/tool.ts`    | What a tool is, and how its errors reach the model                                              |
 
@@ -72,8 +120,12 @@ To keep it this size:
 - **Web.** Google search (`WEB_SEARCH`) is followed by a message with up to 3 sources, each as `[page title](address)`, like links in the answer. Google's redirect links and the searches are saved for 90 days and shown by `insta-agent sources`. Its [terms](https://ai.google.dev/gemini-api/terms) ask for the searches to be shown with the answer, and the bot does not do that. Links people posted are read as Markdown: from the site, else with Cloudflare Browser Run (10 hours a month are included), else as a summary by Google, which also handles PDFs. A link in an answer must come from the chat, an opened page or a search.
 - **Photos, videos, posts and reels** are described in a separate Gemini call that never sees the chat. Descriptions are saved and searchable. Disappearing photos and stories are never opened. One answer opens at most 6 things.
 - **Formulas** are drawn with KaTeX and sent as a photo, because Instagram shows LaTeX as code. If Instagram refuses the photo, plain characters are sent.
+- **Its name** is Bob. Each saved personality adds a name, and the name someone says picks who answers. A message with one of those names in it is answered like a tag. So is a reply with words in a thread where he was named or wrote something, up to 30 messages back. He may stay quiet when nobody tagged him and there is nothing to answer, which `poll` shows as `passed`. If a message with a name asks nothing, Gemini also picks one emoji as a reaction. Someone can also have Bob react to all of one person's new messages (`keep_reacting`), for a day and at most 20 an hour.
+- **Scheduled tasks** (`src/answer/tasks.ts`). Bob can be asked to do something once, daily, on weekdays, weekly or monthly. At that time the task runs like a question, with only the tools that read, and is posted as a new message. If Gemini cannot write it, the task itself is posted. A missed task runs once, late. Editing the request replaces its task. 20 can wait at a time.
+- **`ultrathink`** anywhere in a question sets thinking to `high` for that answer. Bob first sends a short line about the question, so nobody wonders. One step takes about 20 seconds instead of 4, for up to 3 minutes, and other questions wait behind it.
 - People are called by their full name, or a nickname they asked for themselves. `@username` in a reply becomes a tag, if that person is in the chat.
-- Limits: `DAILY_USD` per day, and 8 answers per person in 10 minutes. A busy Gemini is asked again, always the same model.
+- The parts of a long answer are sent 1.5 seconds apart, so that people can read along.
+- Limits: `DAILY_USD` per day, and 20 answers per person in 10 minutes. The first question past that gets ⏳ as a reaction, and the rest nothing. A busy Gemini is asked again, always the same model.
 - A login, checkpoint, consent or suspension page halts it. It never retries or solves one. Clear it in a browser as the bot, then run `login` again.
 - `i.aarnphm.xyz` serves a static 404 page to everyone, which does not start the Worker. A Cloudflare custom rule on the zone, `a-box-of: block /api without a token`, blocks `/api/*` requests that have no `Authorization` header, so those do not start it either. The Worker refuses a wrong token.
 

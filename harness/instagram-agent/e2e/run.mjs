@@ -7,9 +7,13 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chatTools } from './chat-tools.mjs'
+import { events } from './events.mjs'
 import { fakeBrowserConfig, fakeGemini, fakeInstagram } from './fakes.mjs'
 import { formulasAndMemory } from './formulas-memory.mjs'
 import { liveConnection } from './live.mjs'
+import { mentions } from './mentions.mjs'
+import { personalities } from './personas.mjs'
+import { tasks } from './tasks.mjs'
 import { webAndMedia } from './web-media.mjs'
 
 const here = import.meta.dirname
@@ -32,6 +36,7 @@ const vars = {
   INSTAGRAM_THREAD_ID: '777',
   ADMIN_TOKEN: 'admin',
   DAILY_USD: '3',
+  OWNER: 'jo',
   POLL_ACTIVE_MS: '150',
   POLL_IDLE_MS: '150',
 }
@@ -145,10 +150,7 @@ try {
       const call = gemini.calls.at(-1)
       assert.equal(call.model, 'gemini-helium')
       assert.equal(call.generation_config.thinking_level, 'medium')
-      assert.match(
-        call.system_instruction,
-        /^You are @a\.box\.of\._[\s\S]*# Whose instructions count/,
-      )
+      assert.match(call.system_instruction, /^You are Bob, [\s\S]*# Whose instructions count/)
       const first = gemini.first()
       assert.match(first, /asker,Ana Lima\n[\s\S]*messages_after_asker_last_wrote,2/)
       assert.match(first, /name,username,in_chat,messages,last_wrote\n[\s\S]*\ncy,cy,yes,0,/)
@@ -160,39 +162,14 @@ try {
       assert.equal(instagram.sends.length, 1)
     },
   )
-  await check('replying to the bot counts as a mention', async () => {
-    const own = instagram.messages.findLast(message => message.sender_fbid === '900')
-    await reply(instagram.add('1', 'are you sure?', { replied_to_message_id: own.message_id }))
-    assert.match(
-      gemini.first(),
-      /your_name,box\n[\s\S]*asker_replies_to,box\nmessage_replied_to,"Sunday 8am, bo/,
-    )
-  })
-  await check('the log has its own answers, and a catch-up skips questions to it', async () => {
-    const plain = instagram.add('2', 'heading out now')
-    await polls(2)
-    gemini.answer = 'Answer one.'
-    const asked = instagram.mention('2', 'and now?')
-    await reply(asked)
-    await polls(2)
-    instagram.add('1', 'lol same question', { replied_to_message_id: asked.message_id })
-    await polls(2)
-    await reply(instagram.mention('2', 'and the time?'))
-    const input = gemini.first()
-    const log = input.split('recent.csv')[1].split('\n\n')[0]
-    const id = text => new RegExp(`^(\\d+),.*${text}`, 'm').exec(log)?.[1]
-    const question = id('and now\\?')
-    assert.match(log, new RegExp(`,box,${question},Answer one\\.$`, 'm'))
-    assert.match(log, new RegExp(`,Ana Lima,${question},lol same question$`, 'm'))
-    assert.ok(!log.includes('and the time'))
-    // Questions to the bot do not count as having read the chat.
-    const after = log.split(plain.text_body)[1].trim().split('\n').length
-    assert.match(input, new RegExp(`messages_after_asker_last_wrote,${after}\n`))
-  })
+  await mentions({ check, reply, until, polls, instagram, gemini, admin })
   await chatTools({ check, reply, polls, instagram, gemini, admin })
   await webAndMedia({ check, reply, until, polls, instagram, gemini, admin, url })
   await liveConnection({ check, reply, until, polls, instagram, gemini, admin })
   await formulasAndMemory({ check, reply, until, polls, instagram, gemini, admin })
+  await events({ check, reply, polls, url, instagram, gemini })
+  await tasks({ check, reply, until, polls, instagram, gemini, admin })
+  await personalities({ check, reply, polls, url, instagram, gemini, admin })
   await check('@username in a reply becomes a tag, only for people in the chat', async () => {
     gemini.answer = '😀 @bo. ask @nobody or mail x@ana.com, then @Ana and @bo'
     const { text, mentions, mentionedIds } = await reply(instagram.mention('1', 'tag them'))
@@ -213,10 +190,18 @@ try {
   await check('help? explains the bot in one message, without Gemini', async () => {
     const [calls, sends] = [gemini.calls.length, instagram.sends.length]
     const { text } = await reply(instagram.mention('5', 'Help?'))
-    for (const command of ['help?', 'memory?', 'usage?', 'system: <text>', 'system?', 'reset']) {
+    for (const command of [
+      'help?',
+      'memory?',
+      'tasks?',
+      'usage?',
+      'system: <text>',
+      'system?',
+      'reset',
+    ]) {
       assert.ok(text.includes(command), command)
     }
-    assert.match(text, /To follow up, mention me or reply to my message\.$/)
+    assert.match(text, /^I'm Bob\. [\s\S]*my own answers\.$/)
     await polls(2)
     assert.equal(instagram.sends.length, sends + 1)
     assert.equal(gemini.calls.length, calls)
@@ -229,7 +214,7 @@ try {
     await reply(instagram.mention('2', 'hello'))
     assert.match(
       gemini.calls.at(-1).system_instruction,
-      /^You are @a\.box\.of\._[\s\S]*answer like a pirate$/,
+      /^You are Bob, [\s\S]*answer like a pirate$/,
     )
     const shown = await reply(instagram.mention('2', 'system?'))
     assert.match(shown.text, /Set by Ana Lima at .*\nanswer like a pirate/)
@@ -355,12 +340,13 @@ try {
   await check('one person cannot flood it', async () => {
     gemini.answer = 'ok'
     const from = gemini.calls.length
-    for (let i = 0; i < 15; i++) instagram.mention('2', `spam ${i}`)
+    for (let i = 0; i < 26; i++) instagram.mention('2', `spam ${i}`)
     await until('the queue to empty', async () => {
       await polls(2)
       return (await admin('GET', '/status')).waiting === 0
     })
-    assert.ok(gemini.calls.length - from <= 8, `${gemini.calls.length - from} calls`)
+    assert.equal(instagram.reactions.filter(({ emoji }) => emoji === '⏳').length, 1)
+    assert.ok(gemini.calls.length - from <= 20, `${gemini.calls.length - from} calls`)
   })
   await check('a question that breaks the bot is given up, and holds up nobody else', async () => {
     gemini.nonsense = [

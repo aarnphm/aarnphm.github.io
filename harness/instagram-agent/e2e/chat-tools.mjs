@@ -154,7 +154,7 @@ export async function chatTools({ check, reply, polls, instagram, gemini, admin 
     )
     assert.equal(count, '1 rows\nname,n\nBo Tran,1200')
     assert.match(hours, /^\d+ rows\nhour,COUNT\(\*\)\n\d\d,\d+/)
-    assert.match(replies, /^3 rows\nname,answers\nbox,/)
+    assert.match(replies, /^3 rows\nname,answers\nBob,/)
     const [all, wrong, gone, dropped, view, secret, meta] = await ask(
       'SELECT id, text FROM chat',
       'SELECT nope FROM chat',
@@ -176,7 +176,7 @@ export async function chatTools({ check, reply, polls, instagram, gemini, admin 
     const [own] = await ask(
       "SELECT name FROM chat WHERE text LIKE 'Sunday 8am, bo drives%' LIMIT 1",
     )
-    assert.equal(own, '1 rows\nname\nbox')
+    assert.equal(own, '1 rows\nname\nBob')
     const [after, tables] = await ask(
       'SELECT COUNT(*) > 1200 AS kept FROM chat',
       "SELECT name FROM sqlite_master WHERE name IN ('chat', 'extra') AND type = 'table'",

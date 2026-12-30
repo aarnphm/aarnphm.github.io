@@ -100,6 +100,12 @@ export class ChatLog {
     return this.rows.filter(row => row.sender === fbid && row.ts > since).length
   }
 
+  /** Whether any of someone's newest messages has an emoji. */
+  usedEmoji(fbid: string, messages: number) {
+    const theirs = this.rows.filter(row => row.sender === fbid).slice(-messages)
+    return theirs.some(row => /\p{RGI_Emoji}/v.test(row.text))
+  }
+
   /** Someone's newest messages, each with the one before it and the one it answers. */
   aroundPerson(fbid: string, limit: number) {
     const wanted = new Set<number>()

@@ -300,3 +300,5 @@ docs/
 /content/thoughts/images/instagram/**/*.txt
 !/content/thoughts/images/instagram/attribution.json
 /.build
+# Descriptions of real people
+harness/instagram-agent/personas/

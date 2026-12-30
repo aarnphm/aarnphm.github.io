@@ -2,13 +2,29 @@ import type { Source } from './answer/links'
 import type { Budget } from './budget'
 import type { AgentEnv } from './env'
 import type { Toolbox } from './tool'
+import { record } from './events'
 import { timedFetch } from './http'
 
-/** Helium list price in USD per million tokens. Thought tokens bill as output. */
-const PRICE = { input: 1.5, cached: 0.075, output: 7.5 }
+/**
+ * The models a personality may use: list price in USD per million tokens, and the thinking levels
+ * each one accepts. Thought tokens bill as output, and cached input costs a twentieth.
+ */
+export const MODELS: Record<string, { input: number; output: number; thinking: string[] }> = {
+  'gemini-helium': {
+    input: 1.5,
+    output: 7.5,
+    thinking: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+  },
+  'gemini-4-hydrogen': { input: 1.5, output: 7.5, thinking: ['low', 'medium', 'high', 'xhigh'] },
+  'gemini-4-neon': { input: 3, output: 15, thinking: ['low', 'medium', 'high', 'xhigh'] },
+  'gemini-4-carbon': { input: 4, output: 20, thinking: ['low', 'medium', 'high'] },
+}
+const CACHED_SHARE = 0.05
 /** Per search. The first 5,000 a month are free, but counting them all keeps the limit safe. */
 const SEARCH_USD = 0.014
 const TIMEOUT_MS = 45_000
+/** Room for high thinking, which "ultrathink" asks for. One step takes about 20 seconds, not 4. */
+const HARD = { tokens: 32_768, timeout: 120_000, ms: 180_000 }
 const MAX_TURNS = 10
 /** After this long the model has to answer with what it has. */
 const MAX_MS = 60_000
@@ -62,48 +78,69 @@ type Interaction = {
 
 const said = (text: string) => ({ type: 'user_input', content: [{ type: 'text', text }] })
 
-/** Gemini Helium. Every call is charged to the budget here, so no caller has to remember it. */
+/** Every call is charged to the budget here, so no caller has to remember it. */
 export class Gemini {
+  private model: string
+  private thinking: string
   readonly spent: Usage = { usd: 0, input: 0, cached: 0, output: 0 }
 
   constructor(
     private env: AgentEnv,
     private budget: Budget,
-  ) {}
+    settings: { model: string | null; thinking: string | null } = { model: null, thinking: null },
+  ) {
+    this.model = settings.model ?? env.GEMINI_MODEL
+    this.thinking = settings.thinking ?? env.GEMINI_THINKING
+  }
 
   /**
    * Lets the model look things up until it answers. Google stores nothing, so every turn resends
    * the steps so far, unchanged.
    */
-  async converse(request: { system: string; input: string; tools: Toolbox }): Promise<Outcome> {
+  async converse(request: {
+    system: string
+    input: string
+    tools: Toolbox
+    ultra: boolean
+  }): Promise<Outcome> {
+    const thinking = request.ultra && this.thinking !== 'xhigh' ? 'high' : this.thinking
+    const hard = thinking === 'high' || thinking === 'xhigh'
+    const effort = hard ? HARD : { tokens: 8192, timeout: TIMEOUT_MS, ms: MAX_MS }
     const steps: object[] = [said(request.input)]
     const lookups: Lookup[] = []
     const searches: string[] = []
     const timings: number[] = []
     const began = Date.now()
     for (let turn = 1; ; turn++) {
-      const late = turn >= MAX_TURNS || Date.now() - began > MAX_MS
+      const late = turn >= MAX_TURNS || Date.now() - began > effort.ms
       const last = late || (turn > 1 && !this.budget.left())
       if (last) steps.push(said('No more lookups are possible. Answer with what you have found.'))
       const asked = Date.now()
-      const output = await this.interact({
-        input: steps,
-        tools: request.tools.definitions,
-        system_instruction: request.system,
-        generation_config: {
-          thinking_level: this.env.GEMINI_THINKING,
-          max_output_tokens: 8192,
-          tool_choice: last ? 'none' : 'auto',
+      const output = await this.interact(
+        {
+          input: steps,
+          tools: request.tools.definitions,
+          system_instruction: request.system,
+          generation_config: {
+            thinking_level: thinking,
+            max_output_tokens: effort.tokens,
+            tool_choice: last ? 'none' : 'auto',
+          },
         },
-      })
-      timings.push(Date.now() - asked)
+        effort.timeout,
+      )
+      const ms = Date.now() - asked
+      timings.push(ms)
+      const searched: string[] = []
       const calls = output.filter(step => step.type === 'function_call')
       for (const { type, arguments: args } of output) {
         if (type !== 'google_search_call') continue
         const queries = Array.isArray(args?.queries) ? args.queries.map(String) : []
-        searches.push(...queries)
+        searched.push(...queries)
         lookups.push({ name: 'google_search', args: { queries } })
       }
+      searches.push(...searched)
+      record('step', { ms, searched })
       if (last || !calls.length) {
         const citations = citationsOf(output)
         return { text: textOf(output), turns: turn, lookups, timings, searches, citations }
@@ -112,7 +149,10 @@ export class Gemini {
       const results = calls.map(async call => {
         const lookup = { name: call.name ?? '', args: call.arguments ?? {} }
         lookups.push(lookup)
+        const started = Date.now()
         const text = await request.tools.run(lookup.name, lookup.args)
+        const failed = text.startsWith('Error: ')
+        record('tool', { tool: lookup.name, ms: Date.now() - started, failed, args: lookup.args })
         const result = [{ type: 'text', text }]
         return { type: 'function_result', call_id: call.id, name: call.name, result }
       })
@@ -132,11 +172,11 @@ export class Gemini {
   }
 
   /** One turn. A busy model is asked again here, so an answer keeps the lookups it already made. */
-  private async interact(body: object) {
+  private async interact(body: object, timeout = TIMEOUT_MS) {
     for (let attempt = 1; ; attempt++) {
       try {
-        const result = await this.post(body)
-        const usage = usageOf(result)
+        const result = await this.post(body, timeout)
+        const usage = usageOf(result, this.model)
         this.budget.charge(usage)
         for (const key of ['usd', 'input', 'cached', 'output'] as const) {
           this.spent[key] += usage[key]
@@ -149,7 +189,7 @@ export class Gemini {
     }
   }
 
-  private async post(body: object) {
+  private async post(body: object, timeout: number) {
     const origin = this.env.GEMINI_ORIGIN ?? 'https://generativelanguage.googleapis.com'
     const request = {
       method: 'POST',
@@ -157,10 +197,10 @@ export class Gemini {
         'content-type': 'application/json',
         'x-goog-api-key': this.env.GEMINI_API_KEY ?? '',
       },
-      body: JSON.stringify({ model: this.env.GEMINI_MODEL, store: false, ...body }),
+      body: JSON.stringify({ model: this.model, store: false, ...body }),
     }
     try {
-      return await timedFetch(`${origin}/v1beta/interactions`, request, TIMEOUT_MS, response => {
+      return await timedFetch(`${origin}/v1beta/interactions`, request, timeout, response => {
         const { ok, status } = response
         if (!ok) throw new GeminiError(`HTTP ${status}`, status === 429 || status >= 500)
         return response.json<Interaction>()
@@ -190,11 +230,13 @@ function citationsOf(steps: Step[]) {
     .map(({ url = '', title = '' }) => ({ url, title: title || url }))
 }
 
-function usageOf({ usage }: Interaction): Usage {
+function usageOf({ usage }: Interaction, model: string): Usage {
+  // A model without a price here is charged like the dearest one, so the budget still holds.
+  const price = MODELS[model] ?? MODELS['gemini-4-carbon']!
   const input = (usage?.total_input_tokens ?? 0) + (usage?.total_tool_use_tokens ?? 0)
   const searches = (usage?.grounding_tool_count ?? []).reduce((sum, tool) => sum + tool.count, 0)
   const cached = usage?.total_cached_tokens ?? 0
   const output = (usage?.total_output_tokens ?? 0) + (usage?.total_thought_tokens ?? 0)
-  const cost = (input - cached) * PRICE.input + cached * PRICE.cached + output * PRICE.output
+  const cost = (input - cached + cached * CACHED_SHARE) * price.input + output * price.output
   return { usd: cost / 1_000_000 + searches * SEARCH_USD, input, cached, output }
 }

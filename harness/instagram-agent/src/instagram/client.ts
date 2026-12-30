@@ -20,6 +20,7 @@ const DOCS = {
   page: { id: '27502152406082940', name: 'IGDMessageListOffMsysQuery' },
   send: { id: '26911679871773184', name: 'IGDirectTextSendMutation' },
   sendPhoto: { id: '25766288509716264', name: 'IGDirectMediaSendMutation' },
+  react: { id: '24374451552236906', name: 'IGDirectReactionSendMutation' },
   inbox: { id: '27262915580045003', name: 'PolarisDirectInboxQuery' },
 }
 const DEFAULT_APP_ID = '936619743392459'
@@ -291,6 +292,11 @@ export class InstagramClient {
       forwarded_from_thread_id: null,
       is_forwarded_from_own_message: null,
     })
+  }
+
+  async react(threadId: string, messageId: string, emoji: string) {
+    const input = { emoji, item_id: '', message_id: messageId, thread_id: threadId }
+    await this.query(DOCS.react, { input: { ...input, reaction_status: 'created' } })
   }
 
   async liveIds() {
