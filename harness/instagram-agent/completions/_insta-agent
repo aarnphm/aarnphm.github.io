@@ -14,9 +14,9 @@ case $state in
       'ask:Show what it would answer someone, without posting'
       'import:Add older history from an Instagram data export'
       'users:Show who is saved and how much each wrote'
-      'memory:Show how it says the group talks, the notes people asked for, and the chat summary'
+      'memory:Show its notes, reference page and chat summary'
       'sources:Show the searches and links behind the newest web answers'
-      'voice:Relearn how the group talks now, instead of once a day'
+      'voice:Rewrite its notes and reference page now'
       'login:Store the bot session and start'
     )
     _describe 'insta-agent command' commands
@@ -25,6 +25,7 @@ case $state in
     case $line[1] in
       import) _files -/ ;;
       deploy) _values 'option' '--fast[skip the checks]' ;;
+      memory) _values 'option' '--pretty[draw the notes and the summary tree]' ;;
       log | ask)
         ((CURRENT == 2)) || return
         local -a users

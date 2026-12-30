@@ -46,7 +46,13 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
     memory.zoomTool(log),
     ...opener.tools(),
     formulaTool(env.BROWSER, picture),
-    ...(dry ? [] : [...memory.noteTools(log.name(asker)), nicknameTool(store, asker)]),
+    ...(dry
+      ? []
+      : [
+          ...memory.noteTools(log.name(asker)),
+          memory.people.tool(asker),
+          nicknameTool(store, asker),
+        ]),
   ]
   const { text, citations, searches, turns, lookups } = await gemini.converse({
     system: systemPrompt(self.username, store.prompt(), memory.voice()),
@@ -60,6 +66,8 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
       quoted: quoted && { ...quoted, media: store.mediaId(quoted.id) },
       summary: memory.summary(),
       notes: memory.notesCsv(),
+      about: memory.people.csv(),
+      reference: memory.reference.text(),
       at,
     }),
     tools: toolbox(tools, env.WEB_SEARCH === 'on'),

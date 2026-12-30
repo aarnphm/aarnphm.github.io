@@ -5,6 +5,8 @@ import type { Store } from '../chat/store'
 import type { Gemini } from '../gemini'
 import { type Clock, toCsv } from '../text'
 import { string, text, type Tool, ToolError } from '../tool'
+import { People } from './people'
+import { Reference } from './reference'
 import { LEAF, Tree } from './tree'
 
 const MAX_NOTES = 40
@@ -27,12 +29,16 @@ const LEARNING_SHARE = 0.5
 type Note = { name: string; text: string; by: string; at: number }
 
 /**
- * What the bot knows without looking: a summary of the whole chat, how the group talks, and the
- * notes people asked it to keep.
+ * What the bot knows without looking: a summary of the whole chat, how the group talks, a note about
+ * each person, a page of lasting facts, and the notes people asked it to keep.
  */
 export class Memory {
   private sql: SqlStorage
   private tree: Tree
+  readonly people: People
+  readonly reference: Reference
+  /** How much chat there was when nobody's note needed an update. */
+  private peopleSize = ''
 
   constructor(
     storage: DurableObjectStorage,
@@ -43,6 +49,8 @@ export class Memory {
   ) {
     this.sql = storage.sql
     this.tree = new Tree(storage.sql, at)
+    this.reference = new Reference(store, gemini)
+    this.people = new People(storage.sql, store, gemini, () => this.reference.expire())
     this.sql.exec(
       'CREATE TABLE IF NOT EXISTS notes (name TEXT PRIMARY KEY, text TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL)',
     )
@@ -74,7 +82,7 @@ export class Memory {
     const share = `${Math.round(summarized * 100)}%`
     const notes = this.notes().map(note => `- ${note.name}: ${note.text}`)
     return [
-      `I have summaries of ${share} of about ${messages.toLocaleString('en')} older messages, and a note on how you all talk.`,
+      `I have summaries of ${share} of about ${messages.toLocaleString('en')} older messages, a note on how you all talk, a page of plans, jokes and links, and a short note about each of you. Ask what I have on you, or tell me to forget you.`,
       ...(notes.length ? ['Notes you asked for:', ...notes] : ['Nobody asked me to keep a note.']),
       'Ask me to remember or forget something.',
     ].join('\n')
@@ -139,19 +147,39 @@ export class Memory {
   }
 
   /** Learns from the chat between questions. A failure waits, and never stops the polling. */
-  async learn(self: Self, newest: number, log: () => ChatLog) {
+  async learn(self: Self, newest: number, chat: { log: () => ChatLog; stop: () => boolean }) {
+    const { log, stop } = chat
     const affordable = this.budget.left(LEARNING_SHARE)
     if (!affordable || Date.now() < (this.store.get('learnAfter') ?? 0)) return
     try {
-      await this.grow(self.username, log)
+      await this.grow(self.username, log, stop)
       const { next, until } = this.store.get('voice') ?? { next: 0, until: 0 }
       const quiet = Date.now() - newest > QUIET_MS || Date.now() - next > DAY_MS
+      // This reads the whole chat too, so it waits for a few new messages.
+      const size = `${Math.floor(this.store.count() / 8)} ${quiet}`
+      if (size !== this.peopleSize) {
+        if (stop() || (await this.people.learn(self, log(), { quiet }))) return
+        this.peopleSize = size
+      }
+      if (quiet && !stop() && this.reference.due() && !this.tree.unfinished()) {
+        return await this.learnReference(self)
+      }
       if (Date.now() < next || !quiet || this.store.countSince(until) < MIN_NEW_MESSAGES) return
       await this.learnVoice(self, log())
     } catch (error) {
       console.warn('learning failed:', String(error))
       this.store.set('learnAfter', Date.now() + FAILED_MS)
     }
+  }
+
+  /** Rewrites the page of lasting facts from the whole summary. */
+  learnReference(self: Self) {
+    return this.reference.learn(self, this.summary(), this.people.leftOut())
+  }
+
+  /** Every line of the summary, for drawing it. */
+  lines() {
+    return this.tree.all()
   }
 
   /** Rewrites the note on how the group talks and how the bot's own answers went, and returns it. */
@@ -170,7 +198,7 @@ export class Memory {
     return voice
   }
 
-  private async grow(self: string, log: () => ChatLog) {
+  private async grow(self: string, log: () => ChatLog, stop: () => boolean) {
     const complete = this.store.get('backfill')?.done ?? false
     const settled = Date.now() - SETTLED_MS
     // Reading the whole chat again is only worth it when there may be enough for another line.
@@ -188,7 +216,7 @@ export class Memory {
     this.store.set('treeSize', size)
     const began = Date.now()
     while (this.budget.left(LEARNING_SHARE) && Date.now() - began < MAX_BUILD_MS) {
-      if (!(await this.tree.build(this.gemini, self, chat))) return
+      if (stop() || !(await this.tree.build(this.gemini, self, chat))) return
     }
   }
 }

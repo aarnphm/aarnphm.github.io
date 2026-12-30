@@ -88,8 +88,15 @@ export class Tree {
 
   /** The whole chat, oldest first: broad lines for long ago, finer ones for lately. */
   view() {
+    const lines = this.lines()
+    // Stretches that are not written yet share one row.
+    const rows = lines.filter((node, n) => node?.text || lines[n - 1]?.text || n === 0)
+    return rows.length ? this.csv(rows.map(node => node ?? { text: null })) : ''
+  }
+
+  private lines() {
     const { first, last } = this.ends()
-    if (!first || !last) return ''
+    if (!first || !last) return []
     const lines: (Node | null)[] = []
     let end = last.i + 1
     for (let level = 0; end > first.i; level++) {
@@ -98,9 +105,7 @@ export class Tree {
       lines.unshift(...this.cover(start, end, level))
       end = start
     }
-    // Stretches that are not written yet share one row.
-    const rows = lines.filter((node, n) => node?.text || lines[n - 1]?.text || n === 0)
-    return this.csv(rows.map(node => node ?? { text: null }))
+    return lines
   }
 
   /** The two lines a line was made from, or the messages themselves. */
@@ -109,6 +114,17 @@ export class Tree {
     const node = this.nodes('level = ? AND i = ?', level ?? -1, i ?? 0)[0]
     if (!node) throw new ToolError(`there is no line "${name}" in chat.csv`)
     return node.level ? this.csv(this.halves(node)) : log.span(node.from_ts, node.to_ts)
+  }
+
+  /** Every line there is, and whether it is one of those in the view. */
+  all() {
+    const seen = new Set(this.lines().map(node => node && `${node.level}/${node.i}`))
+    return this.nodes('text IS NOT NULL ORDER BY from_ts, level DESC').map(node => ({
+      line: `${node.level}/${node.i}`,
+      time: this.dates(node),
+      summary: node.text,
+      seen: seen.has(`${node.level}/${node.i}`),
+    }))
   }
 
   unfinished() {

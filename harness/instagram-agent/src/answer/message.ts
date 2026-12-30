@@ -18,9 +18,24 @@ export function buildInput(options: {
   /** First, because it changes least and the start of a request is cached. */
   summary: string
   notes: string
+  reference: string | null
+  about: string
   at: Clock
 }) {
-  const { log, members, self, asker, request, edited, quoted, summary, notes, at } = options
+  const {
+    log,
+    members,
+    self,
+    asker,
+    request,
+    edited,
+    quoted,
+    summary,
+    notes,
+    about,
+    reference,
+    at,
+  } = options
   const facts = [
     ['now', at(Date.now())],
     ['weekday', new Date(`${at(Date.now()).slice(0, 10)}T12:00Z`).toUTCString().slice(0, 3)],
@@ -41,6 +56,8 @@ export function buildInput(options: {
     ...(summary ? [`chat.csv (older messages, up to the last time in it)\n${summary}`] : []),
     `facts.csv\n${toCsv(['field', 'value'], facts)}`,
     `people.csv\n${log.peopleCsv(members)}`,
+    `reference.md\n${reference ?? '(nothing yet)'}`,
+    `about.csv\n${about}`,
     `notes.csv\n${notes}`,
     `days.csv\n${log.daysCsv()}`,
     `recent.csv (the newest messages only)\n${log.recentCsv(RECENT)}`,

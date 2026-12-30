@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
 
 /** Checks of formula pictures and of the memory. They ask as Hana. */
 export async function formulasAndMemory({ check, reply, until, polls, instagram, gemini, admin }) {
@@ -112,6 +114,55 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
       notes.map(note => note.name),
       ['trip'],
     )
+  })
+
+  await check('it keeps a note about each person, until they ask to be forgotten', async () => {
+    const people = async () => (await admin('GET', '/memory')).people
+    const about = async name => (await people()).find(person => person.name === name)?.about
+    await until('a note about Bo', () => about('Bo Tran'))
+    const [first] = gemini.abouts.filter(({ about }) => about === 'Bo Tran')
+    assert.match(first.text, /Your note so far:\n\(none\)[\s\S]*,Bo Tran,,old message \d+\n/)
+    assert.ok(!gemini.abouts.some(({ about }) => about === 'box'))
+    // Hana wrote little, and a few lines are not enough to know someone by.
+    assert.equal(await about('Hana'), undefined)
+    await dry('hi')
+    assert.match(gemini.first(), /about\.csv\nname,about\n[\s\S]*Bo Tran,Bo Tran note \d+\n/)
+
+    for (let i = 0; i < 12; i++) instagram.add('7', `hana says ${i}`)
+    await until('a note about Hana', () => about('Hana'))
+    gemini.lookups = [[['keep_note_about_asker', { keep: false }]]]
+    await reply(instagram.mention('7', 'forget me'))
+    assert.equal(await about('Hana'), undefined)
+    const asked = gemini.abouts.length
+    for (let i = 0; i < 30; i++) instagram.add('7', `hana again ${i}`)
+    await polls(6)
+    assert.equal(gemini.abouts.slice(asked).filter(({ about }) => about === 'Hana').length, 0)
+    const { people: rewritten, reference } = await admin('POST', '/voice')
+    assert.deepEqual(reference, ['## Plans', `- page ${gemini.pages.length} (0/0)`])
+    assert.match(
+      gemini.pages.at(-1),
+      /Write nothing about: Hana\.[\s\S]*line,time,summary\n\d+\/-?\d+,/,
+    )
+    await dry('hi')
+    assert.match(gemini.first(), /reference\.md\n## Plans\n- page \d+ \(0\/0\)/)
+    assert.ok(rewritten.some(person => person.name === 'Bo Tran'))
+    assert.ok(!rewritten.some(person => person.name === 'Hana'))
+  })
+
+  await check('the memory can be drawn as a tree', async () => {
+    const input = JSON.stringify(await admin('GET', '/memory?drawn'))
+    const draw = (...args) =>
+      execFileSync('python3', [join(import.meta.dirname, '../pretty-memory.py'), ...args], {
+        input,
+      }).toString()
+    const whole = draw()
+    assert.match(whole, /Reference page\n  ## Plans\n  - page \d+/)
+    const { tree } = JSON.parse(input)
+    for (const { line, seen } of tree) {
+      if (seen) assert.ok(whole.includes(`● ${line}  `), `${line} is missing`)
+    }
+    const parent = tree.find(({ line }) => line.startsWith('1/')).line
+    assert.match(draw(parent), /^└─ [●○] 1\/-?\d+ [\s\S]*\n   ├─ [●○] 0\/[\s\S]*\n   └─ [●○] 0\//)
   })
 
   await check('older history joins the summary tree without redoing any line', async () => {

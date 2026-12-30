@@ -222,13 +222,20 @@ export async function fakeGemini() {
     failures: 0,
     /** Requests for the note on how the group talks, and for lines of the summary tree. */
     voices: [],
+    /** The requests to write a note about someone. */
+    abouts: [],
+    /** The requests to write the page of lasting facts. */
+    pages: [],
     lines: [],
     /** Sent once per number, in place of an answer, with status 200. */
     nonsense: [],
     answer: 'ok',
+    /** How long an answer takes. */
+    delay: 0,
     usage: { total_input_tokens: 100, total_output_tokens: 10 },
   }
-  const server = await listen((_request, body, response) => {
+  const server = await listen(async (_request, body, response) => {
+    if (gemini.delay) await new Promise(done => setTimeout(done, gemini.delay))
     const call = JSON.parse(body)
     const say = text => {
       const output = { type: 'model_output', content: [{ type: 'text', text }] }
@@ -237,6 +244,15 @@ export async function fakeGemini() {
     if (call.system_instruction?.startsWith('You help')) {
       gemini.voices.push(call)
       return say('Lowercase, short, lots of lowk.')
+    }
+    const about = /Write a note to yourself about (.+?), so/.exec(call.system_instruction)?.[1]
+    if (about) {
+      gemini.abouts.push({ about, text: call.input[0].content[0].text })
+      return say(`${about} note ${gemini.abouts.length}`)
+    }
+    if (call.system_instruction?.includes('Keep one page of Markdown')) {
+      gemini.pages.push(call.input[0].content[0].text)
+      return say(`## Plans\n- page ${gemini.pages.length} (0/0)`)
     }
     if (call.system_instruction?.startsWith('You write the long-term memory')) {
       gemini.lines.push(call)

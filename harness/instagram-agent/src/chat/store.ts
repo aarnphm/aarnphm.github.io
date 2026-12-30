@@ -37,6 +37,8 @@ type Meta = {
   backfill: { cursor: string | null; done: boolean }
   /** How the group talks, when to look again, and what it has read. */
   voice: { text?: string; next: number; until: number }
+  /** The page of lasting facts. */
+  reference: { text?: string; next: number; until: number }
   treeSize: string
   learnAfter: number
 }

@@ -6,8 +6,8 @@
 #   insta-agent log [username]      newest 1,000 saved messages
 #   insta-agent ask <username> <text>   what it would answer that person, without posting
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
-#   insta-agent memory              how it says the group talks, people's notes, and the chat summary
-#   insta-agent voice               relearn how the group talks now, instead of once a day
+#   insta-agent memory [--pretty [line]]   its notes, reference page and chat summary (--pretty draws them)
+#   insta-agent voice               rewrite its notes on the group and each person, and the reference page, now
 #   insta-agent sources             searches and links behind the newest web answers
 #   insta-agent users               who is saved, and how much each wrote
 set -euo pipefail
@@ -94,7 +94,13 @@ case "${1:-}" in
   pause) call POST /pause ;;
   resume) call POST /resume ;;
   users) call GET /users ;;
-  memory) call GET /memory ;;
+  memory)
+    if [[ "${2:-}" == --pretty ]]; then
+      call GET '/memory?drawn' 30 | python3 "$here/pretty-memory.py" ${3:+"$3"}
+    else
+      call GET /memory
+    fi
+    ;;
   sources) call GET /sources ;;
   voice) call POST /voice 90 ;;
   ask) ask "${2:-}" "${3:-}" ;;

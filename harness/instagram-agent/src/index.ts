@@ -35,7 +35,9 @@ export default {
       return Response.json(await chat(env).log(url.searchParams.get('user')))
     }
     if (route === 'GET /users') return Response.json(await chat(env).users())
-    if (route === 'GET /memory') return Response.json(await chat(env).memories())
+    if (route === 'GET /memory') {
+      return Response.json(await chat(env).memories(url.searchParams.has('drawn')))
+    }
     if (route === 'GET /sources') return Response.json(await chat(env).sources())
     if (route === 'POST /voice') return Response.json(await chat(env).learnVoice())
     if (route === 'POST /ask') {
