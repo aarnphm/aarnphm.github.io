@@ -3,12 +3,16 @@ import { drawWrappedArt, type WrappedPalette } from './wrapped-art'
 import { drawStopwatch, drawWeek } from './wrapped-dials'
 import { drawFtp } from './wrapped-ftp-art'
 import { drawRacePace } from './wrapped-pace-art'
-import { drawPostage } from './wrapped-postage'
+import { drawPostage, loadPostage } from './wrapped-postage'
+import { lampOver } from './wrapped-relief'
 import { stamp, type WrappedStory } from './wrapped-stories'
 import { drawBike, drawWatts } from './wrapped-watts-art'
 
 export const wrappedLoopMs = 6000
 export const wrappedFps = 30
+
+// The latest print on each canvas, so late artwork never lands on a newer poster.
+const current = new WeakMap<HTMLCanvasElement, (cycles: number, gear?: number) => void>()
 
 // The poster itself is the export surface. Print colours follow the selected edition
 // independently of whether the surrounding reader is currently in dark mode.
@@ -79,7 +83,11 @@ export function printWrapped(
   ctx.fillText(String(year.year), 1024, 1314)
 
   // Only repaint the illustration. The same plates drive the live preview and the detached clip.
-  return (cycles: number, gear?: number) => {
+  // An exported clip has no pointer over it.
+  const lamp = story.id === 'places' && target === canvas ? lampOver(canvas) : undefined
+  let last: [cycles: number, gear?: number] | undefined
+  const paint = (cycles: number, gear?: number) => {
+    last = [cycles, gear]
     // The 13T and 19T pulleys don't finish whole turns in a six-second clip.
     // Keep their spoke positions continuous across live playback boundaries.
     const phase = cycles % 1
@@ -104,7 +112,7 @@ export function printWrapped(
         drawWatts(ctx, palette, cycles, gear)
         break
       case 'places':
-        drawPostage(ctx, year.places, palette, phase, mono)
+        drawPostage(ctx, year.places, palette, phase, mono, lamp)
         break
       case 'prs':
         drawStopwatch(ctx, palette, phase, story, dark, title)
@@ -117,4 +125,10 @@ export function printWrapped(
     }
     ctx.restore()
   }
+  current.set(target, paint)
+  if (story.id === 'places')
+    void loadPostage(year.places)?.then(() => {
+      if (last && current.get(target) === paint) paint(...last)
+    })
+  return paint
 }

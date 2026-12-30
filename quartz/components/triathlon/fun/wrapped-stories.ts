@@ -160,7 +160,7 @@ export function wrappedStories(year: WrappedYear, imperial: boolean): WrappedSto
           : `${home.sessions} of ${starts} starts in ${home.name}.`,
       caption:
         `${starts} of ${year.count} sessions had a named starting point.` +
-        (places.length > 1 ? ` First recorded start in ${newest.name}:` : ''),
+        (places.length > 1 ? ` The newest is ${newest.name}.` : ''),
       facts:
         places.length === 1
           ? [
@@ -170,7 +170,7 @@ export function wrappedStories(year: WrappedYear, imperial: boolean): WrappedSto
             ]
           : places.slice(0, 3).map(place => [place.name, count(place.sessions, 'start')]),
       link: {
-        text: stamp(newest.first),
+        text: `first start · ${stamp(newest.first)}`,
         href: triathlonDayHrefFromReference(newest.first) ?? log.href,
       },
     })
