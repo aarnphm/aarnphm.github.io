@@ -2,7 +2,8 @@
 date: '2024-12-13'
 description: random projections preserve pairwise distances when mapping high-dimensional point sets into logarithmic-dimensional space.
 id: Johnson–Lindenstrauss lemma
-modified: 2026-09-28 09:11:50 GMT-04:00
+layout: technical
+modified: 2026-12-29 19:30:45 GMT-05:00
 tags:
   - math
   - ml
