@@ -149,10 +149,7 @@ try {
         /^You are @a\.box\.of\._[\s\S]*# Whose instructions count/,
       )
       const first = gemini.first()
-      assert.match(
-        first,
-        /asker,Ana Lima\n[\s\S]*asker_last_message_id,\d+\nmessages_after_asker_last_wrote,2/,
-      )
+      assert.match(first, /asker,Ana Lima\n[\s\S]*messages_after_asker_last_wrote,2/)
       assert.match(first, /name,username,in_chat,messages,last_wrote\n[\s\S]*\ncy,cy,yes,0,/)
       assert.match(first, /id,time,name,reply_to,text\n[\s\S]*,Bo Tran,,i can drive\n/)
       assert.match(first, /x@a\.box\.of\._mail/)
@@ -187,9 +184,11 @@ try {
     assert.match(log, new RegExp(`,box,${question},Answer one\\.$`, 'm'))
     assert.match(log, new RegExp(`,Ana Lima,${question},lol same question$`, 'm'))
     assert.ok(!log.includes('and the time'))
-    assert.match(input, new RegExp(`asker_last_message_id,${id(plain.text_body)}\n`))
+    // Questions to the bot do not count as having read the chat.
+    const after = log.split(plain.text_body)[1].trim().split('\n').length
+    assert.match(input, new RegExp(`messages_after_asker_last_wrote,${after}\n`))
   })
-  await chatTools({ check, reply, instagram, gemini, admin })
+  await chatTools({ check, reply, polls, instagram, gemini, admin })
   await webAndMedia({ check, reply, until, polls, instagram, gemini, admin })
   await formulasAndMemory({ check, reply, until, polls, instagram, gemini, admin })
   await check('@username in a reply becomes a tag, only for people in the chat', async () => {

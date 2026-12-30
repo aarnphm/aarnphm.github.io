@@ -7,9 +7,11 @@ export async function webAndMedia({ check, reply, until, polls, instagram, gemin
     await admin('POST', '/ask', JSON.stringify({ username: 'gia', request: 'look' }))
     return gemini.results()
   }
+  const find = (term, columns) =>
+    ask([['query_chat', { sql: `SELECT ${columns} FROM chat WHERE text LIKE '%${term}%'` }]])
   const idOf = async term => {
-    const [found] = await ask([['search_chat', { terms: [term], context: 0 }]])
-    return Number([...found.matchAll(/^(\d+),/gm)].at(-1)[1])
+    const [found] = await find(term, 'id')
+    return Number(found.split('\n').at(-1))
   }
   const attach = (typename, content) =>
     instagram.add('2', '', { text_body: null, content: { __typename: typename, ...content } })
@@ -154,10 +156,7 @@ export async function webAndMedia({ check, reply, until, polls, instagram, gemin
     assert.equal(atob(image.data), 'bytes of /files/beach.jpg')
     assert.deepEqual(await ask([['view_media', { message_id: id }]]), [first])
     assert.equal(gemini.reads.length, from + 1)
-    assert.match(
-      (await ask([['search_chat', { terms: [first] }]]))[0],
-      new RegExp(`\\[photo\\] \\| seen: ${first}`),
-    )
+    assert.match((await find(first, '*'))[0], new RegExp(`\\[photo\\] \\| seen: ${first}`))
     await ask([['view_media', { message_id: id, question: 'what colour?' }]])
     assert.equal(gemini.reads.length, from + 2)
     assert.match(gemini.reads.at(-1).input[0].content[0].text, /^what colour\?/)
@@ -200,8 +199,9 @@ export async function webAndMedia({ check, reply, until, polls, instagram, gemin
       })
       await polls(3)
       instagram.fetched = []
-      const [list] = await ask([['read_chat', { limit: 4 }]])
-      const ids = [...list.matchAll(/^(\d+),2/gm)].map(match => Number(match[1]))
+      const sql = 'SELECT id, text FROM (SELECT * FROM chat ORDER BY n DESC LIMIT 4) ORDER BY n'
+      const [list] = await ask([['query_chat', { sql }]])
+      const ids = [...list.matchAll(/^(\d+),/gm)].map(match => Number(match[1]))
       assert.match(list, /\[disappearing photo or video\]/)
       const errors = await ask([...ids, 999999].map(message_id => ['view_media', { message_id }]))
       assert.match(errors[0], /^Error: that message has no photo/)

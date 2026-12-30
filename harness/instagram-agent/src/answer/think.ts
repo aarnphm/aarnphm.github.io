@@ -6,7 +6,7 @@ import type { InstagramClient } from '../instagram/client'
 import type { Part } from '../instagram/outbox'
 import type { Memory } from '../memory'
 import type { Clock } from '../text'
-import { chatTools, nicknameTool } from '../chat/tools'
+import { nicknameTool, queryTool, searchTool } from '../chat/tools'
 import { Gemini } from '../gemini'
 import { toolbox } from '../tool'
 import { formulaTool } from './formula'
@@ -41,7 +41,8 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
   const opener = new Opener({ env, store, budget, gemini, instagram, log }, asked)
   const picture: Part[] = []
   const tools = [
-    ...chatTools(log),
+    searchTool(log),
+    queryTool(store, request.until),
     memory.zoomTool(log),
     ...opener.tools(),
     formulaTool(env.BROWSER, picture),

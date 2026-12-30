@@ -1,76 +1,41 @@
 import type { ChatLog } from './log'
-import type { Store } from './store'
-import { between, integer, list, number, string, strings, text, type Tool } from '../tool'
+import { between, integer, list, string, strings, text, type Tool } from '../tool'
 import { cleanName } from './people'
+import { MAX_ROWS, type Store } from './store'
 
-const range = {
-  person: string('Only messages from this person: a name or username from people.csv.'),
-  after: string('Start time, included: YYYY-MM-DD or YYYY-MM-DD HH:MM, in the chat time zone.'),
-  before: string('End time, not included, in the same form.'),
-}
-const rangeOf = (args: Record<string, unknown>) => ({
-  person: text(args.person),
-  after: text(args.after),
-  before: text(args.before),
+/** Finds what was said when the exact words are not known. */
+export const searchTool = (log: ChatLog): Tool => ({
+  name: 'search_chat',
+  description:
+    'Finds messages by their words, and returns the newest matches as CSV with the messages around them. It ignores case and accents, and also finds words that are a letter or two away from yours, so it catches typos. It does not know what words mean, so pass other words, slang, abbreviations and languages that people may have used.',
+  properties: {
+    terms: strings('Words or short phrases. A message matches when it has any of them.'),
+    context: integer('Messages to include on each side of every match, 0 to 10. Default 2.'),
+    limit: integer('Most matches to return, 1 to 100. Default 30.'),
+  },
+  required: ['terms'],
+  run: args =>
+    log.search(list(args.terms), between(args.context, 0, 10, 2), between(args.limit, 1, 100, 30)),
 })
 
-/** Ways to look through everything that was said. */
-export const chatTools = (log: ChatLog): Tool[] => [
-  {
-    name: 'search_chat',
-    description:
-      'Finds messages that contain any of the terms, and returns the newest matches as CSV. Matching is plain text and ignores case, so pass several likely spellings, slang, abbreviations and languages at once.',
-    properties: {
-      terms: strings('Words or short phrases.'),
-      ...range,
-      context: integer('Messages to include on each side of every match, 0 to 10. Default 2.'),
-      limit: integer('Most matches to return, 1 to 100. Default 30.'),
-    },
-    required: ['terms'],
-    run: args =>
-      log.search({
-        ...rangeOf(args),
-        terms: list(args.terms),
-        context: between(args.context, 0, 10, 2),
-        limit: between(args.limit, 1, 100, 30),
-      }),
-  },
-  {
-    name: 'read_chat',
-    description:
-      'Reads messages in order as CSV. Use around_id to see what surrounds a message, from_id to continue, or after and before for a time range. With none of them it returns the newest messages.',
-    properties: {
-      around_id: integer('Centre on this message id.'),
-      from_id: integer('Start at this message id.'),
-      ...range,
-      limit: integer('Most messages to return, 1 to 400. Default 150.'),
-    },
-    run: args =>
-      log.read({
-        ...rangeOf(args),
-        around_id: number(args.around_id),
-        from_id: number(args.from_id),
-        limit: between(args.limit, 1, 400, 150),
-      }),
-  },
-  {
-    name: 'count_messages',
-    description:
-      'Counts messages by person, day or hour of the day, over the whole log or a part of it. Use it for who, when and how often, because counting rows by eye goes wrong.',
-    properties: {
-      by: { type: 'string', enum: ['person', 'day', 'hour'] },
-      terms: strings('Count only messages that contain any of these.'),
-      ...range,
-    },
-    required: ['by'],
-    run: args =>
-      log.count({
-        ...rangeOf(args),
-        terms: list(args.terms),
-        by: args.by === 'day' || args.by === 'hour' ? args.by : 'person',
-      }),
-  },
-]
+/** Reads and counts exactly. The model writes the query. */
+export const queryTool = (store: Store, until: number): Tool => ({
+  name: 'query_chat',
+  description: `Runs one SQLite SELECT on every message in the chat, and returns CSV with at most ${MAX_ROWS} rows. Use it to read a stretch of the chat, and for anything about who, how many, how often or when. To find a topic by its words, use search_chat.
+
+Table chat(n, id, ts, time, name, reply_to, text):
+- n: the exact position in the chat, 1 for the first message. Use it for order and for what surrounds a message.
+- id: the message id, as in the other tables. It does not follow time.
+- ts: milliseconds. time: local time as YYYY-MM-DD HH:MM, which compares as text.
+- name: exactly as in people.csv. reply_to: the id of the message being answered, or NULL.
+
+SELECT * FROM chat WHERE time BETWEEN '2026-12-28 19:50' AND '2026-12-28 20:10' ORDER BY n
+SELECT * FROM chat WHERE n BETWEEN (SELECT n - 20 FROM chat WHERE id = 1234) AND (SELECT n + 20 FROM chat WHERE id = 1234) ORDER BY n
+SELECT name, COUNT(*) AS messages FROM chat WHERE time >= '2026-12-28' GROUP BY name ORDER BY messages DESC`,
+  properties: { sql: string('One SELECT statement.') },
+  required: ['sql'],
+  run: args => store.query(text(args.sql), until),
+})
 
 /** Only ever for the person asking. */
 export const nicknameTool = (store: Store, asker: string): Tool => ({

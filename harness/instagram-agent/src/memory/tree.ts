@@ -162,7 +162,7 @@ export class Tree {
       rows.map(row =>
         'i' in row
           ? [`${row.level}/${row.i}`, this.dates(row), row.text]
-          : ['', '', '(not summarized yet, so use search_chat and read_chat)'],
+          : ['', '', '(not summarized yet, so use search_chat and query_chat)'],
       ),
     )
   }

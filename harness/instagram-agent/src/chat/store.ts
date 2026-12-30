@@ -1,6 +1,7 @@
 import type { Session } from '../instagram/client'
-import type { Clock } from '../text'
 import { type ChatMessage, type ChatUser, postCode } from '../instagram/data'
+import { type Clock, toCsv } from '../text'
+import { ToolError } from '../tool'
 import { mentions, type Self } from './commands'
 import { ChatLog, type LogRow } from './log'
 import { cleanName, displayName, type Person } from './people'
@@ -19,10 +20,9 @@ export type Job = { message_id: string; attempts: number; next_at: number }
 export type Prompt = { text: string; set_by: string; set_at: number }
 
 type Problem = { message: string; at: number }
-/** Every single value that is kept between polls. */
+/** Every single value that is kept between polls. The model can read these, so no secrets here. */
 type Meta = {
   state: { mode: 'running' | 'paused' | 'halted'; reason?: string; at: number }
-  session: Session
   /** Fingerprint of the cookies the session started from, to notice new ones. */
   seed: string
   self: Self
@@ -63,6 +63,13 @@ CREATE TABLE IF NOT EXISTS prompts (
   id INTEGER PRIMARY KEY, text TEXT NOT NULL, set_by TEXT NOT NULL, set_at INTEGER NOT NULL
 );`
 
+/** Rows that one query from the model returns. */
+export const MAX_ROWS = 400
+const MAX_CELL = 600
+/** Thrown to undo everything a query from the model did. */
+const UNDO = Symbol('undo')
+const quote = (text: string) => `'${text.replaceAll("'", "''")}'`
+
 /** An edit that only changes capitals or spaces is not worth a new answer. */
 const plain = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim()
 
@@ -76,6 +83,67 @@ export class Store {
   ) {
     this.sql = storage.sql
     this.sql.exec(SCHEMA)
+    this.addTimes()
+  }
+
+  /** Messages from before they were saved with their local time. */
+  private addTimes() {
+    const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(messages)').toArray()
+    if (columns.some(column => column.name === 'time')) return
+    this.storage.transactionSync(() => {
+      this.sql.exec("ALTER TABLE messages ADD COLUMN time TEXT NOT NULL DEFAULT ''")
+      const rows = this.sql.exec<{ id: number; ts: number }>('SELECT rowid AS id, ts FROM messages')
+      for (const { id, ts } of rows.toArray()) {
+        this.sql.exec('UPDATE messages SET time = ? WHERE rowid = ?', this.at(ts), id)
+      }
+    })
+  }
+
+  /** The Instagram login. SQL cannot reach this storage, so the model cannot either. */
+  session(): Session | null {
+    const old = this.sql.exec<{ value: string }>("SELECT value FROM meta WHERE key = 'session'")
+    const value = old.toArray()[0]?.value
+    if (value) {
+      this.saveSession(JSON.parse(value))
+      this.sql.exec("DELETE FROM meta WHERE key = 'session'")
+    }
+    return this.storage.kv.get<Session>('session') ?? null
+  }
+
+  saveSession(session: Session) {
+    this.storage.kv.put('session', session)
+  }
+
+  /** Runs a query from the model on the chat as it was before `until`, and undoes any change. */
+  query(sql: string, until: number) {
+    const names = [...this.names()].map(([fbid, name]) => `(${quote(fbid)}, ${quote(name)})`)
+    let answer = ''
+    try {
+      this.storage.transactionSync(() => {
+        this.sql.exec(`CREATE VIEW chat AS
+          WITH people (fbid, name) AS (VALUES ${names.join(', ')})
+          SELECT ROW_NUMBER() OVER (ORDER BY m.ts, m.rowid) AS n, m.rowid AS id, m.ts, m.time, COALESCE(p.name, 'someone') AS name,
+            r.rowid AS reply_to, m.text || COALESCE(' | seen: ' || m.seen, '') AS text
+          FROM messages m LEFT JOIN people p ON p.fbid = m.sender
+          LEFT JOIN messages r ON r.id = m.reply_to
+          WHERE m.ts < ${Number(until)}`)
+        const cursor = this.sql.exec(sql)
+        const rows = []
+        for (const row of cursor.raw()) {
+          if (rows.push(row.map(shorten)) >= MAX_ROWS) break
+        }
+        const more =
+          rows.length >= MAX_ROWS
+            ? `\nOnly the first ${MAX_ROWS} rows are shown. Go on after the last n, or narrow it.`
+            : ''
+        answer = `${rows.length} rows\n${toCsv(cursor.columnNames, rows)}${more}`
+        throw UNDO
+      })
+    } catch (error) {
+      if (error !== UNDO)
+        throw new ToolError(error instanceof Error ? error.message : String(error))
+    }
+    return answer
   }
 
   get<K extends keyof Meta>(key: K): Meta[K] | null {
@@ -141,14 +209,15 @@ export class Store {
         const before = this.message(message.id)
         const changed = !before || plain(before.text) !== plain(message.text)
         this.sql.exec(
-          `INSERT INTO messages (id, ts, sender, kind, text, reply_to, files)
-           VALUES (?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO messages (id, ts, time, sender, kind, text, reply_to, files)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (id) DO UPDATE SET
              edited = edited OR (kind = 'text' AND text <> excluded.text),
              text = excluded.text, files = excluded.files
            WHERE text <> excluded.text OR files IS NOT excluded.files`,
           message.id,
           message.ts,
+          this.at(message.ts),
           message.sender,
           message.kind,
           message.text,
@@ -286,9 +355,10 @@ export class Store {
           this.sql.exec('INSERT OR IGNORE INTO users VALUES (?, ?, ?, ?)', sender, '', name, name)
         }
         this.sql.exec(
-          'INSERT OR IGNORE INTO messages (id, ts, sender, kind, text) VALUES (?, ?, ?, ?, ?)',
+          'INSERT OR IGNORE INTO messages (id, ts, time, sender, kind, text) VALUES (?, ?, ?, ?, ?, ?)',
           `export:${ts}:${name}:${text.slice(0, 40)}`,
           ts,
+          this.at(ts),
           sender,
           kind,
           text,
@@ -398,4 +468,12 @@ export class Store {
       Date.now(),
     )
   }
+}
+
+/** One long message must not crowd out the others. */
+const shorten = (value: SqlStorageValue) => {
+  if (value instanceof ArrayBuffer) return '(binary)'
+  return typeof value === 'string' && value.length > MAX_CELL
+    ? `${value.slice(0, MAX_CELL)}...`
+    : value
 }

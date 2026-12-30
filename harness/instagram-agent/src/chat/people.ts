@@ -17,13 +17,6 @@ export function cleanName(raw: string) {
   )
 }
 
-/** Everything someone may be called, for lookups. */
-export function namesOf(person: Person) {
-  return [person.nickname, cleanName(person.full_name), person.username].filter(
-    name => !!name,
-  ) as string[]
-}
-
 /** What the bot calls someone: their chosen nickname, else their full name. */
 export function displayName(person: Person) {
   return person.nickname || cleanName(person.full_name) || person.username

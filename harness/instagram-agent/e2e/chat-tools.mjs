@@ -52,13 +52,13 @@ function convertExport(saved) {
 }
 
 /**
- * Checks of what the model can look up. They ask as Eve and Finn, to stay under the limit per person.
+ * Checks of what the model can look up. Most are dry runs, which have no limit per person.
  * The fake model makes the calls it is told to make.
  */
-export async function chatTools({ check, reply, instagram, gemini, admin }) {
+export async function chatTools({ check, reply, polls, instagram, gemini, admin }) {
   const lookUp = async (...calls) => {
     gemini.lookups = [calls]
-    await reply(instagram.mention('4', 'look it up'))
+    await admin('POST', '/ask', JSON.stringify({ username: 'gia', request: 'look it up' }))
     return gemini.results()
   }
 
@@ -74,27 +74,21 @@ export async function chatTools({ check, reply, instagram, gemini, admin }) {
     assert.equal(await load(), 1203)
     assert.equal(await load(), 0)
     const [cash, reel] = await lookUp(
-      ['search_chat', { terms: ['CAFÉ'], context: 0 }],
-      ['search_chat', { terms: ['reel'], context: 1 }],
+      ['query_chat', { sql: "SELECT name, text FROM chat WHERE text LIKE '%BRING cash%'" }],
+      ['query_chat', { sql: "SELECT name, text FROM chat WHERE name = 'Ana Lima' LIMIT 1" }],
     )
-    assert.match(
-      cash,
-      /^1 messages match[^\n]*\nid,time,name,reply_to,text\n\d+,[^,]+,Dee Okafor,,"café at 7, ""bring cash"" \/ ok\?"$/,
-    )
-    assert.match(
-      reel,
-      /Dee Okafor[^\n]*\n\d+,[^,]+,Ana Lima,,\[shared\] a reel \| https:\/\/example\.com\/a\n\d+,[^,]+,Bo Tran,,\[photo\]$/,
-    )
+    assert.equal(cash, '1 rows\nname,text\nDee Okafor,"café at 7, ""bring cash"" / ok?"')
+    assert.equal(reel, '1 rows\nname,text\nAna Lima,[shared] a reel | https://example.com/a')
     assert.match(gemini.first(), /Dee Okafor,Dee Okafor,no,1,/)
   })
 
   await check('each turn resends the earlier steps unchanged, and answers every call', async () => {
     gemini.lookups = [
       [
-        ['search_chat', { terms: ['ridge'] }],
-        ['count_messages', { by: 'person' }],
+        ['query_chat', { sql: "SELECT * FROM chat WHERE text LIKE '%ridge%'" }],
+        ['query_chat', { sql: 'SELECT COUNT(*) FROM chat' }],
       ],
-      [['read_chat', {}]],
+      [['query_chat', { sql: 'SELECT * FROM chat ORDER BY ts DESC LIMIT 5' }]],
     ]
     const from = gemini.calls.length
     await reply(instagram.mention('5', 'where is the hike?'))
@@ -119,45 +113,83 @@ export async function chatTools({ check, reply, instagram, gemini, admin }) {
     assert.deepEqual([turns, lookups.length], [3, 3])
   })
 
-  await check('search, read and count page through the log, with the bot in it', async () => {
-    const [found, count, own] = await lookUp(
-      ['search_chat', { terms: ['filler 1', 'nope'], person: '@BO', limit: 5, context: 0 }],
-      ['count_messages', { by: 'person', terms: ['filler'] }],
-      ['search_chat', { terms: ['look it up', 'catch me up'] }],
-    )
-    // 1, 10 to 19, 100 to 199 and 1000 to 1199.
-    assert.match(found, /^311 messages match \(filler 1: 311; nope: 0\)\. Showing the newest 5\./)
-    assert.equal(found.split('\n').length, 7)
-    assert.match(count, /person,messages\nBo Tran,1200$/)
-    assert.match(own, /^2 messages match[\s\S]*,box,\d+,"Sunday 8am, bo drives/)
-    const id = Number(/\n(\d+),[^\n]*filler 1195\n/.exec(found)[1])
-    const [around, forward] = await lookUp(
-      ['read_chat', { around_id: id, limit: 5 }],
-      ['read_chat', { from_id: id, limit: 2 }],
-    )
-    assert.deepEqual(
-      [...around.matchAll(/filler (\d+)/g)].map(match => match[1]),
-      ['1193', '1194', '1195', '1196', '1197'],
-    )
-    const next = Number(/Continue with from_id (\d+)/.exec(forward)[1])
-    assert.match((await lookUp(['read_chat', { from_id: next, limit: 1 }]))[0], /filler 1197$/)
-  })
+  await check(
+    'search finds words by similar spelling, newest first, with what is around them',
+    async () => {
+      for (const text of [
+        'go to Ridgeway',
+        'rigdeway??',
+        'the RIDGWAY one',
+        'bridge',
+        'R\u00e9sum\u00e9',
+      ]) {
+        instagram.add('2', text)
+      }
+      await polls(2)
+      const [ridge, short, resume, none] = await lookUp(
+        ['search_chat', { terms: ['ridgeway'], context: 0 }],
+        ['search_chat', { terms: ['filler 1', 'nope'], limit: 5, context: 1 }],
+        ['search_chat', { terms: ['RESUME'] }],
+        ['search_chat', { terms: [' '] }],
+      )
+      assert.match(ridge, /^3 messages\. ridgeway: 3 \(with rigdeway, ridgway\)\.\nid,time,/)
+      assert.match(short, /^311 messages\. filler 1: 311; nope: 0\. Only the newest 5 are shown\./)
+      assert.equal(short.split('\n').length, 9)
+      assert.match(resume, /R\u00e9sum\u00e9/)
+      assert.match(none, /^Error: terms is empty/)
+      const id = Number(/\n(\d+),[^\n]*rigdeway/.exec(ridge)[1])
+      const near = d => `(SELECT n ${d} FROM chat WHERE id = ${id})`
+      const sql = `SELECT text FROM chat WHERE n BETWEEN ${near('- 1')} AND ${near('+ 1')} ORDER BY n`
+      const [around] = await lookUp(['query_chat', { sql }])
+      assert.equal(around, '3 rows\ntext\ngo to Ridgeway\nrigdeway??\nthe RIDGWAY one')
+    },
+  )
 
-  await check('a bad lookup is explained to the model', async () => {
-    const errors = await lookUp(
-      ['read_chat', { after: 'yesterday' }],
-      ['search_chat', { terms: ['x'], person: 'zed' }],
-      ['read_chat', { around_id: 999999 }],
-      ['delete_chat', {}],
+  await check('a query reads the chat, and can neither change it nor reach the login', async () => {
+    const ask = async (...queries) => lookUp(...queries.map(sql => ['query_chat', { sql }]))
+    const [count, hours, replies] = await ask(
+      "SELECT name, COUNT(*) AS n FROM chat WHERE text LIKE '%filler%' GROUP BY name",
+      'SELECT substr(time, 12, 2) AS hour, COUNT(*) FROM chat GROUP BY hour',
+      'SELECT a.name, b.name AS answers FROM chat a JOIN chat b ON b.id = a.reply_to LIMIT 3',
     )
-    assert.match(errors[0], /^Error: "yesterday" is not YYYY-MM-DD/)
-    assert.match(errors[1], /^Error: nobody is called "zed"\. People: .*Bo Tran/)
-    assert.match(errors[2], /^Error: no message has id 999999/)
-    assert.match(errors[3], /^Error: there is no tool called delete_chat/)
+    assert.equal(count, '1 rows\nname,n\nBo Tran,1200')
+    assert.match(hours, /^\d+ rows\nhour,COUNT\(\*\)\n\d\d,\d+/)
+    assert.match(replies, /^3 rows\nname,answers\nbox,/)
+    const [all, wrong, gone, dropped, view, secret, meta] = await ask(
+      'SELECT id, text FROM chat',
+      'SELECT nope FROM chat',
+      'DELETE FROM messages',
+      'DROP TABLE messages; SELECT 1',
+      "CREATE TABLE extra (a); SELECT 'made' AS a",
+      'SELECT * FROM _cf_KV',
+      'SELECT group_concat(key || value) AS a FROM meta',
+    )
+    assert.match(all, /^400 rows[\s\S]*Only the first 400 rows are shown\. Go on/)
+    assert.match(wrong, /^Error: .*no such column: nope/)
+    for (const result of [gone, dropped, view]) assert.match(result, /^\d rows|^Error/)
+    assert.match(secret, /^Error: .*(prohibited|not authorized)/)
+    assert.ok(!/s1|sessionid|csrftoken/.test(meta), meta)
+    assert.match(
+      (await lookUp(['delete_chat', {}]))[0],
+      /^Error: there is no tool called delete_chat/,
+    )
+    const [own] = await ask(
+      "SELECT name FROM chat WHERE text LIKE 'Sunday 8am, bo drives%' LIMIT 1",
+    )
+    assert.equal(own, '1 rows\nname\nbox')
+    const [after, tables] = await ask(
+      'SELECT COUNT(*) > 1200 AS kept FROM chat',
+      "SELECT name FROM sqlite_master WHERE name IN ('chat', 'extra') AND type = 'table'",
+    )
+    assert.equal(after, '1 rows\nkept\n1')
+    assert.equal(tables, '0 rows\nname')
   })
 
   await check('a model that never stops looking is made to answer', async () => {
-    gemini.lookups = Array.from({ length: 30 }, () => [['read_chat', { limit: 1 }]]).slice(0, 9)
+    gemini.lookups = Array.from({ length: 30 }, () => [['query_chat', { sql: 'SELECT 1' }]]).slice(
+      0,
+      9,
+    )
     const from = gemini.calls.length
     await reply(instagram.mention('5', 'loop'))
     const calls = gemini.calls.slice(from)

@@ -27,8 +27,6 @@ export const number = (value: unknown) => {
   const parsed = Number(value ?? NaN)
   return Number.isFinite(parsed) ? Math.trunc(parsed) : undefined
 }
-export const between = (value: unknown, low: number, high: number, fallback: number) =>
-  Math.min(high, Math.max(low, number(value) ?? fallback))
 
 export function toolbox(tools: Tool[], webSearch: boolean): Toolbox {
   return {
@@ -51,3 +49,5 @@ export function toolbox(tools: Tool[], webSearch: boolean): Toolbox {
     },
   }
 }
+export const between = (value: unknown, low: number, high: number, fallback: number) =>
+  Math.min(high, Math.max(low, number(value) ?? fallback))

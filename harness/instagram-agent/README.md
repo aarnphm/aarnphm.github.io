@@ -42,7 +42,7 @@ Instagram shows a new member only recent messages. To add the rest, someone who 
 | place            | owns                                                                                            |
 | ---------------- | ----------------------------------------------------------------------------------------------- |
 | `src/instagram/` | Instagram's requests and data, and the replies still owed to the chat (`outbox.ts`)             |
-| `src/chat/`      | The stored messages, people, waiting questions and bot state, and the tools that search the log |
+| `src/chat/`      | The stored messages, people, waiting questions and bot state, `search_chat`, `query_chat`       |
 | `src/memory/`    | The summary tree, how the group talks, and the notes people asked for                           |
 | `src/answer/`    | One answer from question to messages: commands, limits, prompt, links, sources, media, formulas |
 | `src/gemini.ts`  | Every model call. It charges `src/budget.ts` itself, so nothing can spend unseen                |
@@ -57,6 +57,7 @@ To keep it this size:
 
 ## Behaviour
 
+- **Looking things up.** `search_chat` finds messages by their words and catches typos. `query_chat` reads and counts exactly: the model writes a SQLite `SELECT` on a view of the messages. Every query runs in a transaction that is undone, so it cannot change anything. The bot's login is kept in the object's key-value storage, which SQL cannot read. Never put a secret in a table.
 - It polls every 15 s, or every 60 s after 10 quiet minutes. History loads at 20 messages per poll, up to `BACKFILL_LIMIT`. Every 5 minutes it reads the last 25 minutes again, so an edited message is updated and an unsent one is deleted. Instagram allows edits for 15 minutes; an unsend after 25 is not noticed.
 - **Edited questions** are answered again, as a new reply. An edited `system:`, note or nickname replaces the old one.
 - **Reading the chat.** An answer starts from CSV tables: a summary of the whole chat, facts, people, notes, messages per day and the newest 40 messages. The model finds the rest with tools, in up to 10 turns. Its own messages and the ones to it are included, but its answers do not count as evidence, and a catch-up starts from the last thing the asker wrote to the others.

@@ -52,7 +52,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     const seed = await fingerprint(this.env.INSTAGRAM_COOKIES)
     if (this.store.get('seed') !== seed) {
       const cookies = parseCookies(this.env.INSTAGRAM_COOKIES)
-      this.store.set('session', { cookies, claim: '', tokens: null })
+      this.store.saveSession({ cookies, claim: '', tokens: null })
       this.instagram = null
       this.store.set('seed', seed)
       if (this.state().mode === 'halted') this.setState('running')
@@ -129,8 +129,8 @@ export class ChatAgent extends DurableObject<AgentEnv> {
   }
 
   async resume() {
-    const session = this.store.get('session')
-    if (session) this.store.set('session', { ...session, tokens: null })
+    const session = this.store.session()
+    if (session) this.store.saveSession({ ...session, tokens: null })
     this.instagram = null
     this.store.set('failures', 0)
     this.store.delete('lastError')
@@ -143,10 +143,10 @@ export class ChatAgent extends DurableObject<AgentEnv> {
   /** Shared, so a dry run and a poll cannot overwrite each other's new cookies. */
   private client() {
     if (this.instagram) return this.instagram
-    const session = this.store.get('session')
+    const session = this.store.session()
     if (!session) throw new Error('no Instagram session')
     const origin = this.env.INSTAGRAM_ORIGIN ?? 'https://www.instagram.com'
-    this.instagram = new InstagramClient(session, origin, next => this.store.set('session', next))
+    this.instagram = new InstagramClient(session, origin, next => this.store.saveSession(next))
     return this.instagram
   }
 
