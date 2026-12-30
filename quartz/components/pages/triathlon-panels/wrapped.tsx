@@ -6,7 +6,7 @@ const Playback = () => (
       type="button"
       data-wrap-prev
       aria-label="previous poster"
-      aria-keyshortcuts="k ArrowLeft"
+      aria-keyshortcuts="k h ArrowLeft"
     >
       ←
     </button>
@@ -16,7 +16,12 @@ const Playback = () => (
         <path d="M2 1 11 6 2 11Z" />
       </svg>
     </button>
-    <button type="button" data-wrap-next aria-label="next poster" aria-keyshortcuts="j ArrowRight">
+    <button
+      type="button"
+      data-wrap-next
+      aria-label="next poster"
+      aria-keyshortcuts="j l ArrowRight"
+    >
       →
     </button>
     <button
@@ -37,7 +42,7 @@ export const WrappedPanel = ({ years = [] }: { years?: WrappedYear[] }) => (
     id="wrapped"
     role="tabpanel"
     aria-labelledby="tri-fun-wrapped-tab"
-    tabindex={0}
+    tabindex={-1}
     data-keyboard-scroll
     hidden
   >
@@ -54,6 +59,7 @@ export const WrappedPanel = ({ years = [] }: { years?: WrappedYear[] }) => (
           <Playback />
         </header>
         <canvas width="1080" height="1350" role="img" aria-label="triathlon wrapped" />
+        <div class="tri-wrap-props" aria-hidden="true" />
         <div class="tri-wrap-intro" aria-live="polite" aria-atomic="true" />
         <div class="tri-wrap-index" role="group" aria-label="choose a poster" />
         <div class="tri-wrap-share">
@@ -70,6 +76,21 @@ export const WrappedPanel = ({ years = [] }: { years?: WrappedYear[] }) => (
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
                   <circle cx="6" cy="5.5" r="4" fill="none" stroke="currentColor" />
                   <path d="M6 1.5a4 4 0 0 0 0 8Z" fill="currentColor" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                data-wrap-paint
+                aria-label="paint it all on paper"
+                aria-pressed="false"
+                title="paint it all on paper"
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M10 1.5 6.2 5.6" fill="none" stroke="currentColor" stroke-width="1.6" />
+                  <path
+                    d="M5.6 5.2C4 4.7 3 5.6 2.8 7c-.1 1-.6 1.7-1.3 2.1 2.3.9 5.1.3 5.3-1.9.1-.8-.4-1.7-1.2-2Z"
+                    fill="currentColor"
+                  />
                 </svg>
               </button>
               <button

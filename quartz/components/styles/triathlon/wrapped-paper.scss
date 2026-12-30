@@ -1,0 +1,237 @@
+@use './foundations' as *;
+
+$art: '/static/triathlon/wrapped/paper/';
+
+.tri-wrap-props {
+  display: none;
+}
+
+// Paper mode. The sheets stay white in both themes, so everything lettered on them stays dark.
+.tri-fun-pane#wrapped[data-painted] {
+  --light: #fbfaf6;
+  --lightgray: #e8e3d8;
+  --gray: #b3a999;
+  --darkgray: #6c6255;
+  --dark: #3b342c;
+  --ledger-surface: #f1ede2;
+  --wrap-line: #cfc7b8;
+  // How far the panel's sheet reaches past its text, and the shown width of a 250px prop.
+  --sheet-reach: 1.6rem;
+  --prop: 7.2rem;
+  color-scheme: light;
+  overflow-x: hidden;
+  // The props hang over the sides, so let the pane scroll box run to the frame.
+  margin-inline: -1.75rem;
+  padding-inline: 1.75rem;
+
+  .tri-wrap {
+    box-sizing: border-box;
+    // The sheet's own reach on the right, and the same on the left for balance.
+    padding: 2.4rem var(--sheet-reach) 3.4rem 0.4rem;
+    column-gap: calc(var(--sheet-reach) + 1.1rem);
+    max-width: 72rem;
+
+    // The panel's sheet lies on its shadow. Nine slices keep the torn edge at one scale.
+    &::before,
+    &::after {
+      content: '';
+      grid-area: 1 / 2 / -1 / 3;
+      margin-inline: calc(-1 * var(--sheet-reach));
+      border: 1.5rem solid transparent;
+      border-image: url('#{$art}card.webp') 48 fill / 1.5rem stretch round;
+      pointer-events: none;
+    }
+    &::before {
+      border-image: url('#{$art}shadow.webp') 12 fill / 1.5rem stretch;
+    }
+
+    > * {
+      z-index: 1;
+    }
+    > canvas {
+      align-self: center;
+      outline: none;
+      width: min(100%, max(19rem, 68cqh));
+    }
+  }
+
+  .tri-wrap-heading {
+    margin-block-start: 1.35rem;
+  }
+  .tri-wrap-share {
+    margin-block-end: 1.55rem;
+    // A slip of the same paper, since the desk behind it may be dark.
+    [role='status']:not(:empty) {
+      inset: calc(100% + 0.2rem) auto auto 0;
+      padding: 0.15rem 0.35rem;
+      background: var(--light);
+    }
+  }
+
+  h1 {
+    position: relative;
+    color: transparent;
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 0;
+      width: 4em;
+      aspect-ratio: 512 / 141;
+      translate: 0 -46%;
+      background: url('#{$art}wordmark.webp') center / 100% 100%;
+    }
+  }
+
+  .tri-wrap-intro {
+    min-height: 6.4rem;
+    padding-inline-end: calc(var(--prop) * 0.8);
+    p {
+      font-size: 0.88rem;
+      line-height: 1.35;
+    }
+  }
+
+  @media (pointer: fine) {
+    .tri-wrap-index button {
+      min-height: 1.2rem;
+      padding-block: 0.1rem;
+    }
+  }
+
+  .tri-wrap-index button[aria-current],
+  .tri-wrap-index button[aria-current]:hover:not(:disabled) {
+    background: url('#{$art}marker.webp') center / 100% 88% no-repeat;
+  }
+
+  .tri-wrap-props {
+    display: contents;
+
+    > div {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+    }
+    // Same box as the card, so the props keep to its corners.
+    > [data-side='card'] {
+      grid-area: print;
+      align-self: center;
+      justify-self: center;
+      width: min(100%, max(19rem, 68cqh));
+      aspect-ratio: 4 / 5;
+    }
+    > [data-side='panel'] {
+      grid-area: 1 / 2 / -1 / 3;
+    }
+  }
+
+  img {
+    position: absolute;
+    width: calc(var(--prop) * var(--w) / 250 * var(--size, 1));
+    height: auto;
+    max-width: none;
+    margin: 0;
+    rotate: var(--tilt, 0deg);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tri-wrap-drop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+      animation-delay: calc(var(--slot, 0) * 45ms);
+    }
+  }
+
+  [data-side='card'] img {
+    // Top right corner, clear of the title.
+    &[data-slot='0'] {
+      inset: -2.2rem calc(var(--prop) * -0.28) auto auto;
+      --size: 0.92;
+      --tilt: 9deg;
+    }
+    // Left edge, in the gap between the picture and the facts.
+    &[data-slot='1'] {
+      inset: 67% auto auto -1.6rem;
+      --size: 0.72;
+      --tilt: -14deg;
+      --slot: 1;
+    }
+    &[data-slot='2'] {
+      // Below the note under the picture.
+      inset: 72.5% -2.6rem auto auto;
+      --size: 0.78;
+      --tilt: 12deg;
+      --slot: 2;
+    }
+    &[data-slot='3'] {
+      inset: 97.5% auto auto 44%;
+      --tilt: -5deg;
+      --slot: 3;
+    }
+  }
+
+  [data-side='panel'] img {
+    &[data-slot='0'] {
+      inset: calc(var(--pdf-instrument-height) + 1.9rem) -0.3rem auto auto;
+      --tilt: 6deg;
+      --slot: 2;
+    }
+    &[data-slot='1'] {
+      inset: calc(100% - 0.6rem) 8% auto auto;
+      --tilt: 7deg;
+      --slot: 4;
+    }
+  }
+}
+
+@keyframes tri-wrap-drop {
+  from {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+
+@container wrapped (width < 680px) {
+  .tri-fun-pane#wrapped[data-painted] .tri-wrap {
+    --prop: 5.4rem;
+    --sheet-reach: 0.2rem;
+    padding: 1.3rem 0.7rem 1.8rem;
+    // One sheet under everything, and the card on top of it.
+    &::before,
+    &::after {
+      grid-area: 1 / 1 / -1 / -1;
+      margin: -1.3rem -1.1rem -1.8rem;
+    }
+    > canvas,
+    [data-side='card'] {
+      width: min(100%, max(18rem, 59cqh));
+    }
+    .tri-wrap-heading,
+    .tri-wrap-share {
+      margin-block: 0;
+    }
+    [data-side='panel'] {
+      grid-area: intro;
+    }
+    // Only the card's empty corner and the caption have room.
+    [data-side='card'] img[data-slot='0'] {
+      inset: 0.4rem -0.3rem auto auto;
+    }
+    [data-side='panel'] img[data-slot='0'] {
+      inset: 0 0 auto auto;
+    }
+    [data-side='card'] img:not([data-slot='0']),
+    [data-side='panel'] img[data-slot='1'] {
+      display: none;
+    }
+  }
+}
+
+// Beside a scrolling panel the card stays pinned, and its props with it.
+@container wrapped (min-width: 680px) and (max-height: 500px) {
+  .tri-fun-pane#wrapped[data-painted] .tri-wrap {
+    padding-block-start: 1.8rem;
+    > canvas,
+    [data-side='card'] {
+      align-self: start;
+      position: sticky;
+      top: 0;
+    }
+  }
+}

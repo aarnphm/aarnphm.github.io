@@ -21,7 +21,7 @@ const tracks = {
   burst: { file: 'breakdown', title: 'I Hate Models · Intergalactic Emotional Breakdown' },
 } satisfies Record<WrappedStory['id'], { file: string; title: string }>
 
-const fadeSeconds = 0.85
+export const fadeSeconds = 0.85
 
 export function setupWrappedMusic(
   pane: HTMLElement,
@@ -73,13 +73,13 @@ export function setupWrappedMusic(
     const request = ++revision
     const { audio } = current
     try {
-      current.level(outgoing.audio.paused ? 1 : 0)
+      current.level(0)
       if (!audio.src || audio.error) audio.src = '/static/triathlon/wrapped/' + track.file + '.mp3'
       await Promise.all([context?.resume(), audio.play()])
       if (request !== revision || audio.paused) return
       // Hold the previous song until the replacement is actually playing.
+      current.level(1, fadeSeconds)
       if (!outgoing.audio.paused) {
-        current.level(1, fadeSeconds)
         outgoing.level(0, fadeSeconds)
         cleanup = window.setTimeout(() => outgoing.audio.pause(), fadeSeconds * 1000)
       }
@@ -126,6 +126,14 @@ export function setupWrappedMusic(
     },
     play,
     pause,
+    fadeOut() {
+      if (current.audio.paused) return pause()
+      ++revision
+      window.clearTimeout(cleanup)
+      current.level(0, fadeSeconds)
+      if (!outgoing.audio.paused) outgoing.level(0, fadeSeconds)
+      cleanup = window.setTimeout(pause, fadeSeconds * 1000)
+    },
     select(id: WrappedStory['id']) {
       if (track === tracks[id]) return
       const playing = !current.audio.paused

@@ -1,4 +1,5 @@
-import { wrappedFps, wrappedLoopMs } from './wrapped-print'
+import { fadeSeconds } from './wrapped-music'
+import { wrappedCardMs, wrappedFps, wrappedLoopMs } from './wrapped-print'
 
 interface WrappedPoster {
   canvas: HTMLCanvasElement
@@ -195,7 +196,7 @@ export function setupWrappedShare(root: HTMLElement, current: () => WrappedPoste
     if (!clip || !format) return report('video unavailable. pause music to share a poster.')
     const controller = new AbortController()
     let context: AudioContext | undefined
-    let source: AudioBufferSourceNode | undefined
+    let startMusic: (() => void) | undefined
     const canvas = document.createElement('canvas')
     canvas.width = 1080
     canvas.height = 1350
@@ -235,10 +236,21 @@ export function setupWrappedShare(root: HTMLElement, current: () => WrappedPoste
         const buffer = await context.decodeAudioData(await response.arrayBuffer())
         if (controller.signal.aborted) return
         const output = context.createMediaStreamDestination()
-        source = context.createBufferSource()
+        const source = context.createBufferSource()
         source.buffer = buffer
         source.loop = true
-        source.connect(output)
+        const envelope = context.createGain()
+        source.connect(envelope).connect(output)
+        startMusic = () => {
+          const start = source.context.currentTime
+          const end = start + wrappedCardMs / 1000
+          envelope.gain.setValueAtTime(0, start)
+          envelope.gain.linearRampToValueAtTime(1, start + fadeSeconds)
+          envelope.gain.setValueAtTime(1, end - fadeSeconds)
+          envelope.gain.linearRampToValueAtTime(0, end)
+          source.start(start, music.offset)
+          source.stop(end)
+        }
         stream.addTrack(output.stream.getAudioTracks()[0])
       }
       recorder = new MediaRecorder(stream, { mimeType: format, videoBitsPerSecond: 6_000_000 })
@@ -266,7 +278,7 @@ export function setupWrappedShare(root: HTMLElement, current: () => WrappedPoste
         )
       }
       recorder.start()
-      source?.start(0, music?.offset)
+      startMusic?.()
       paint(0)
       const began = performance.now()
       let lastFrame = 0
@@ -274,8 +286,8 @@ export function setupWrappedShare(root: HTMLElement, current: () => WrappedPoste
         if (root.closest('[hidden]') || !clip.getClientRects().length) return reset()
         try {
           const elapsed = Math.max(0, now - began)
-          if (elapsed >= wrappedLoopMs) {
-            paint(1)
+          if (elapsed >= wrappedCardMs) {
+            paint(wrappedCardMs / wrappedLoopMs)
             recorder?.stop()
             return
           }
@@ -290,7 +302,7 @@ export function setupWrappedShare(root: HTMLElement, current: () => WrappedPoste
         }
       }
       frame = requestAnimationFrame(tick)
-      report(`saving ${wrappedLoopMs / 1000} seconds of animation${music ? ' with music' : ''}…`)
+      report(`saving ${wrappedCardMs / 1000} seconds of animation${music ? ' with music' : ''}…`)
     } catch {
       if (!controller.signal.aborted) fail()
     }

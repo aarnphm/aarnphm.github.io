@@ -4,7 +4,17 @@ import { triathlonHostLinkUrl, triathlonHostUrl } from '../../../util/triathlon-
 import { buildSelect } from '../../controls/select'
 import { initialGear, outerRing, rearCogs } from './wrapped-drive'
 import { setupWrappedMusic } from './wrapped-music'
-import { printWrapped, wrappedFps, wrappedLoopMs, wrappedPeriod } from './wrapped-print'
+import { loadPaint } from './wrapped-paint'
+import { paperFiles } from './wrapped-paper'
+import {
+  printWrapped,
+  wrappedCardMs,
+  wrappedFps,
+  wrappedLoopMs,
+  wrappedPeriod,
+  type WrappedLook,
+} from './wrapped-print'
+import { Props } from './wrapped-props'
 import { setupWrappedShare } from './wrapped-share'
 import { stamp, wrappedStories } from './wrapped-stories'
 
@@ -23,6 +33,8 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   const music = pane?.querySelector<HTMLButtonElement>('[data-wrap-music]')
   const motion = pane?.querySelector<HTMLButtonElement>('[data-wrap-motion]')
   const invert = pane?.querySelector<HTMLButtonElement>('[data-wrap-invert]')
+  const brush = pane?.querySelector<HTMLButtonElement>('[data-wrap-paint]')
+  const desk = pane?.querySelector<HTMLElement>('.tri-wrap-props')
   const shifter = pane?.querySelector<HTMLElement>('.tri-wrap-gears')
   const up = shifter?.querySelector<HTMLButtonElement>('[data-shift-up]')
   const down = shifter?.querySelector<HTMLButtonElement>('[data-shift-down]')
@@ -42,6 +54,9 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   let stories = wrappedStories(year, imperial())
   let index = 0
   let dark = true
+  // A whole sheet of painted paper. It covers both printed editions, so invert rests meanwhile.
+  let painted = false
+  const look = (): WrappedLook => (painted ? 'paint' : dark ? 'ink' : 'paper')
   // Both cycling posters share a chosen cog. Until then the bike rests on the 27 and
   // power opens on the 11, its five-second sprint.
   let picked: number | undefined
@@ -50,10 +65,10 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
   const cycling = () => stories[index].id === 'bike' || stories[index].id === 'power'
   const restingGear = () => (stories[index].id === 'power' ? 0 : initialGear)
   const read = () => wrappedStories(year, imperial(), picked)
-  let cancelCard: (() => void) | undefined
+  let timer: number | undefined
   const hash = () => {
     const rear = cycling() && gear !== restingGear() ? '-' + rearCogs[gear] : ''
-    return `#wrapped-${periodId(year)}-${stories[index].id}-${dark ? 'ink' : 'paper'}-${imperial() ? 'mi' : 'km'}${rear}`
+    return `#wrapped-${periodId(year)}-${stories[index].id}-${look()}-${imperial() ? 'mi' : 'km'}${rear}`
   }
   const updateGears = () => {
     if (!shifter || !up || !down || !ratio) return
@@ -112,7 +127,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     frame = requestAnimationFrame(step)
   }
   const paint = () => {
-    draw = printWrapped(canvas, year, stories, index, dark)
+    draw = printWrapped(canvas, year, stories, index, look())
     position = gear
     draw(phase, gear)
     syncMotion()
@@ -140,8 +155,8 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     { signal },
   )
   const pause = () => {
-    cancelCard?.()
-    cancelCard = undefined
+    window.clearTimeout(timer)
+    timer = undefined
     play.setAttribute('aria-pressed', 'false')
     list.classList.remove('is-playing')
   }
@@ -182,7 +197,11 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     gear = picked ?? restingGear()
     updateGears()
     if (publish && standalone) history.replaceState(history.state, '', hash())
-    invert.setAttribute('aria-pressed', String(!dark))
+    invert.setAttribute('aria-pressed', String(!painted && !dark))
+    invert.disabled = painted
+    brush?.setAttribute('aria-pressed', String(painted))
+    pane.toggleAttribute('data-painted', painted)
+    if (desk) render(painted ? <Props story={stories[index].id} /> : null, desk)
     sharing.reset()
     phase = 0
     paint()
@@ -211,9 +230,11 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
       list,
     )
   }
+  // Stepping by hand keeps auto running and gives the new poster its full time.
   const choose = (next: number) => {
-    pause()
+    const { id } = stories[index]
     show(next)
+    if (timer !== undefined && stories[index].id !== id) startCard()
   }
   const groups = Map.groupBy(editions, item => item.year)
   const picker = buildSelect({
@@ -243,38 +264,26 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     soundtrack.pause()
   }
   const startCard = () => {
-    cancelCard?.()
-    const audio = soundtrack.audio
-    let timer: number
-    const schedule = () => {
-      // Reserve one full excerpt plus the start of its loop for the crossfade.
-      const seconds = Number.isFinite(audio.duration) ? audio.duration : 126
-      const dwell = (seconds + 1) * 1000
-      window.clearTimeout(timer)
-      list.style.setProperty('--wrap-dwell', dwell + 'ms')
-      timer = window.setTimeout(advance, dwell)
-    }
-    schedule()
-    if (!audio.paused && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)
-      audio.addEventListener('playing', schedule, { once: true, signal })
-    cancelCard = () => {
-      window.clearTimeout(timer)
-      audio.removeEventListener('playing', schedule)
-    }
+    window.clearTimeout(timer)
+    timer = window.setTimeout(advance, wrappedCardMs)
   }
   const advance = () => {
-    if (pane.hidden || pane.closest('[aria-hidden="true"]') || index === stories.length - 1)
-      return stopAuto()
-    show(index + 1)
-    startCard()
+    if (pane.hidden || pane.closest('[aria-hidden="true"]')) return stopAuto()
+    if (index === stories.length - 1) {
+      pause()
+      soundtrack.fadeOut()
+      return
+    }
+    choose(index + 1)
   }
   play.addEventListener(
     'click',
     () => {
-      if (cancelCard) return stopAuto()
+      if (timer !== undefined) return stopAuto()
       if (index === stories.length - 1) show(0)
       if (soundtrack.audio.paused) void soundtrack.play()
       play.setAttribute('aria-pressed', 'true')
+      list.style.setProperty('--wrap-dwell', wrappedCardMs + 'ms')
       list.classList.add('is-playing')
       startCard()
     },
@@ -294,9 +303,19 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     },
     { signal },
   )
+  brush?.addEventListener(
+    'click',
+    async () => {
+      const next = (painted = !painted)
+      brush.setAttribute('aria-pressed', String(next))
+      // Change the card and the room around it in one go.
+      if (next) await loadPaint(paperFiles)
+      if (!signal.aborted && painted === next) choose(index)
+    },
+    { signal },
+  )
   const shift = (delta: number) => {
     if (!cycling() || rearCogs[gear + delta] === undefined) return
-    pause()
     sharing.reset()
     picked = gear += delta
     updateGears()
@@ -304,7 +323,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     if (stories[index].id === 'power') {
       // Set the new type now. The chain keeps its place and walks to the cog.
       stories = read()
-      draw = printWrapped(canvas, year, stories, index, dark)
+      draw = printWrapped(canvas, year, stories, index, look())
       draw(phase, position)
       describe()
     }
@@ -318,12 +337,14 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
     choose(next)
     if (focusChapter) list.querySelector<HTMLButtonElement>('[aria-current]')?.focus()
   }
-  // Focus usually sits outside the pane, and the site scrolls on j and k. Capture them first.
+  // Focus usually sits outside the pane, and the site scrolls on these keys. Capture them first.
+  const steps: Record<string, number | undefined> = { j: 1, l: 1, k: -1, h: -1 }
   document.addEventListener(
     'keydown',
     event => {
+      const step = steps[event.key]
       if (
-        (event.key !== 'j' && event.key !== 'k') ||
+        !step ||
         event.defaultPrevented ||
         event.isComposing ||
         event.altKey ||
@@ -341,7 +362,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
       )
         return
       event.preventDefault()
-      turn(index + (event.key === 'j' ? 1 : -1))
+      turn(index + step)
       // Narrow panes scroll. Bring the new poster back into view.
       pane.scrollTop = 0
     },
@@ -415,7 +436,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
       title: `triathlon wrapped · ${periodId(year)} · ${story.label}`,
       text: [story.value + '.', story.headline, story.caption].filter(Boolean).join(' '),
       drawClip: target => {
-        const clip = printWrapped(canvas, year, stories, index, dark, target)
+        const clip = printWrapped(canvas, year, stories, index, look(), target)
         return phase => clip(phase, selected)
       },
       filename: `triathlon-${periodId(year)}-${story.id}.png`,
@@ -476,6 +497,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
           stories.findIndex(story => story.id === (key === 'receipt' ? 'week' : key)),
         )
         dark = palette !== 'paper'
+        painted = palette === 'paint'
         const requestedGear = rearCogs.indexOf(Number(teeth))
         picked = cycling() && requestedGear >= 0 ? requestedGear : undefined
       }
@@ -495,6 +517,7 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
       sharing.destroy()
       render(null, list)
       render(null, intro)
+      if (desk) render(null, desk)
       edition.replaceChildren()
     },
   }

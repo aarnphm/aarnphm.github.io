@@ -74,10 +74,13 @@ export function brush<Name extends string>(
   }
 }
 
+/** Posters that are one whole sheet of paper, so their pictures need no strip of it. */
+export const onPaper = new WeakSet<Pen>()
+
 /** Lays the torn paper, then hands back the brush for the atlas that goes on it. */
 export function stage<Name extends string>(ctx: Pen, id: string, frames: Record<Name, Frame>) {
   const paper = prints.get('wrapped/sheet')
-  if (paper) ctx.drawImage(paper, 0, 0)
+  if (paper && !onPaper.has(ctx)) ctx.drawImage(paper, 0, 0)
   return paper && brush(ctx, id, frames)
 }
 
@@ -99,6 +102,20 @@ export function press(ctx: Pen, draw: (ctx: Pen) => void) {
   if (!plate) return
   plate.clearRect(0, 0, 1080, 645)
   draw(plate)
+  if (onPaper.has(ctx)) {
+    // The strip still gives the picture its ragged top and bottom, and the card its sides.
+    const card = prints.get('wrapped/paper/card')
+    plate.save()
+    plate.globalCompositeOperation = 'destination-in'
+    plate.drawImage(paper, 0, 0)
+    if (card) plate.drawImage(card, 0, 362, 1080, 645, 0, 0, 1080, 645)
+    plate.restore()
+    ctx.save()
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.drawImage(plate.canvas, 0, 0)
+    ctx.restore()
+    return
+  }
   plate.save()
   plate.globalCompositeOperation = 'multiply'
   plate.drawImage(paper, 0, 0)
@@ -114,6 +131,8 @@ export function annotate(ctx: Pen, text: string, mono: string, x = 1032, y = 584
   ctx.font = '23px ' + mono
   ctx.textAlign = 'right'
   ctx.fillStyle = pencil
+  // A torn sheet needs wider margins than a printed one.
+  if (onPaper.has(ctx)) x = Math.min(1020, Math.max(x, 56 + ctx.measureText(text).width))
   ctx.fillText(text, x, y)
   ctx.restore()
 }

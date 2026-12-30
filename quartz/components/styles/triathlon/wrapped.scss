@@ -13,7 +13,7 @@
   --pdf-instrument-line: var(--wrap-line);
   --pdf-instrument-surface: var(--ledger-surface);
   // The narrowest panel that holds the actions and the gears on one line.
-  --wrap-panel: 352px;
+  --wrap-panel: 378px;
 
   @media (pointer: coarse) {
     --wrap-panel: 0px;
@@ -23,9 +23,9 @@
     margin-block-start: -7px;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--dark);
-    outline-offset: -2px;
+  // Clicks focus the pane so its keys work. Tab goes straight to the controls.
+  &:focus {
+    outline: none;
   }
 }
 
@@ -140,7 +140,7 @@
   }
   @container wrapped (min-width: 861px) {
     .tri-wrap {
-      --wrap-panel: 455px;
+      --wrap-panel: 495px;
     }
   }
 }
@@ -319,7 +319,8 @@
     }
     &[data-wrap-music],
     &[data-wrapped-share],
-    &[data-wrap-invert] {
+    &[data-wrap-invert],
+    &[data-wrap-paint] {
       @include instrument.button;
       @media (pointer: coarse) {
         min-width: 40px;
@@ -392,19 +393,19 @@
 }
 
 @media (pointer: fine) {
-  @container wrap-share (max-width: 351px) {
+  @container wrap-share (max-width: 377px) {
     @include stacked-controls;
   }
-  @container wrap-share (min-width: 352px) and (max-width: 609px) {
+  @container wrap-share (min-width: 378px) and (max-width: 609px) {
     @include short-controls;
   }
 }
 
 @media not (pointer: fine) {
-  @container wrap-share (max-width: 454px) {
+  @container wrap-share (max-width: 494px) {
     @include stacked-controls;
   }
-  @container wrap-share (min-width: 455px) and (max-width: 679px) {
+  @container wrap-share (min-width: 495px) and (max-width: 679px) {
     @include short-controls;
   }
 }
@@ -421,5 +422,12 @@
   }
   .tri-wrap-actions button span {
     display: none;
+  }
+}
+
+// Four glyphs and four words on the smallest phones.
+@container wrap-share (max-width: 330px) {
+  .tri-wrap-share .tri-wrap-actions button:not([hidden]):has(svg) {
+    min-width: 28px;
   }
 }
