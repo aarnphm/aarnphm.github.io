@@ -36,6 +36,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
   private live: Live
   private instagram: InstagramClient | null = null
   private ticking = false
+  private learning = false
   /** The chat changed since the last read began. */
   private changed = false
   private nextRead = 0
@@ -203,11 +204,16 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     const backfilling = await this.backfill(instagram, thread.id)
     const newest = Math.max(0, ...thread.page.messages.map(message => message.ts))
     this.live.listen(Date.now() - newest < LIVE_WINDOW_MS)
-    await this.memory.learn(self, newest, {
-      log: () => this.store.chatLog(Date.now(), self),
-      stop: () => this.changed,
-    })
+    this.learn(self, newest)
     return this.changed ? 0 : this.nextDelay(newest, backfilling)
+  }
+
+  /** Updates the memory in the background, so that a question never waits for it. */
+  private learn(self: Self, newest: number) {
+    if (this.learning) return
+    this.learning = true
+    const learnt = this.memory.learn(self, newest, () => this.store.chatLog(Date.now(), self))
+    this.ctx.waitUntil(learnt.finally(() => (this.learning = false)))
   }
 
   /** Reads back to the last known message, so a burst longer than one page leaves no hole. */

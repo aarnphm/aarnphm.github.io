@@ -29,6 +29,8 @@ export type Outcome = {
   text: string
   turns: number
   lookups: Lookup[]
+  /** Milliseconds each turn took Gemini. */
+  timings: number[]
   /** Web pages Google ties the answer to, and what was searched for them. */
   citations: Source[]
   searches: string[]
@@ -77,11 +79,13 @@ export class Gemini {
     const steps: object[] = [said(request.input)]
     const lookups: Lookup[] = []
     const searches: string[] = []
+    const timings: number[] = []
     const began = Date.now()
     for (let turn = 1; ; turn++) {
       const late = turn >= MAX_TURNS || Date.now() - began > MAX_MS
       const last = late || (turn > 1 && !this.budget.left())
       if (last) steps.push(said('No more lookups are possible. Answer with what you have found.'))
+      const asked = Date.now()
       const output = await this.interact({
         input: steps,
         tools: request.tools.definitions,
@@ -92,6 +96,7 @@ export class Gemini {
           tool_choice: last ? 'none' : 'auto',
         },
       })
+      timings.push(Date.now() - asked)
       const calls = output.filter(step => step.type === 'function_call')
       for (const { type, arguments: args } of output) {
         if (type !== 'google_search_call') continue
@@ -101,7 +106,7 @@ export class Gemini {
       }
       if (last || !calls.length) {
         const citations = citationsOf(output)
-        return { text: textOf(output), turns: turn, lookups, searches, citations }
+        return { text: textOf(output), turns: turn, lookups, timings, searches, citations }
       }
       steps.push(...output)
       const results = calls.map(async call => {

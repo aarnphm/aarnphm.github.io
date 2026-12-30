@@ -54,7 +54,7 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
           nicknameTool(store, asker),
         ]),
   ]
-  const { text, citations, searches, turns, lookups } = await gemini.converse({
+  const { text, citations, searches, turns, lookups, timings } = await gemini.converse({
     system: systemPrompt(self.username, store.prompt(), memory.voice()),
     input: buildInput({
       log,
@@ -72,16 +72,17 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
     }),
     tools: toolbox(tools, env.WEB_SEARCH === 'on'),
   })
-  const pages = await namePages(citations)
+  const naming = namePages(citations)
+  // The names take seconds, so the answer waits for them only when it has a link to check.
+  const pages = linksIn(text).length ? await naming : []
   const known = [...opener.links(), ...pages.map(page => page.url).filter(Boolean)]
   const said = tidyLinks(text, known) || "Gemini didn't return any text for that one."
-  const shown = [...pages, ...opener.sources]
-  const list = sourceList(shown, MAX_PART)
-  const receipt: Receipt | null = list ? { searches, results: citations, shown } : null
-  const parts: Part[] = [
-    ...toParts(said).map(part => ({ text: part })),
-    ...picture,
-    ...(list ? [{ text: list }] : []),
-  ]
-  return { parts, receipt, turns, lookups, spent: gemini.spent }
+  const parts: Part[] = [...toParts(said).map(part => ({ text: part })), ...picture]
+  /** The message that follows the answer, and what is kept about it. */
+  const sources = async (): Promise<{ list: string; receipt: Receipt } | null> => {
+    const shown = [...(await naming), ...opener.sources]
+    const list = sourceList(shown, MAX_PART)
+    return list ? { list, receipt: { searches, results: citations, shown } } : null
+  }
+  return { parts, sources, turns, lookups, timings, spent: gemini.spent }
 }

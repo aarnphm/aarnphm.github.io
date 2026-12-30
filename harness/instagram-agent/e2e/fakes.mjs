@@ -90,7 +90,7 @@ export async function fakeInstagram() {
       page_info: { has_next_page: from > 0, end_cursor: String(from) },
     }
   }
-  const server = await listen((request, body, response) => {
+  const server = await listen(async (request, body, response) => {
     chat.requests++
     const json = value => response.end(`for (;;);${JSON.stringify(value)}`)
     if (chat.checkpoint) {
@@ -103,6 +103,7 @@ export async function fakeInstagram() {
       if (request.headers.cookie) chat.rejected.push('a page request carried cookies')
       const markdown = site.markdown && request.headers.accept?.includes('text/markdown')
       const type = markdown ? 'text/markdown' : (site.type ?? 'text/html')
+      if (site.wait) await new Promise(done => setTimeout(done, site.wait))
       if (site.to) {
         response.writeHead(302, { location: site.to })
         return response.end()
@@ -248,8 +249,9 @@ export async function fakeGemini() {
     /** Sent once per number, in place of an answer, with status 200. */
     nonsense: [],
     answer: 'ok',
-    /** How long an answer takes. */
+    /** How long an answer takes, and a note for the memory. */
     delay: 0,
+    learningDelay: 0,
     usage: { total_input_tokens: 100, total_output_tokens: 10 },
   }
   const server = await listen(async (_request, body, response) => {
@@ -266,7 +268,9 @@ export async function fakeGemini() {
     const about = /Write a note to yourself about (.+?), so/.exec(call.system_instruction)?.[1]
     if (about) {
       gemini.abouts.push({ about, text: call.input[0].content[0].text })
-      return say(`${about} note ${gemini.abouts.length}`)
+      const { length } = gemini.abouts
+      await new Promise(done => setTimeout(done, gemini.learningDelay))
+      return say(`${about} note ${length}`)
     }
     if (call.system_instruction?.includes('Keep one page of Markdown')) {
       gemini.pages.push(call.input[0].content[0].text)

@@ -60,6 +60,22 @@ export async function webAndMedia({ check, reply, until, polls, instagram, gemin
     )
   })
 
+  await check('an answer does not wait for the names of its sources', async () => {
+    instagram.pages['/slow'] = { to: '/slow-page', wait: 1500 }
+    instagram.pages['/slow-page'] = { html: '<title>Slow page</title>' }
+    const cite = { queries: ['q'], citations: [{ title: 'a', url: `${instagram.origin}/slow` }] }
+    Object.assign(gemini, { answer: 'Fast.', web: cite })
+    const from = instagram.sends.length
+    const began = Date.now()
+    await reply(instagram.mention('6', 'quick?'))
+    assert.ok(Date.now() - began < 1200, 'the answer waited')
+    const [, sources] = await until(
+      'the sources',
+      () => instagram.sends.length >= from + 2 && instagram.sends.slice(from),
+    )
+    assert.match(sources.text, /^Source\n\[Slow page\]/)
+  })
+
   const open = (path, args = {}) => ['open_link', { url: `${instagram.origin}${path}`, ...args }]
   const share = async (path, page) => {
     instagram.pages[path] = page

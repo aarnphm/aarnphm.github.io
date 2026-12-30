@@ -16,7 +16,7 @@ const MAX_VOICE = 1500
 const VOICE_MESSAGES = 1500
 /** Enough new chat to change how the group sounds. */
 const MIN_NEW_MESSAGES = 80
-/** A question that arrives meanwhile waits at most this long, plus one request. */
+/** New messages are read before more lines are written. */
 const MAX_BUILD_MS = 8_000
 /** Each line is written once, so it waits until its messages can no longer be edited. */
 const SETTLED_MS = 30 * 60_000
@@ -147,21 +147,20 @@ export class Memory {
   }
 
   /** Learns from the chat between questions. A failure waits, and never stops the polling. */
-  async learn(self: Self, newest: number, chat: { log: () => ChatLog; stop: () => boolean }) {
-    const { log, stop } = chat
+  async learn(self: Self, newest: number, log: () => ChatLog) {
     const affordable = this.budget.left(LEARNING_SHARE)
     if (!affordable || Date.now() < (this.store.get('learnAfter') ?? 0)) return
     try {
-      await this.grow(self.username, log, stop)
+      await this.grow(self.username, log)
       const { next, until } = this.store.get('voice') ?? { next: 0, until: 0 }
       const quiet = Date.now() - newest > QUIET_MS || Date.now() - next > DAY_MS
       // This reads the whole chat too, so it waits for a few new messages.
       const size = `${Math.floor(this.store.count() / 8)} ${quiet}`
       if (size !== this.peopleSize) {
-        if (stop() || (await this.people.learn(self, log(), { quiet }))) return
+        if (await this.people.learn(self, log(), { quiet })) return
         this.peopleSize = size
       }
-      if (quiet && !stop() && this.reference.due() && !this.tree.unfinished()) {
+      if (quiet && this.reference.due() && !this.tree.unfinished()) {
         return await this.learnReference(self)
       }
       if (Date.now() < next || !quiet || this.store.countSince(until) < MIN_NEW_MESSAGES) return
@@ -198,7 +197,7 @@ export class Memory {
     return voice
   }
 
-  private async grow(self: string, log: () => ChatLog, stop: () => boolean) {
+  private async grow(self: string, log: () => ChatLog) {
     const complete = this.store.get('backfill')?.done ?? false
     const settled = Date.now() - SETTLED_MS
     // Reading the whole chat again is only worth it when there may be enough for another line.
@@ -216,7 +215,7 @@ export class Memory {
     this.store.set('treeSize', size)
     const began = Date.now()
     while (this.budget.left(LEARNING_SHARE) && Date.now() - began < MAX_BUILD_MS) {
-      if (stop() || !(await this.tree.build(this.gemini, self, chat))) return
+      if (!(await this.tree.build(this.gemini, self, chat))) return
     }
   }
 }

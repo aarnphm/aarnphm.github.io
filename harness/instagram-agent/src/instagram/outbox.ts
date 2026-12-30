@@ -44,18 +44,21 @@ export class Outbox {
   reply(id: string, parts: Part[]) {
     this.storage.transactionSync(() => {
       this.sql.exec('DELETE FROM outbox WHERE message_id = ?', id)
-      parts.forEach(({ text, image }, idx) => {
-        this.sql.exec(
-          'INSERT INTO outbox (message_id, idx, send_id, text, image) VALUES (?, ?, ?, ?, ?)',
-          id,
-          idx,
-          newSendId(),
-          text,
-          image ?? null,
-        )
-      })
+      for (const part of parts) this.add(id, part)
       this.store.closeJob(id, 'done')
     })
+  }
+
+  /** Puts one more message after a reply. */
+  add(id: string, { text, image }: Part) {
+    this.sql.exec(
+      `INSERT INTO outbox (message_id, idx, send_id, text, image)
+       SELECT ?1, COALESCE(MAX(idx) + 1, 0), ?2, ?3, ?4 FROM outbox WHERE message_id = ?1`,
+      id,
+      newSendId(),
+      text,
+      image ?? null,
+    )
   }
 
   waiting() {

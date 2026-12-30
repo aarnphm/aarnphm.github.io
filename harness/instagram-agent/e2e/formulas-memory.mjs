@@ -128,7 +128,15 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
     await dry('hi')
     assert.match(gemini.first(), /about\.csv\nname,about\n[\s\S]*Bo Tran,Bo Tran note \d+\n/)
 
+    // A question that arrives while a note is being written does not wait for it.
+    gemini.learningDelay = 1500
     for (let i = 0; i < 12; i++) instagram.add('7', `hana says ${i}`)
+    await until('a start', () => gemini.abouts.some(({ about }) => about === 'Hana'))
+    const began = Date.now()
+    await reply(instagram.mention('3', 'usage?'))
+    assert.ok(Date.now() - began < 1000, 'the question waited')
+    assert.equal(await about('Hana'), undefined)
+    gemini.learningDelay = 0
     await until('a note about Hana', () => about('Hana'))
     gemini.lookups = [[['keep_note_about_asker', { keep: false }]]]
     await reply(instagram.mention('7', 'forget me'))

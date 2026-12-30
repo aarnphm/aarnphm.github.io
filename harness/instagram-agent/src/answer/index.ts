@@ -36,11 +36,17 @@ export class Answers {
     for (const job of this.deps.store.waitingJobs()) {
       if (job.next_at > Date.now()) continue
       if (Date.now() - began > MAX_ANSWERING_MS) break
-      await this.answer(job, instagram, thread, self)
+      const sources = await this.answer(job, instagram, thread, self)
+      await this.outbox.flush(instagram, thread)
+      const found = await sources?.()
+      if (!found) continue
+      this.receipts.save(job.message_id, found.receipt)
+      this.outbox.add(job.message_id, { text: found.list })
       await this.outbox.flush(instagram, thread)
     }
   }
 
+  /** Saves the reply. Returns how to get the sources that follow it, if there may be any. */
   private async answer(job: Job, instagram: InstagramClient, thread: Thread, self: Self) {
     const { store, budget, env } = this.deps
     const message = store.message(job.message_id)
@@ -73,11 +79,11 @@ export class Answers {
         until: message.ts,
         dry: false,
       }
-      const { parts, receipt } = await this.live.typing(thread.shortId, () =>
+      const { parts, sources } = await this.live.typing(thread.shortId, () =>
         this.think(instagram, request),
       )
       this.outbox.reply(job.message_id, parts)
-      if (receipt) this.receipts.save(job.message_id, receipt)
+      return sources
     } catch (error) {
       const known = error instanceof GeminiError
       const message = error instanceof Error ? error.message : String(error)
@@ -126,7 +132,7 @@ export class Answers {
     if (!self || !asker) return { error: `no saved person has the username "${username}"` }
     if (!budget.left()) return { error: "today's Gemini budget is used up" }
     try {
-      const { parts, ...details } = await this.think(instagram, {
+      const { parts, sources, ...details } = await this.think(instagram, {
         self,
         members: new Set(people.filter(p => !p.fbid.startsWith('export:')).map(p => p.fbid)),
         asker: asker.fbid,
@@ -147,7 +153,9 @@ export class Answers {
         pictures.push({ text, uploaded, png: new Uint8Array(image).toBase64() })
       }
       const texts = parts.filter(part => !part.image).map(part => part.text)
-      return { parts: texts, pictures, ...details }
+      const found = await sources()
+      if (found) texts.push(found.list)
+      return { parts: texts, pictures, receipt: found?.receipt ?? null, ...details }
     } catch (error) {
       if (error instanceof GeminiError) return { error: `Gemini: ${error.message}` }
       throw error
@@ -156,10 +164,14 @@ export class Answers {
 
   private async think(instagram: InstagramClient, request: Request) {
     const began = Date.now()
-    const { parts, receipt, turns, lookups, spent } = await think(this.deps, instagram, request)
+    const { parts, sources, turns, lookups, timings, spent } = await think(
+      this.deps,
+      instagram,
+      request,
+    )
     this.deps.budget.countAnswer(request.dry ? 'dry run' : request.asker, spent.usd)
-    const details = { at: began, ms: Date.now() - began, turns, ...spent, lookups }
+    const details = { at: began, ms: Date.now() - began, turns, timings, ...spent, lookups }
     this.deps.store.set('lastAnswer', details)
-    return { parts, receipt, ...details }
+    return { parts, sources, ...details }
   }
 }
