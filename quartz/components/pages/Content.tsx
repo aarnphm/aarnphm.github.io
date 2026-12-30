@@ -15,6 +15,7 @@ import { CourseUnitWorkspace } from '../CourseUnit'
 //@ts-ignore
 import frMarginsScript from '../scripts/fr-margins.inline'
 //@ts-ignore
+import readingRagScript from '../scripts/reading-rag.inline'
 //@ts-ignore
 import unbadgeScript from '../scripts/unbadge.inline'
 import SeeAlsoComponent from '../SeeAlso'
@@ -77,6 +78,7 @@ export default (() => {
 
   Content.afterDOMLoaded = concatenateResources(
     frMarginsScript,
+    readingRagScript,
     unbadgeScript,
     Workspace?.afterDOMLoaded,
   )
