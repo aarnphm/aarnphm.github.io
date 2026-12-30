@@ -14,9 +14,10 @@ import {
   wrappedPeriod,
   type WrappedLook,
 } from './wrapped-print'
-import { Props } from './wrapped-props'
+import { Props, sheetsReady } from './wrapped-props'
 import { setupWrappedShare } from './wrapped-share'
 import { stamp, wrappedStories } from './wrapped-stories'
+import { sweep } from './wrapped-sweep'
 
 const shiftMs = 180
 const periodId = (value: WrappedYear) =>
@@ -309,8 +310,9 @@ export function setupWrapped(panel: HTMLElement, siteImperial: () => boolean, st
       const next = (painted = !painted)
       brush.setAttribute('aria-pressed', String(next))
       // Change the card and the room around it in one go.
-      if (next) await loadPaint(paperFiles)
-      if (!signal.aborted && painted === next) choose(index)
+      if (next) await Promise.all([loadPaint(paperFiles), sheetsReady(stories[index].id)])
+      const current = () => !signal.aborted && painted === next
+      if (current()) sweep(brush, pane, next, () => current() && choose(index))
     },
     { signal },
   )

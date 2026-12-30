@@ -182,6 +182,18 @@ $art: '/static/triathlon/wrapped/paper/';
   }
 }
 
+// The brush reveals the whole view behind one moving edge, so nothing fades (wrapped-sweep.ts).
+:root[data-wrap-sweep] {
+  &::view-transition-group(*),
+  &::view-transition-old(*),
+  &::view-transition-new(*) {
+    animation: none;
+  }
+}
+:root[data-wrap-sweep='close']::view-transition-old(root) {
+  z-index: 1;
+}
+
 @keyframes tri-wrap-drop {
   from {
     opacity: 0;

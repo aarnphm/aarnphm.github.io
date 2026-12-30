@@ -31,6 +31,18 @@ const size = (name: Prop) => {
   return { '--w': width, aspectRatio: `${width} / ${height}` }
 }
 
+const source = (name: string) => `/static/triathlon/wrapped/paper/${name}.webp`
+
+/** Resolves once the page can show the paper and this story's things without a gap. */
+export const sheetsReady = (story: WrappedStory['id']) =>
+  Promise.allSettled(
+    ['card', 'shadow', 'marker', 'wordmark', ...around[story]].map(name => {
+      const image = new Image()
+      image.src = source(name)
+      return image.decode()
+    }),
+  )
+
 /** The things lying around the card. They carry no information, so readers skip them. */
 export const Props = ({ story }: { story: WrappedStory['id'] }) =>
   [around[story].slice(0, 4), around[story].slice(4)].map((names, side) => (
@@ -38,7 +50,7 @@ export const Props = ({ story }: { story: WrappedStory['id'] }) =>
       {names.map((name, slot) => (
         <img
           key={story + slot}
-          src={`/static/triathlon/wrapped/paper/${name}.webp`}
+          src={source(name)}
           alt=""
           draggable={false}
           data-slot={slot}
