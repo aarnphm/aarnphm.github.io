@@ -59,8 +59,14 @@ export default {
     if (route === 'GET /sources') return Response.json(await chat(env).sources())
     if (route === 'POST /voice') return Response.json(await chat(env).learnVoice())
     if (route === 'POST /ask') {
-      const { username, request: question } = await request.json<Record<string, string>>()
-      return Response.json(await chat(env).dryRun(String(username), String(question)))
+      const {
+        username,
+        request: question,
+        variant = 'full',
+      } = await request.json<Record<string, string>>()
+      if (variant !== 'full' && variant !== 'compact')
+        return Response.json({ error: 'unknown history view' }, { status: 400 })
+      return Response.json(await chat(env).dryRun(String(username), String(question), variant))
     }
     if (route === 'POST /import') {
       return Response.json(await chat(env).importHistory(await request.json<ImportedMessage[]>()))

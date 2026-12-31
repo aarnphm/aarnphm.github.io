@@ -3,7 +3,7 @@ import type { AgentEnv } from './env'
 import type { ChatMessage, Thread } from './instagram/data'
 import { Answers } from './answer'
 import { describeFiles, type MediaFile } from './answer/opener'
-import { Budget } from './budget'
+import { Budget, type Variant } from './budget'
 import { DEFAULT_NAME, isAddressed, type Self } from './chat/commands'
 import { type ImportedMessage, Store } from './chat/store'
 import { Events, record, recordTo, warn } from './events'
@@ -154,6 +154,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
       tree: this.memory.progress(),
       lastAnswer: this.store.get('lastAnswer'),
       today: this.budget.today(),
+      meter: this.budget.meter(),
       stored: this.store.sizes(),
       nextPoll: await this.ctx.storage.getAlarm(),
     }
@@ -327,8 +328,8 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     return !done
   }
 
-  dryRun(username: string, request: string) {
-    return this.answers.dryRun(this.client(), username, request)
+  dryRun(username: string, request: string, variant: Variant) {
+    return this.answers.dryRun(this.client(), username, request, variant)
   }
 
   memories(drawn: boolean) {
@@ -349,6 +350,7 @@ export class ChatAgent extends DurableObject<AgentEnv> {
 
   /** Rewrites the notes on how the group talks and on each person now, instead of once a day. */
   async learnVoice() {
+    if (!this.budget.left(0.5)) return { error: 'half of the daily budget is used' }
     const self = this.store.get('self')
     if (!self) return { error: 'it has not read the chat yet' }
     const log = this.store.chatLog(Date.now(), self)

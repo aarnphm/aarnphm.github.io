@@ -68,6 +68,7 @@ export class People {
       const until = log.rows.at(-1)?.ts ?? 0
       const input = `Your note so far:\n${rows.get(fbid)?.text ?? '(none)'}\n\nmessages.csv\n${log.aroundPerson(fbid, MESSAGES)}`
       const { text } = await this.gemini.ask({
+        purpose: 'profile',
         system: ABOUT(log.name(fbid), log.name(self.fbid)),
         parts: [{ type: 'text', text: input }],
       })

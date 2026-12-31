@@ -1,3 +1,4 @@
+import type { Variant } from '../budget'
 import type { Job } from '../chat/store'
 import type { InstagramClient } from '../instagram/client'
 import type { Thread } from '../instagram/data'
@@ -103,7 +104,7 @@ export class Answers {
     store.retryJob(job.message_id, Date.now() + Number(env.POLL_ACTIVE_MS) * 2 ** job.attempts)
     if (!task) this.tasks.dropFrom(job.message_id)
     try {
-      const request = {
+      const request: Request = {
         self,
         members: new Set(thread.users.map(user => user.fbid)),
         asker: sender,
@@ -115,7 +116,8 @@ export class Answers {
         until: message.ts,
         tasks: this.tasks.csv(),
         tools: [...this.tasks.tools(sender, job.message_id), this.reactions.tool()],
-        readOnly: !!task,
+        purpose: task ? 'scheduled' : 'answer',
+        variant: 'full',
       }
       record('thinking', { task: !!task, attempt: job.attempts + 1 }, job.message_id)
       const { parts, sources, ms, turns, usd } = await this.live.typing(
@@ -208,7 +210,7 @@ export class Answers {
   }
 
   /** Answers as someone in the chat without posting anything or changing anything. */
-  async dryRun(instagram: InstagramClient, username: string, text: string) {
+  async dryRun(instagram: InstagramClient, username: string, text: string, variant: Variant) {
     const { store, budget } = this.deps
     const base = store.get('self')
     const people = store.people()
@@ -231,7 +233,8 @@ export class Answers {
           until: Date.now(),
           tasks: this.tasks.csv(),
           tools: [],
-          readOnly: true,
+          purpose: 'dry-run',
+          variant,
         },
         'dry run',
       )
@@ -263,7 +266,16 @@ export class Answers {
       request,
     )
     this.deps.budget.countAnswer(payer, spent.usd)
-    const details = { at: began, ms: Date.now() - began, turns, timings, ...spent, lookups }
+    const details = {
+      purpose: request.purpose,
+      variant: request.variant,
+      at: began,
+      ms: Date.now() - began,
+      turns,
+      timings,
+      ...spent,
+      lookups,
+    }
     this.deps.store.set('lastAnswer', details)
     return { parts, sources, ...details }
   }

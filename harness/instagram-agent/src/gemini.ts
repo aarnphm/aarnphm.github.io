@@ -1,5 +1,5 @@
 import type { Source } from './answer/links'
-import type { Budget } from './budget'
+import type { AnswerPurpose, Budget, HelperPurpose, MeterKey, Variant } from './budget'
 import type { AgentEnv } from './env'
 import type { Toolbox } from './tool'
 import { record } from './events'
@@ -102,6 +102,8 @@ export class Gemini {
     input: string
     tools: Toolbox
     ultra: boolean
+    purpose: AnswerPurpose
+    variant?: Variant
   }): Promise<Outcome> {
     const thinking = request.ultra && this.thinking !== 'xhigh' ? 'high' : this.thinking
     const hard = thinking === 'high' || thinking === 'xhigh'
@@ -111,81 +113,141 @@ export class Gemini {
     const searches: string[] = []
     const timings: number[] = []
     const began = Date.now()
-    for (let turn = 1; ; turn++) {
-      const late = turn >= MAX_TURNS || Date.now() - began > effort.ms
-      const last = late || (turn > 1 && !this.budget.left())
-      if (last) steps.push(said('No more lookups are possible. Answer with what you have found.'))
-      const asked = Date.now()
-      const output = await this.interact(
-        {
-          input: steps,
-          tools: request.tools.definitions,
-          system_instruction: request.system,
-          generation_config: {
-            thinking_level: thinking,
-            max_output_tokens: effort.tokens,
-            tool_choice: last ? 'none' : 'auto',
+    const baseSize = JSON.stringify([request.system, request.tools.definitions]).length
+    const allowance = () => this.estimate(baseSize + JSON.stringify(steps).length, effort.tokens)
+    const finish = this.reserve(request.purpose, allowance())
+    try {
+      for (let turn = 1; ; turn++) {
+        const late = turn >= MAX_TURNS || Date.now() - began > effort.ms
+        const estimate = allowance()
+        const last = late || !this.budget.fits(estimate)
+        if (last) steps.push(said('No more lookups are possible. Answer with what you have found.'))
+        const asked = Date.now()
+        const output = await this.interact(
+          {
+            input: steps,
+            tools: request.tools.definitions,
+            system_instruction: request.system,
+            generation_config: {
+              thinking_level: thinking,
+              max_output_tokens: effort.tokens,
+              tool_choice: last ? 'none' : 'auto',
+            },
           },
-        },
-        effort.timeout,
-      )
-      const ms = Date.now() - asked
-      timings.push(ms)
-      const searched: string[] = []
-      const calls = output.filter(step => step.type === 'function_call')
-      for (const { type, arguments: args } of output) {
-        if (type !== 'google_search_call') continue
-        const queries = Array.isArray(args?.queries) ? args.queries.map(String) : []
-        searched.push(...queries)
-        lookups.push({ name: 'google_search', args: { queries } })
+          {
+            purpose: request.purpose,
+            model: this.model,
+            thinking,
+            phase: turn === 1 ? 'first' : 'followup',
+            variant: request.variant ?? 'full',
+          },
+          estimate,
+          effort.timeout,
+          last ? finish : undefined,
+        )
+        const ms = Date.now() - asked
+        timings.push(ms)
+        const searched: string[] = []
+        const calls = output.filter(step => step.type === 'function_call')
+        for (const { type, arguments: args } of output) {
+          if (type !== 'google_search_call') continue
+          const queries = Array.isArray(args?.queries) ? args.queries.map(String) : []
+          searched.push(...queries)
+          lookups.push({ name: 'google_search', args: { queries } })
+        }
+        searches.push(...searched)
+        record('step', { ms, searched })
+        if (last || !calls.length) {
+          const citations = citationsOf(output)
+          return { text: textOf(output), turns: turn, lookups, timings, searches, citations }
+        }
+        steps.push(...output)
+        const results = calls.map(async call => {
+          const lookup = { name: call.name ?? '', args: call.arguments ?? {} }
+          lookups.push(lookup)
+          const started = Date.now()
+          const text = await request.tools.run(lookup.name, lookup.args)
+          const failed = text.startsWith('Error: ')
+          record('tool', { tool: lookup.name, ms: Date.now() - started, failed, args: lookup.args })
+          const result = [{ type: 'text', text }]
+          return { type: 'function_result', call_id: call.id, name: call.name, result }
+        })
+        steps.push(...(await Promise.all(results)))
       }
-      searches.push(...searched)
-      record('step', { ms, searched })
-      if (last || !calls.length) {
-        const citations = citationsOf(output)
-        return { text: textOf(output), turns: turn, lookups, timings, searches, citations }
-      }
-      steps.push(...output)
-      const results = calls.map(async call => {
-        const lookup = { name: call.name ?? '', args: call.arguments ?? {} }
-        lookups.push(lookup)
-        const started = Date.now()
-        const text = await request.tools.run(lookup.name, lookup.args)
-        const failed = text.startsWith('Error: ')
-        record('tool', { tool: lookup.name, ms: Date.now() - started, failed, args: lookup.args })
-        const result = [{ type: 'text', text }]
-        return { type: 'function_result', call_id: call.id, name: call.name, result }
-      })
-      steps.push(...(await Promise.all(results)))
+    } finally {
+      finish()
     }
   }
 
   /** One question with no memory and no access to the chat. */
-  async ask(request: { system: string; parts: object[]; tools?: object[]; thinking?: string }) {
-    const steps = await this.interact({
+  async ask(request: {
+    purpose: HelperPurpose
+    system: string
+    parts: object[]
+    tools?: object[]
+    thinking?: string
+  }) {
+    const thinking = request.thinking ?? 'low'
+    const body = {
       input: [{ type: 'user_input', content: request.parts }],
       system_instruction: request.system,
-      generation_config: { thinking_level: request.thinking ?? 'low', max_output_tokens: 8192 },
+      generation_config: { thinking_level: thinking, max_output_tokens: 8192 },
       ...(request.tools ? { tools: request.tools } : {}),
-    })
+    }
+    // Input bytes for multimedia are not model tokens. Reserve for text and the full output allowance;
+    // the observed usage, including media/grounding, always replaces the estimate on settlement.
+    const chars = JSON.stringify(body, (key, value: unknown) =>
+      key === 'data' ? '' : value,
+    ).length
+    const steps = await this.interact(
+      body,
+      { purpose: request.purpose, model: this.model, thinking, phase: 'single', variant: 'single' },
+      this.estimate(chars, 8192),
+    )
     return { text: textOf(steps), steps }
   }
 
+  private estimate(chars: number, output: number) {
+    const price = MODELS[this.model] ?? MODELS['gemini-4-carbon']!
+    return ((chars / 3) * price.input + output * price.output) / 1_000_000
+  }
+
+  private reserve(purpose: MeterKey['purpose'], estimate: number) {
+    const release = this.budget.reserve(purpose, estimate)
+    if (!release)
+      throw new GeminiError('Daily budget has insufficient room for this request.', false)
+    return release
+  }
+
   /** One turn. A busy model is asked again here, so an answer keeps the lookups it already made. */
-  private async interact(body: object, timeout = TIMEOUT_MS) {
+  private async interact(
+    body: object,
+    key: MeterKey,
+    estimate: number,
+    timeout = TIMEOUT_MS,
+    prepaid?: () => boolean,
+  ) {
     for (let attempt = 1; ; attempt++) {
+      const release = attempt === 1 && prepaid ? prepaid : this.reserve(key.purpose, estimate)
       try {
+        const complete = this.budget.begin(key)
         const result = await this.post(body, timeout)
         const usage = usageOf(result, this.model)
-        this.budget.charge(usage)
+        complete(
+          usage,
+          result.usage?.total_input_tokens !== undefined &&
+            result.usage.total_output_tokens !== undefined,
+        )
         for (const key of ['usd', 'input', 'cached', 'output'] as const) {
           this.spent[key] += usage[key]
         }
         return result.steps ?? []
       } catch (error) {
         if (!(error instanceof GeminiError) || !error.retryable || attempt >= TRIES) throw error
-        await new Promise(done => setTimeout(done, Number(this.env.POLL_ACTIVE_MS) * 0.1 * attempt))
+      } finally {
+        release()
       }
+      await new Promise(done => setTimeout(done, Number(this.env.POLL_ACTIVE_MS) * 0.1 * attempt))
     }
   }
 
@@ -230,7 +292,7 @@ function citationsOf(steps: Step[]) {
     .map(({ url = '', title = '' }) => ({ url, title: title || url }))
 }
 
-function usageOf({ usage }: Interaction, model: string): Usage {
+function usageOf({ usage }: Interaction, model: string) {
   // A model without a price here is charged like the dearest one, so the budget still holds.
   const price = MODELS[model] ?? MODELS['gemini-4-carbon']!
   const input = (usage?.total_input_tokens ?? 0) + (usage?.total_tool_use_tokens ?? 0)
@@ -238,5 +300,13 @@ function usageOf({ usage }: Interaction, model: string): Usage {
   const cached = usage?.total_cached_tokens ?? 0
   const output = (usage?.total_output_tokens ?? 0) + (usage?.total_thought_tokens ?? 0)
   const cost = (input - cached + cached * CACHED_SHARE) * price.input + output * price.output
-  return { usd: cost / 1_000_000 + searches * SEARCH_USD, input, cached, output }
+  return {
+    usd: cost / 1_000_000 + searches * SEARCH_USD,
+    input,
+    cached,
+    output,
+    searches,
+    tool: usage?.total_tool_use_tokens ?? 0,
+    thought: usage?.total_thought_tokens ?? 0,
+  }
 }

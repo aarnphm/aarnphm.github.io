@@ -15,7 +15,7 @@ export const withoutUltra = (text: string) => text.replaceAll(ULTRA, '').trim()
 export async function quip(gemini: Gemini, name: string, question: string) {
   const parts = [{ type: 'text', text: withoutUltra(question) || '(nothing else)' }]
   const answer = await gemini
-    .ask({ system: system(name), parts, thinking: 'minimal' })
+    .ask({ purpose: 'ack', system: system(name), parts, thinking: 'minimal' })
     .catch(() => null)
   const line = answer?.text.split('\n')[0]?.trim()
   return line && line.length <= MAX_QUIP ? line : PLAIN_QUIP

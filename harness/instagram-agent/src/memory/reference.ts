@@ -35,6 +35,7 @@ export class Reference {
     const without = leaveOut.length ? `\n\nWrite nothing about: ${leaveOut.join(', ')}.` : ''
     const input = `Your page so far:\n${before ?? '(none)'}${without}\n\nchat.csv, a summary of the whole chat\n${summary}`
     const { text } = await this.gemini.ask({
+      purpose: 'reference',
       system: SYSTEM(self.username),
       parts: [{ type: 'text', text: input }],
       thinking: 'medium',

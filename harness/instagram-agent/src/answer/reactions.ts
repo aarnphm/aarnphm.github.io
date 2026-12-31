@@ -116,6 +116,13 @@ export class Reactions {
     const table = store.chatLog(ts + 1, self).recentCsv(CONTEXT)
     const parts = [{ type: 'text', text: table }]
     const gemini = new Gemini(env, budget)
-    return (await gemini.ask({ system: system(self.name), parts, thinking: 'minimal' })).text.trim()
+    return (
+      await gemini.ask({
+        purpose: 'reaction',
+        system: system(self.name),
+        parts,
+        thinking: 'minimal',
+      })
+    ).text.trim()
   }
 }

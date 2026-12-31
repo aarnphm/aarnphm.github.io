@@ -1,4 +1,4 @@
-import type { Budget } from '../budget'
+import type { AnswerPurpose, Budget, Variant } from '../budget'
 import type { Self } from '../chat/commands'
 import type { Persona } from '../chat/personas'
 import type { Store } from '../chat/store'
@@ -35,14 +35,14 @@ export type Request = {
   /** Scheduled tasks as CSV, and the tools that set them. */
   tasks: string
   tools: Tool[]
-  /** A dry run or a scheduled task may not change notes, names or tasks. */
-  readOnly: boolean
+  purpose: AnswerPurpose
+  variant: Variant
 }
 
 /** Works out the answer to one request, as the messages to send. */
 export async function think(deps: Deps, instagram: InstagramClient, request: Request) {
   const { env, store, budget, memory, at } = deps
-  const { self, asker, quoted, readOnly } = request
+  const { self, asker, quoted, purpose, variant } = request
   const gemini = new Gemini(env, budget, request.persona)
   const log = store.chatLog(request.until, self)
   const asked = [...linksIn(request.text), ...linksIn(quoted?.text ?? '')]
@@ -54,7 +54,7 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
     memory.zoomTool(log),
     ...opener.tools(),
     formulaTool(env.BROWSER, picture),
-    ...(readOnly
+    ...(purpose !== 'answer'
       ? []
       : [
           ...memory.noteTools(log.name(asker)),
@@ -64,6 +64,8 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
         ]),
   ]
   const { text, citations, searches, turns, lookups, timings } = await gemini.converse({
+    purpose,
+    variant,
     system: systemPrompt(self, store.prompt(), memory.voice(), request.persona),
     input: buildInput({
       log,
@@ -74,7 +76,7 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
       edited: request.edited,
       quiet: request.quiet,
       quoted: quoted && { ...quoted, media: store.mediaId(quoted.id) },
-      summary: memory.summary(),
+      summary: memory.summary(variant),
       notes: memory.notesCsv(),
       tasks: request.tasks,
       about: memory.people.csv(),

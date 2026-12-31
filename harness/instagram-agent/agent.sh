@@ -5,7 +5,7 @@
 #   insta-agent deploy [--fast]    check, deploy and restart (--fast skips the checks)
 #   insta-agent log [username]      newest 1,000 saved messages
 #   insta-agent poll [--once] [--json]   follow messages, thinking, tools and problems as they happen
-#   insta-agent ask <username> <text>   what it would answer that person, without posting
+#   insta-agent ask <username> <text> [full|compact]   what it would answer that person, without posting
 #   insta-agent persona [name]      who it can be, or who answers when nobody says a name
 #   insta-agent persona push [name]   upload personas/<name>.md, or all of them; also: show, remove <name>
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
@@ -30,8 +30,8 @@ call() {
 ask() {
   local body
   body="$(mktemp)"
-  python3 -c 'import json, sys; print(json.dumps({"username": sys.argv[1], "request": sys.argv[2]}))' \
-    "${1:?username of the person asking}" "${2:?what they ask}" > "$body"
+  python3 -c 'import json, sys; print(json.dumps({"username": sys.argv[1], "request": sys.argv[2], "variant": sys.argv[3]}))' \
+    "${1:?username of the person asking}" "${2:?what they ask}" "${3:-full}" > "$body"
   call POST /ask 240 "$body" | save_pictures
   rm -f "$body"
 }
@@ -111,7 +111,7 @@ case "${1:-}" in
     ;;
   sources) call GET /sources ;;
   voice) call POST /voice 90 ;;
-  ask) ask "${2:-}" "${3:-}" ;;
+  ask) ask "${2:-}" "${3:-}" "${4:-}" ;;
   import) import_history "${2:-}" ;;
   describe)
     (cd "$from" && INSTAGRAM_AGENT_URL="$url" INSTAGRAM_AGENT_TOKEN="$(cd "$here" && value INSTAGRAM_AGENT_TOKEN)" \

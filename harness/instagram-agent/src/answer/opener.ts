@@ -33,7 +33,7 @@ export async function describeFiles(gemini: Gemini, files: MediaFile[]) {
     { type: 'text', text: spoken ? TRANSCRIPT : NOTE },
     ...files.map(({ type, data }) => ({ type: type.split('/')[0]!, data, mime_type: type })),
   ]
-  return (await gemini.ask({ system: SYSTEM, parts })).text
+  return (await gemini.ask({ purpose: 'export', system: SYSTEM, parts })).text
 }
 
 type Media = { files: string[]; post: string | null }
@@ -138,6 +138,7 @@ export class Opener {
   private async summary(url: string, find: string[]): Promise<Page> {
     const question = `What does it say${find.length ? ` about ${find.join(', ')}` : ''}?`
     const result = await this.deps.gemini.ask({
+      purpose: 'url',
       system: SYSTEM,
       parts: [{ type: 'text', text: `Read ${url}\n${question}` }],
       tools: [{ type: 'url_context' }],
@@ -178,7 +179,7 @@ export class Opener {
     const caption = post.caption ? `\nIts caption: ${post.caption.slice(0, 1500)}` : ''
     const request = `${question || 'What does this show?'}${caption}`
     const parts = [{ type: 'text', text: request }, ...files]
-    return (await this.deps.gemini.ask({ system: SYSTEM, parts })).text
+    return (await this.deps.gemini.ask({ purpose: 'media', system: SYSTEM, parts })).text
   }
 
   private async post(code: string) {

@@ -1,6 +1,49 @@
 import type { Usage } from './gemini'
 import type { Clock } from './text'
 
+export type HelperPurpose =
+  | 'leaf'
+  | 'merge'
+  | 'voice'
+  | 'profile'
+  | 'reference'
+  | 'reaction'
+  | 'ack'
+  | 'media'
+  | 'url'
+  | 'export'
+export type AnswerPurpose = 'answer' | 'scheduled' | 'dry-run'
+export type Variant = 'full' | 'compact'
+export type MeterKey = {
+  purpose: HelperPurpose | AnswerPurpose
+  model: string
+  thinking: string
+  phase: 'first' | 'followup' | 'single'
+  variant: Variant | 'single'
+}
+type MeterRow = MeterKey & {
+  day: string
+  attempts: number
+  successes: number
+  unknown: number
+  input: number
+  output: number
+  cached: number
+  thought: number
+  tool: number
+  searches: number
+  usd: number
+}
+const background = new Set<HelperPurpose | AnswerPurpose>([
+  'leaf',
+  'merge',
+  'voice',
+  'profile',
+  'reference',
+  'export',
+])
+const dimensions = 'day, purpose, model, thinking, phase, variant'
+
 type Totals = { usd: number; answers: number }
 
 const dollars = (usd: number) => `$${usd.toFixed(2)}`
@@ -8,12 +51,23 @@ const answers = (n: number) => `${n} ${n === 1 ? 'answer' : 'answers'}`
 
 /** What Gemini has cost, and whether more may be spent today. */
 export class Budget {
+  // One object owns every request for this chat. No awaits between admission and reservation.
+  private held = new Set<{ usd: number }>()
+
   constructor(
     private sql: SqlStorage,
     private at: Clock,
     private limit: number,
   ) {
     this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS model_usage (
+        day TEXT NOT NULL, purpose TEXT NOT NULL, model TEXT NOT NULL, thinking TEXT NOT NULL,
+        phase TEXT NOT NULL, variant TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+        successes INTEGER NOT NULL DEFAULT 0, unknown INTEGER NOT NULL DEFAULT 0,
+        input INTEGER NOT NULL DEFAULT 0, cached INTEGER NOT NULL DEFAULT 0, output INTEGER NOT NULL DEFAULT 0,
+        thought INTEGER NOT NULL DEFAULT 0, tool INTEGER NOT NULL DEFAULT 0, searches INTEGER NOT NULL DEFAULT 0,
+        usd REAL NOT NULL DEFAULT 0, PRIMARY KEY (${dimensions})
+      );
       CREATE TABLE IF NOT EXISTS spend (
         day TEXT PRIMARY KEY, usd REAL NOT NULL, answers INTEGER NOT NULL,
         input INTEGER NOT NULL, cached INTEGER NOT NULL
@@ -21,12 +75,65 @@ export class Budget {
       CREATE TABLE IF NOT EXISTS answers (at INTEGER NOT NULL, sender TEXT NOT NULL, usd REAL NOT NULL);`)
   }
 
-  charge({ usd, input, cached }: Usage) {
+  reserve(purpose: MeterKey['purpose'], usd: number) {
+    if (!this.fits(usd, background.has(purpose) ? 0.5 : 1)) return null
+    const hold = { usd }
+    this.held.add(hold)
+    return () => this.held.delete(hold)
+  }
+
+  fits(usd: number, share = 1) {
+    return this.remaining(share) >= usd
+  }
+
+  private remaining(share: number) {
+    const held = [...this.held].reduce((n, item) => n + item.usd, 0)
+    return this.limit * share - this.today().usd - held
+  }
+
+  meter() {
+    return this.sql
+      .exec<MeterRow>(
+        'SELECT * FROM model_usage WHERE day = ? ORDER BY purpose, model, thinking, phase, variant',
+        this.day(),
+      )
+      .toArray()
+  }
+
+  begin(key: MeterKey) {
+    const day = this.day()
+    const dims = [day, key.purpose, key.model, key.thinking, key.phase, key.variant]
+    // Count it before the HTTP call. A lost response (even an eviction) leaves usage unknown.
+    this.sql.exec(
+      `INSERT INTO model_usage (${dimensions}, attempts, unknown) VALUES (?,?,?,?,?,?,1,1)
+      ON CONFLICT (${dimensions}) DO UPDATE SET attempts=attempts+1, unknown=unknown+1`,
+      ...dims,
+    )
+    return (usage: Usage & { thought: number; tool: number; searches: number }, known: boolean) => {
+      this.sql.exec(
+        `UPDATE model_usage SET successes=successes+1, unknown=unknown-?, input=input+?,
+        cached=cached+?, output=output+?, thought=thought+?, tool=tool+?, searches=searches+?, usd=usd+?
+        WHERE (day,purpose,model,thinking,phase,variant)=(?,?,?,?,?,?)`,
+        Number(known),
+        usage.input - usage.tool,
+        usage.cached,
+        usage.output - usage.thought,
+        usage.thought,
+        usage.tool,
+        usage.searches,
+        usage.usd,
+        ...dims,
+      )
+      this.charge(day, usage)
+    }
+  }
+
+  private charge(day: string, { usd, input, cached }: Usage) {
     this.sql.exec(
       `INSERT INTO spend (day, usd, answers, input, cached) VALUES (?, ?, 0, ?, ?)
        ON CONFLICT (day) DO UPDATE SET usd = usd + excluded.usd,
          input = input + excluded.input, cached = cached + excluded.cached`,
-      this.day(),
+      day,
       usd,
       input,
       cached,
@@ -35,7 +142,7 @@ export class Budget {
 
   /** Whether today's spend is still under the limit, or under a share of it. */
   left(share = 1) {
-    return this.today().usd < this.limit * share
+    return this.remaining(share) > 0
   }
 
   countAnswer(sender: string, usd: number) {

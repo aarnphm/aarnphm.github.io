@@ -1,4 +1,4 @@
-import type { Budget } from '../budget'
+import type { Budget, Variant } from '../budget'
 import type { Self } from '../chat/commands'
 import type { ChatLog } from '../chat/log'
 import type { Store } from '../chat/store'
@@ -58,8 +58,8 @@ export class Memory {
   }
 
   /** The whole chat, oldest first: broad lines for long ago, finer ones for lately. */
-  summary() {
-    return this.tree.view()
+  summary(variant: Variant = 'full') {
+    return this.tree.view(variant)
   }
 
   voice() {
@@ -189,6 +189,7 @@ export class Memory {
     const messages = log.recentCsv(VOICE_MESSAGES)
     const input = `Your notes so far:\n${before ?? '(none)'}\n\nmessages.csv (${log.name(self.fbid)} is @${self.username})\n${messages}`
     const { text } = await this.gemini.ask({
+      purpose: 'voice',
       system: VOICE(self.username),
       parts: [{ type: 'text', text: input }],
       thinking: 'medium',

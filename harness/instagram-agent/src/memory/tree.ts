@@ -1,3 +1,4 @@
+import type { Variant } from '../budget'
 import type { ChatLog, LogRow } from '../chat/log'
 import type { Gemini } from '../gemini'
 import { type Clock, toCsv } from '../text'
@@ -12,7 +13,7 @@ import { ToolError } from '../tool'
 export const LEAF = 32
 const MAX_LINE = 480
 /** Lines the view keeps at each level before it moves to broader ones. */
-const PER_LEVEL = 6
+const PER_LEVEL = { full: 6, compact: 2 }
 /** Requests at once. A Worker can wait for six. */
 const TOGETHER = 5
 
@@ -74,6 +75,7 @@ export class Tree {
         ? 'Merge these two neighbouring lines into one, in order of time.'
         : 'Turn these messages into one line.'
       const { text } = await gemini.ask({
+        purpose: node.level ? 'merge' : 'leaf',
         system: SYSTEM(self),
         parts: [{ type: 'text', text: `${task}\n\n${source}` }],
         thinking: 'minimal',
@@ -87,21 +89,24 @@ export class Tree {
   }
 
   /** The whole chat, oldest first: broad lines for long ago, finer ones for lately. */
-  view() {
-    const lines = this.lines()
+  view(variant: Variant) {
+    const lines = this.lines(variant)
     // Stretches that are not written yet share one row.
     const rows = lines.filter((node, n) => node?.text || lines[n - 1]?.text || n === 0)
     return rows.length ? this.csv(rows.map(node => node ?? { text: null })) : ''
   }
 
-  private lines() {
+  private lines(variant: Variant = 'full') {
     const { first, last } = this.ends()
     if (!first || !last) return []
     const lines: (Node | null)[] = []
     let end = last.i + 1
     for (let level = 0; end > first.i; level++) {
       const size = 2 ** level
-      const start = Math.max(first.i, Math.floor((end - PER_LEVEL * size) / (2 * size)) * 2 * size)
+      const start = Math.max(
+        first.i,
+        Math.floor((end - PER_LEVEL[variant] * size) / (2 * size)) * 2 * size,
+      )
       lines.unshift(...this.cover(start, end, level))
       end = start
     }

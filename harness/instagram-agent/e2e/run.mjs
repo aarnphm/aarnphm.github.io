@@ -13,6 +13,7 @@ import { formulasAndMemory } from './formulas-memory.mjs'
 import { liveConnection } from './live.mjs'
 import { mentions } from './mentions.mjs'
 import { personalities } from './personas.mjs'
+import { compareMemory, concurrentLimit, learningLimit } from './spend.mjs'
 import { tasks } from './tasks.mjs'
 import { webAndMedia } from './web-media.mjs'
 
@@ -167,6 +168,7 @@ try {
   await webAndMedia({ check, reply, until, polls, instagram, gemini, admin, url })
   await liveConnection({ check, reply, until, polls, instagram, gemini, admin })
   await formulasAndMemory({ check, reply, until, polls, instagram, gemini, admin })
+  await compareMemory({ check, admin, gemini })
   await events({ check, reply, polls, url, instagram, gemini })
   await tasks({ check, reply, until, polls, instagram, gemini, admin })
   await personalities({ check, reply, polls, url, instagram, gemini, admin })
@@ -365,6 +367,8 @@ try {
     gemini.nonsense = []
   })
 
+  await concurrentLimit({ check, admin, gemini })
+  await learningLimit({ check, admin, gemini })
   await check('the daily budget stops Gemini calls', async () => {
     gemini.usage = { total_input_tokens: 3_000_000, total_output_tokens: 0 }
     await reply(instagram.mention('3', 'expensive'))
