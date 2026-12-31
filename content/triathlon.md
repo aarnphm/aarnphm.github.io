@@ -88,7 +88,7 @@ maintenance:
     - - type: CeramicSpeed OSPW RS 5 Spoke
       - bikeId: b18037537
       - id: ceramicspeed
-      - distance: 3264.20
+      - distance: 3364.39
       - range:
           - end: null
             start: '2026-08-10'
@@ -102,7 +102,7 @@ maintenance:
       - reason: upgrades to CeramicSpeed
     - - type: CeramicSpeed T47 BBright for Shimano
       - bikeId: b18037537
-      - distance: 1497.90
+      - distance: 1598.09
       - range:
           - end: null
             start: '2026-10-08'
@@ -199,11 +199,11 @@ maintenance:
           end: '2026-12-10'
           reasoning: waxed with cyclowax
           start: '2026-11-12'
-        - distance: 302.41
+        - distance: 402.60
           end: null
           reasoning: waxed with cyclowax
           start: '2026-12-10'
-      distance: 799.14
+      distance: 899.33
       lubricant: null
       ospw: ceramicspeed
       range:
@@ -229,7 +229,7 @@ maintenance:
     - - type: CarbonTi 54-40T
       - bikeId: b18037537
       - id: carbonti
-      - distance: 2849.79
+      - distance: 2949.98
       - range:
           - end: null
             reason: null
@@ -245,7 +245,7 @@ maintenance:
       - reason: upgrades to Selle Italia SLR 3D Elite L3 145mm
     - - type: Selle Italia SLR 3D Elite L3 145mm
       - bikeId: b18037537
-      - distance: 1437.81
+      - distance: 1538.00
       - range:
           - end: null
             start: '2026-10-09'
