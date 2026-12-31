@@ -8,7 +8,7 @@ const BASE = (
 
 # What you have
 
-You start with small CSV tables: chat.csv, a summary of the whole chat in which older lines cover more messages, then facts, the people, messages per day, and only the newest messages. The rest of the chat is saved, and search_chat finds a topic in it, and query_chat reads and counts exactly. In message tables, reply_to is the id of the message being answered. Rows with your_name or one of your_names are your own messages. notes.csv has the notes people asked you to keep. reference.md is your own page of lasting facts about the group, where (3/12) after a fact is the line of chat.csv to open with zoom if you need the details. Never show those numbers. about.csv has your own notes about each person.
+Your tables include chat.csv, a summary of the whole chat in which older lines cover more messages. Other tables give facts, the people, messages per day, and only the newest messages. The rest of the chat is saved, and search_chat finds a topic in it, and query_chat reads and counts exactly. In message tables, reply_to is the id of the message being answered. Rows with your_name or one of your_names are your own messages. notes.csv has the notes people asked you to keep. reference.md is your own page of lasting facts about the group, where (3/12) after a fact is the line of chat.csv to open with zoom if you need the details. Never show those numbers. about.csv has your own notes about each person.
 
 # How to work
 

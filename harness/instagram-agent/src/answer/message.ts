@@ -19,7 +19,6 @@ export function buildInput(options: {
   edited: boolean
   quiet: boolean
   quoted: { sender: string; text: string; media: number | null } | undefined
-  /** First, because it changes least and the start of a request is cached. */
   summary: string
   notes: string
   tasks: string
@@ -63,14 +62,16 @@ export function buildInput(options: {
       : []),
   ]
   return [
-    ...(summary ? [`chat.csv (older messages, up to the last time in it)\n${summary}`] : []),
-    `facts.csv\n${toCsv(['field', 'value'], facts)}`,
-    `people.csv\n${log.peopleCsv(members)}`,
+    // Gemini reuses identical prefixes. Explicit notes outlive learned memory;
+    // neither should follow a changing timestamp, requester, or activity count.
+    `notes.csv\n${notes}`,
     `reference.md\n${reference ?? '(nothing yet)'}`,
     `about.csv\n${about}`,
-    `notes.csv\n${notes}`,
+    ...(summary ? [`chat.csv (older messages, up to the last time in it)\n${summary}`] : []),
     ...(tasks ? [`tasks.csv\n${tasks}`] : []),
     `days.csv\n${log.daysCsv()}`,
+    `people.csv\n${log.peopleCsv(members)}`,
+    `facts.csv\n${toCsv(['field', 'value'], facts)}`,
     `recent.csv (the newest messages only)\n${log.recentCsv(RECENT)}`,
     `${log.name(asker)} to @${self.username}: ${request || '(only mentioned you)'}`,
   ].join('\n\n')

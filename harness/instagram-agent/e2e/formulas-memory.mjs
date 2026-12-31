@@ -205,7 +205,7 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
     const lines = csv => [...csv.matchAll(/^(\d+)\/(-?\d+),(.+?) to (.+?),/gm)]
     const span = ([, level, i]) => [i * 2 ** level, (Number(i) + 1) * 2 ** level]
     await dry('hi')
-    const [, view] = /^chat\.csv.*\n([\s\S]*?)\n\nfacts\.csv/.exec(gemini.first())
+    const [, view] = /(?:^|\n\n)chat\.csv[^\n]*\n([\s\S]*?)\n\n/.exec(gemini.first())
     assert.equal((await admin('GET', '/memory')).tree.join('\n'), view)
     const rows = lines(view)
     assert.ok(rows.length > 6 && rows.length < 40, `${rows.length} lines`)
@@ -233,5 +233,26 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
     ]
     await dry('nothing there')
     for (const text of gemini.results()) assert.match(text, /^Error: there is no line/)
+  })
+  await check('changing the asker reuses the complete stored-memory prefix', async () => {
+    const ask = async (username, request) => {
+      await admin('POST', '/ask', JSON.stringify({ username, request }))
+      return gemini.calls.at(-1)
+    }
+    const before = await ask('hana', 'who was there last month?')
+    const after = await ask('bo', 'what time did we meet last month?')
+    assert.equal(after.system_instruction, before.system_instruction)
+    assert.deepEqual(after.tools, before.tools)
+    const [first, second] = [before, after].map(call => call.input[0].content[0].text)
+    const tree = (await admin('GET', '/memory')).tree.join('\n')
+    assert.ok(tree.length > 0)
+    const end = first.indexOf(tree) + tree.length
+    assert.ok(first.startsWith('notes.csv\n') && first.includes(tree))
+    const prefix = first.slice(0, end)
+    assert.ok(prefix.includes('reference.md\n') && prefix.includes('about.csv\n'))
+    assert.equal(second.slice(0, end), prefix)
+    assert.match(first.slice(end), /asker,Hana\n/)
+    assert.match(second.slice(end), /asker,Bo Tran\n/)
+    assert.ok(second.endsWith('what time did we meet last month?'))
   })
 }
