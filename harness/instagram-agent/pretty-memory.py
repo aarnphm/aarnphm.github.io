@@ -32,12 +32,16 @@ def halves(line):
 def draw(line, nodes, below, stem='', last=True):
   """`below(line)` says whether to go on to the two lines this one was made from."""
   node = nodes[line]
-  open_ = [half for half in halves(line) if half in nodes] if below(line) else []
+  open_ = (
+    [half for half in halves(line) if half in nodes] if below(line) else []
+  )
   mark = '●' if node['seen'] else '○'
   print(
     paint('2', stem + ('└─ ' if last else '├─ '))
     + f'{mark} {paint("1", line)}  '
-    + paint('2', f'{node["time"]}, {32 * 2 ** int(line.split("/")[0]):,} messages')
+    + paint(
+      '2', f'{node["time"]}, {32 * 2 ** int(line.split("/")[0]):,} messages'
+    )
   )
   inner = stem + ('   ' if last else '│  ')
   # An opened line only sorts the ones under it, which say the same in more detail.
@@ -60,7 +64,8 @@ def tree(lines, start):
   def leads_to_seen(line):
     if line not in leads:
       leads[line] = any(
-        half in nodes and (nodes[half]['seen'] or leads_to_seen(half)) for half in halves(line)
+        half in nodes and (nodes[half]['seen'] or leads_to_seen(half))
+        for half in halves(line)
       )
     return leads[line]
 
@@ -88,7 +93,9 @@ def main():
   for note in memory['notes']:
     wrapped(f'{note["name"]}: {note["text"]} ({note["by"]})', '  ', '    ')
   seen = sum(node['seen'] for node in memory['tree'])
-  heading(f'Chat summary: {len(memory["tree"]):,} lines. The bot sees the {seen} marked ●')
+  heading(
+    f'Chat summary: {len(memory["tree"]):,} lines. The bot sees the {seen} marked ●'
+  )
   print(paint('2', 'Open one with: insta-agent memory --pretty 3/12'))
   tree(memory['tree'], None)
 

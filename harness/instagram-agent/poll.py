@@ -17,7 +17,13 @@ PAUSE = 2
 LONGEST_PAUSE = 30
 # After a long break, only the newest events are worth showing. The file has them all.
 SHOWN = 40
-COLORS = {'message': 0, 'answer': 32, 'problem': 31, 'skipped': 33, 'reaction': 36}
+COLORS = {
+  'message': 0,
+  'answer': 32,
+  'problem': 31,
+  'skipped': 33,
+  'reaction': 36,
+}
 DIM = 2
 
 
@@ -61,7 +67,9 @@ def details(event: dict) -> str:
     return f'{event.get("as", "Bob")}, {seconds(event, "total")} after they wrote, {spent} | {about}'
   if kind == 'step':
     searched = event['searched']
-    return seconds(event, 'ms') + (f', searched {", ".join(searched)}' if searched else '')
+    return seconds(event, 'ms') + (
+      f', searched {", ".join(searched)}' if searched else ''
+    )
   if kind == 'tool':
     args = ' '.join(json.dumps(event['args'], ensure_ascii=False).split())
     failed = ' FAILED' if event['failed'] else ''
@@ -72,7 +80,11 @@ def details(event: dict) -> str:
     return about
   if kind == 'problem':
     return event['problem']
-  rest = {key: value for key, value in event.items() if key not in ('id', 'at', 'kind')}
+  rest = {
+    key: value
+    for key, value in event.items()
+    if key not in ('id', 'at', 'kind')
+  }
   return ' '.join(str(value) for value in rest.values() if value)
 
 
@@ -92,17 +104,29 @@ def catch_up(file: pathlib.Path, after: int) -> list[dict]:
   found: list[dict] = []
   while page := fetch(found[-1]['id'] if found else after):
     # Chat text, so only this user may read it.
-    with open(file, 'a', opener=lambda path, flags: os.open(path, flags, 0o600)) as out:
-      out.writelines(json.dumps(event, ensure_ascii=False) + '\n' for event in page)
+    with open(
+      file, 'a', opener=lambda path, flags: os.open(path, flags, 0o600)
+    ) as out:
+      out.writelines(
+        json.dumps(event, ensure_ascii=False) + '\n' for event in page
+      )
     found += page
   return found
 
 
 def main() -> None:
-  parser = argparse.ArgumentParser(prog='insta-agent poll', description=__doc__)
-  parser.add_argument('--once', action='store_true', help='fetch what is new and stop')
-  parser.add_argument('--json', action='store_true', help='print whole events, one per line')
-  parser.add_argument('--file', type=pathlib.Path, required=True, help='where the copy is kept')
+  parser = argparse.ArgumentParser(
+    prog='insta-agent poll', description=__doc__
+  )
+  parser.add_argument(
+    '--once', action='store_true', help='fetch what is new and stop'
+  )
+  parser.add_argument(
+    '--json', action='store_true', help='print whole events, one per line'
+  )
+  parser.add_argument(
+    '--file', type=pathlib.Path, required=True, help='where the copy is kept'
+  )
   options = parser.parse_args()
   options.file.parent.mkdir(parents=True, exist_ok=True)
   last = last_id(options.file)
@@ -114,14 +138,19 @@ def main() -> None:
       pause = PAUSE
     except (OSError, ValueError) as error:
       # A deploy or a lost connection. A refused token stays refused.
-      if options.once or (isinstance(error, urllib.error.HTTPError) and error.code < 500):
+      if options.once or (
+        isinstance(error, urllib.error.HTTPError) and error.code < 500
+      ):
         sys.exit(f'Could not read events: {error}')
       print(f'{error}, trying again', file=sys.stderr)
       new = []
       last = last_id(options.file)
       pause = min(pause * 2, LONGEST_PAUSE)
     if len(new) > SHOWN and not options.json:
-      print(f'{len(new) - SHOWN} earlier events are in the file only', file=sys.stderr)
+      print(
+        f'{len(new) - SHOWN} earlier events are in the file only',
+        file=sys.stderr,
+      )
       last, new = new[-1]['id'], new[-SHOWN:]
     for event in new:
       show(event, options.json)

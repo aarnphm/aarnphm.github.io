@@ -31,7 +31,9 @@ def call(method: str, body=None):
   except urllib.error.HTTPError as error:
     if error.code == 400:
       sys.exit(json.load(error)['error'])
-    sys.exit(f'HTTP {error.code}. Just after a deploy the bot needs a few seconds, so try again.')
+    sys.exit(
+      f'HTTP {error.code}. Just after a deploy the bot needs a few seconds, so try again.'
+    )
   except OSError as error:
     sys.exit(f'The bot did not answer: {error}')
 
@@ -40,14 +42,18 @@ def show_all(personas) -> None:
   for persona in personas:
     mark = '*' if persona['active'] else ' '
     start = ' '.join(persona['text'].split())[:60]
-    print(f'{mark} {persona["name"]:<20}  {persona["model"]:<17}  {persona["thinking"]:<7}  {start}')
+    print(
+      f'{mark} {persona["name"]:<20}  {persona["model"]:<17}  {persona["thinking"]:<7}  {start}'
+    )
 
 
 def push(folder: pathlib.Path, name) -> None:
   files = {file.name: file.read_text() for file in sorted(folder.glob('*.md'))}
   if name:
     wanted = f'{name}.md'.lower()
-    files = {file: text for file, text in files.items() if file.lower() == wanted}
+    files = {
+      file: text for file, text in files.items() if file.lower() == wanted
+    }
   if not files:
     sys.exit(f'There is no {name or "*"}.md in {folder}')
   result = call('PUT', {'files': files, 'all': not name})
@@ -57,10 +63,16 @@ def push(folder: pathlib.Path, name) -> None:
 
 
 def main() -> None:
-  parser = argparse.ArgumentParser(prog='insta-agent persona', description=__doc__)
-  parser.add_argument('action', nargs='?', help='push, show, remove, or the name to switch to')
+  parser = argparse.ArgumentParser(
+    prog='insta-agent persona', description=__doc__
+  )
+  parser.add_argument(
+    'action', nargs='?', help='push, show, remove, or the name to switch to'
+  )
   parser.add_argument('name', nargs='?', help='for push: only this file')
-  parser.add_argument('--folder', type=pathlib.Path, default=FOLDER, help=argparse.SUPPRESS)
+  parser.add_argument(
+    '--folder', type=pathlib.Path, default=FOLDER, help=argparse.SUPPRESS
+  )
   options = parser.parse_args()
   action, name = options.action, options.name
   if action in ('show', 'remove') and not name:
