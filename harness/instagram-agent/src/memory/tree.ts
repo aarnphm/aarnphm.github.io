@@ -105,7 +105,11 @@ export class Tree {
       const size = 2 ** level
       const start = Math.max(
         first.i,
-        Math.floor((end - PER_LEVEL[variant] * size) / (2 * size)) * 2 * size,
+        Math.floor(
+          (end - PER_LEVEL[variant === 'compact' ? 'compact' : 'full'] * size) / (2 * size),
+        ) *
+          2 *
+          size,
       )
       lines.unshift(...this.cover(start, end, level))
       end = start

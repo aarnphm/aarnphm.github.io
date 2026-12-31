@@ -39,6 +39,12 @@ export class GeminiError extends Error {
   }
 }
 
+export class BudgetError extends GeminiError {
+  constructor() {
+    super('There is not enough budget left for that request.', false)
+  }
+}
+
 export type Usage = { usd: number; input: number; cached: number; output: number }
 export type Lookup = { name: string; args: Record<string, unknown> }
 export type Outcome = {
@@ -103,7 +109,8 @@ export class Gemini {
     tools: Toolbox
     ultra: boolean
     purpose: AnswerPurpose
-    variant?: Variant
+    variant: Variant
+    onStart?: () => Promise<void>
   }): Promise<Outcome> {
     const thinking = request.ultra && this.thinking !== 'xhigh' ? 'high' : this.thinking
     const hard = thinking === 'high' || thinking === 'xhigh'
@@ -122,8 +129,11 @@ export class Gemini {
         const estimate = allowance()
         const last = late || !this.budget.fits(estimate)
         if (last) steps.push(said('No more lookups are possible. Answer with what you have found.'))
+        // Exchange the original hold for the actual turn estimate synchronously.
+        // A lookup can enlarge the prompt or spend more than its reservation.
+        if (last) finish()
         const asked = Date.now()
-        const output = await this.interact(
+        const interaction = this.interact(
           {
             input: steps,
             tools: request.tools.definitions,
@@ -139,13 +149,16 @@ export class Gemini {
             model: this.model,
             thinking,
             phase: turn === 1 ? 'first' : 'followup',
-            variant: request.variant ?? 'full',
+            variant: request.variant,
           },
           estimate,
           effort.timeout,
-          last ? finish : undefined,
         )
-        const ms = Date.now() - asked
+        // Start the optional acknowledgement only once the answer has its allowance.
+        const [{ output, ms }] = await Promise.all([
+          interaction.then(output => ({ output, ms: Date.now() - asked })),
+          turn === 1 ? request.onStart?.() : undefined,
+        ])
         timings.push(ms)
         const searched: string[] = []
         const calls = output.filter(step => step.type === 'function_call')
@@ -166,7 +179,10 @@ export class Gemini {
           const lookup = { name: call.name ?? '', args: call.arguments ?? {} }
           lookups.push(lookup)
           const started = Date.now()
-          const text = await request.tools.run(lookup.name, lookup.args)
+          const text = await request.tools.run(lookup.name, lookup.args).catch(error => {
+            if (error instanceof BudgetError) return 'Error: ' + error.message
+            throw error
+          })
           const failed = text.startsWith('Error: ')
           record('tool', { tool: lookup.name, ms: Date.now() - started, failed, args: lookup.args })
           const result = [{ type: 'text', text }]
@@ -214,21 +230,14 @@ export class Gemini {
 
   private reserve(purpose: MeterKey['purpose'], estimate: number) {
     const release = this.budget.reserve(purpose, estimate)
-    if (!release)
-      throw new GeminiError('Daily budget has insufficient room for this request.', false)
+    if (!release) throw new BudgetError()
     return release
   }
 
   /** One turn. A busy model is asked again here, so an answer keeps the lookups it already made. */
-  private async interact(
-    body: object,
-    key: MeterKey,
-    estimate: number,
-    timeout = TIMEOUT_MS,
-    prepaid?: () => boolean,
-  ) {
+  private async interact(body: object, key: MeterKey, estimate: number, timeout = TIMEOUT_MS) {
     for (let attempt = 1; ; attempt++) {
-      const release = attempt === 1 && prepaid ? prepaid : this.reserve(key.purpose, estimate)
+      const release = this.reserve(key.purpose, estimate)
       try {
         const complete = this.budget.begin(key)
         const result = await this.post(body, timeout)

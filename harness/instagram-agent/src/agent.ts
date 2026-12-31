@@ -7,7 +7,7 @@ import { Budget, type Variant } from './budget'
 import { DEFAULT_NAME, isAddressed, type Self } from './chat/commands'
 import { type ImportedMessage, Store } from './chat/store'
 import { Events, record, recordTo, warn } from './events'
-import { Gemini } from './gemini'
+import { BudgetError, Gemini } from './gemini'
 import { HaltError, InstagramClient, parseCookies, RateLimitError } from './instagram/client'
 import { Live } from './instagram/live'
 import { Outbox } from './instagram/outbox'
@@ -158,6 +158,10 @@ export class ChatAgent extends DurableObject<AgentEnv> {
       stored: this.store.sizes(),
       nextPoll: await this.ctx.storage.getAlarm(),
     }
+  }
+
+  meter(day?: string) {
+    return this.budget.meter(day)
   }
 
   eventsAfter(id: number) {
@@ -354,12 +358,17 @@ export class ChatAgent extends DurableObject<AgentEnv> {
     const self = this.store.get('self')
     if (!self) return { error: 'it has not read the chat yet' }
     const log = this.store.chatLog(Date.now(), self)
-    const [voice] = await Promise.all([
+    const work = await Promise.allSettled([
       this.memory.learnVoice(self, log),
       this.memory.people.learn(self, log, { quiet: true, all: true }),
       this.memory.learnReference(self),
     ])
-    return { ...this.memories(false), voice }
+    for (const result of work) {
+      if (result.status !== 'rejected') continue
+      if (result.reason instanceof BudgetError) return { error: result.reason.message }
+      throw result.reason
+    }
+    return this.memories(false)
   }
 
   /** Describes the files of one saved message from an export, unless that was done before. */

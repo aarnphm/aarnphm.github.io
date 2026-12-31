@@ -74,6 +74,7 @@ try {
       summary: 'node,text\n0/2,' + (i >= 2 ? 'Updated: Friday' : 'Picnic date changed'),
     }
     const before = baseline.buildInput(options)
+    assert.equal(buildInput({ ...options, variant: 'control' }), before)
     const after = process.argv.includes('--baseline-control') ? before : buildInput(options)
     // A permutation of intact data sections preserves counts, timestamps, quoted media and CSV.
     assert.deepEqual(after.split('\n\n').sort(), before.split('\n\n').sort(), label)

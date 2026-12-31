@@ -23,7 +23,8 @@ Meta's messaging API does not cover group chats, so this uses the Instagram web 
 ```sh
 insta-agent login <thread-id>         # store the secrets and start
 insta-agent status                    # also: pause, resume, users, log [username], memory, voice
-insta-agent ask <username> "question"  # what it would answer that person, without posting
+insta-agent ask <username> "question"  # paid preview; does not post a chat reply
+insta-agent meter [YYYY-MM-DD]        # aggregate Gemini usage for a Toronto day
 insta-agent poll                      # follow what it does, live
 insta-agent import <folder>           # older history, from an Instagram export
 insta-agent describe <folder>         # its photos, videos and voice messages
@@ -79,6 +80,24 @@ Every event is also added to `.cache/events.jsonl`, which git ignores. The next 
 
 In the code, `record` and `warn` from `src/events.ts` add an event.
 
+## Measuring prompt changes
+
+Live answers and scheduled tasks use `full`. Only the table description changed in Bob's system prompt. Persona and tools stay the same. The input starts with explicit saved notes, then the learned reference page, profiles and history. Counts, the clock and the question change near the end. Notes stay chat data. Each request reads the current notes from storage. There is no new local copy to invalidate.
+
+For an offline check, run `pnpm exec tsx harness/instagram-agent/e2e/prefix-eval.mjs` at the repository root. It compares identical fixtures to the pre-change revision. A longer shared prefix only makes more input eligible for reuse.
+
+For a paid comparison, the last argument of `insta-agent ask <username> "question" [control|full|compact]` selects the view:
+
+- `control` uses the original table order with today's system instructions.
+- `full` (default) moves the same data into the new order.
+- `compact` also shows fewer lines per summary level. The underlying messages, zoom IDs, saved notes and 40 recent messages stay available.
+
+Repeat the same set of distinct questions per view, alternating which view goes first across runs. Keep the asker, persona, model and thinking fixed. Compare `control` to `full` for prefix reuse, then `full` to `compact` for recall. Check voice, corrections to plans, exact quotes and unknown facts blind before comparing mean `usd` per completed preview. Each preview consumes budget, has fewer tools than a live reply, and may upload a formula image for validation.
+
+`meter` groups attempts by purpose, model, thinking, phase and view. The day starts at local midnight. `input` includes `cached`; `tool` is separate. `output` excludes `thought`. Check first-turn `cached / input` across matched groups. Include follow-ups in spend. Media and URL helpers have separate rows and are already included in each preview's total. Unknown attempts lack complete usage or are still pending. The old daily totals include pre-meter work.
+
+The budget holds estimated input and the output allowance for in-flight calls, including a final answer. Learning and exports share the first half of the daily allowance. The guard is approximate: media, search, growing tool results and lost responses can change the bill. The meter counts grounding at gross rates before free quotas.
+
 ## Older history
 
 Instagram shows a new member only recent messages. To add the rest, someone who has the whole chat exports it: Accounts Center > Your information and permissions > Export your information, messages only, all time, JSON. Then run `insta-agent import` on the folder of that chat, the one with `message_1.json`. It adds only messages older than what the bot read itself, so running it twice is safe.
@@ -96,7 +115,7 @@ Instagram shows a new member only recent messages. To add the rest, someone who 
 | `src/memory/`    | The summary tree, how the group talks, and notes: per person, reference page, asked for         |
 | `src/answer/`    | One answer from question to messages: commands, limits, prompt, links, sources, media, formulas |
 | `src/events.ts`  | What happened, for `insta-agent poll`                                                           |
-| `src/gemini.ts`  | Every model call. It charges `src/budget.ts` itself, so nothing can spend unseen                |
+| `src/gemini.ts`  | Every model call. Reserves budget, records attempts and settles observed usage                  |
 | `src/tool.ts`    | What a tool is, and how its errors reach the model                                              |
 
 To keep it this size:

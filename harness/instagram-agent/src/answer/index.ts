@@ -7,7 +7,7 @@ import type { Outbox } from '../instagram/outbox'
 import { called, DEFAULT_NAME, helpText, mentions, parseCommand, type Self } from '../chat/commands'
 import { Personas } from '../chat/personas'
 import { record, warn } from '../events'
-import { Gemini, GeminiError } from '../gemini'
+import { BudgetError, Gemini, GeminiError } from '../gemini'
 import { toParts } from './message'
 import { Reactions } from './reactions'
 import { Receipts } from './sources'
@@ -119,18 +119,15 @@ export class Answers {
         purpose: task ? 'scheduled' : 'answer',
         variant: 'full',
       }
+      if (!task && !job.attempts && isUltra(command.text)) {
+        request.onStart = async () => {
+          const line = await quip(new Gemini(env, budget), self.name, command.text)
+          await this.outbox.sendNow(instagram, thread, job.message_id, line)
+        }
+      }
       record('thinking', { task: !!task, attempt: job.attempts + 1 }, job.message_id)
-      const { parts, sources, ms, turns, usd } = await this.live.typing(
-        thread.shortId,
-        async () => {
-          const answer = this.think(instagram, request, sender)
-          // Only the first attempt says so.
-          if (!task && !job.attempts && isUltra(command.text)) {
-            const line = await quip(new Gemini(env, budget), self.name, command.text)
-            await this.outbox.sendNow(instagram, thread, job.message_id, line)
-          }
-          return answer
-        },
+      const { parts, sources, ms, turns, usd } = await this.live.typing(thread.shortId, () =>
+        this.think(instagram, request, sender),
       )
       this.outbox.reply(job.message_id, parts)
       record(
@@ -140,6 +137,7 @@ export class Answers {
       )
       return sources
     } catch (error) {
+      if (error instanceof BudgetError) return fail(error.message)
       const known = error instanceof GeminiError
       const message = error instanceof Error ? error.message : String(error)
       warn(`answer attempt ${job.attempts + 1} failed:`, message)

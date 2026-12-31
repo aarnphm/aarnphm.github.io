@@ -7,6 +7,7 @@ case $state in
   command)
     local -a commands=(
       'status:Show whether it is running, spend, prompt and what is stored'
+      'meter:Model usage for one day (YYYY-MM-DD, defaults to today)'
       'deploy:Check, deploy and restart, or skip the checks with --fast'
       'pause:Stop polling until resume'
       'resume:Start polling with a fresh page'
@@ -41,6 +42,10 @@ case $state in
         fi
         ;;
       log | ask)
+        if [[ $line[1] == ask && CURRENT -eq 4 ]]; then
+          _values 'prompt variant' 'control' 'full' 'compact'
+          return
+        fi
         ((CURRENT == 2)) || return
         local -a users
         users=(${(f)"$(insta-agent users 2>/dev/null | python3 -c '

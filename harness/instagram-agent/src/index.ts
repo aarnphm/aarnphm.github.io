@@ -32,6 +32,12 @@ export default {
     const url = new URL(request.url)
     const route = `${request.method} ${url.pathname.replace(/^\/api/, '')}`
     if (route === 'GET /status') return Response.json(await chat(env).status())
+    if (route === 'GET /meter') {
+      const day = url.searchParams.get('day') ?? undefined
+      if (day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(day))
+        return Response.json({ error: 'expected YYYY-MM-DD' }, { status: 400 })
+      return Response.json(await chat(env).meter(day))
+    }
     if (route === 'GET /log') {
       return Response.json(await chat(env).log(url.searchParams.get('user')))
     }
@@ -64,7 +70,7 @@ export default {
         request: question,
         variant = 'full',
       } = await request.json<Record<string, string>>()
-      if (variant !== 'full' && variant !== 'compact')
+      if (variant !== 'full' && variant !== 'compact' && variant !== 'control')
         return Response.json({ error: 'unknown history view' }, { status: 400 })
       return Response.json(await chat(env).dryRun(String(username), String(question), variant))
     }

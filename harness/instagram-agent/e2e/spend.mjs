@@ -8,6 +8,21 @@ const ask = (admin, variant) =>
   )
 
 export async function compareMemory({ check, admin, gemini }) {
+  await check('control isolates ordering from content and is metered separately', async () => {
+    const control = await ask(admin, 'control')
+    assert.equal(control.variant, 'control')
+    const before = gemini.calls.at(-1)
+    await ask(admin, 'full')
+    const after = gemini.calls.at(-1)
+    assert.equal(before.system_instruction, after.system_instruction)
+    assert.deepEqual(before.tools, after.tools)
+    assert.ok(before.input[0].content[0].text.startsWith('chat.csv'))
+    assert.ok(after.input[0].content[0].text.startsWith('notes.csv'))
+    const { today } = await admin('GET', '/status')
+    const rows = await admin('GET', '/meter?day=' + today.day)
+    assert.ok(rows.some(row => row.variant === 'control' && row.successes === 1))
+    assert.deepEqual(await admin('GET', '/meter?day=2000-01-01'), [])
+  })
   await check(
     'compact keeps Bob and every date range, with original messages reachable',
     async () => {
@@ -100,11 +115,17 @@ export async function compareMemory({ check, admin, gemini }) {
   })
 }
 
-export async function learningLimit({ check, admin, gemini }) {
+async function learningLimit({ check, admin, gemini }) {
   await check('manual learning cannot consume the interactive half of the budget', async () => {
     const usage = gemini.usage
     try {
-      gemini.usage = { total_input_tokens: 110_000, total_output_tokens: 0 }
+      gemini.usage = { total_input_tokens: 55_000, total_output_tokens: 0 }
+      await ask(admin, 'full')
+      gemini.usage = usage
+      const close = (await admin('GET', '/status')).today
+      assert.ok(close.usd < close.limitUsd / 2 && close.usd > close.limitUsd / 2 - 0.03)
+      assert.match((await admin('POST', '/voice')).error, /budget/i)
+      gemini.usage = { total_input_tokens: 55_000, total_output_tokens: 0 }
       await ask(admin, 'full')
       gemini.usage = usage
       const before = gemini.voices.length
@@ -118,7 +139,7 @@ export async function learningLimit({ check, admin, gemini }) {
   })
 }
 
-export async function concurrentLimit({ check, admin, gemini }) {
+async function concurrentLimit({ check, admin, gemini }) {
   await check('two parallel exports cannot claim the last learning allowance twice', async () => {
     const timestamps = [1_600_000_000_000, 1_600_000_001_000]
     await admin(
@@ -167,5 +188,50 @@ export async function concurrentLimit({ check, admin, gemini }) {
       gemini.delay = 0
       gemini.usage = usage
     }
+  })
+}
+
+export async function spendingLimits({ check, admin, gemini, instagram, reply }) {
+  await concurrentLimit({ check, admin, gemini })
+  await learningLimit({ check, admin, gemini })
+  await check(
+    'low allowance protects a final answer and reports budget refusal accurately',
+    async () => {
+      const today = (await admin('GET', '/status')).today
+      const usage = gemini.usage
+      try {
+        gemini.usage = {
+          total_input_tokens: Math.floor((today.limitUsd - today.usd - 0.195) / 0.0000015),
+          total_output_tokens: 0,
+        }
+        await admin('POST', '/ask', JSON.stringify({ username: 'hana', request: 'almost there' }))
+        gemini.usage = usage
+        const count = gemini.calls.length
+        assert.match((await reply(instagram.mention('3', 'ultrathink expensive'))).text, /budget/i)
+        assert.equal(gemini.calls.length, count)
+        // The first lookup leaves enough for one last turn, with no further tools.
+        gemini.nonsense = [
+          JSON.stringify({
+            usage: { total_input_tokens: 55_000, total_output_tokens: 0 },
+            steps: [
+              { type: 'function_call', id: 'near-limit', name: 'zoom', arguments: { line: '0/0' } },
+            ],
+          }),
+        ]
+        const final = await ask(admin, 'full')
+        assert.equal(final.turns, 2)
+        assert.equal(gemini.calls.at(-2).generation_config.tool_choice, 'auto')
+        assert.equal(gemini.calls.at(-1).generation_config.tool_choice, 'none')
+      } finally {
+        gemini.usage = usage
+      }
+    },
+  )
+  await check('the daily budget stops Gemini calls', async () => {
+    gemini.usage = { total_input_tokens: 3_000_000, total_output_tokens: 0 }
+    await reply(instagram.mention('3', 'expensive'))
+    const from = gemini.calls.length
+    assert.match((await reply(instagram.mention('3', 'one more'))).text, /budget/)
+    assert.equal(gemini.calls.length, from)
   })
 }

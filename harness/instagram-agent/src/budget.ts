@@ -13,7 +13,7 @@ export type HelperPurpose =
   | 'url'
   | 'export'
 export type AnswerPurpose = 'answer' | 'scheduled' | 'dry-run'
-export type Variant = 'full' | 'compact'
+export type Variant = 'control' | 'full' | 'compact'
 export type MeterKey = {
   purpose: HelperPurpose | AnswerPurpose
   model: string
@@ -91,11 +91,11 @@ export class Budget {
     return this.limit * share - this.today().usd - held
   }
 
-  meter() {
+  meter(day = this.day()) {
     return this.sql
       .exec<MeterRow>(
         'SELECT * FROM model_usage WHERE day = ? ORDER BY purpose, model, thinking, phase, variant',
-        this.day(),
+        day,
       )
       .toArray()
   }

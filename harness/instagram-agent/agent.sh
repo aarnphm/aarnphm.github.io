@@ -5,7 +5,7 @@
 #   insta-agent deploy [--fast]    check, deploy and restart (--fast skips the checks)
 #   insta-agent log [username]      newest 1,000 saved messages
 #   insta-agent poll [--once] [--json]   follow messages, thinking, tools and problems as they happen
-#   insta-agent ask <username> <text> [full|compact]   what it would answer that person, without posting
+#   insta-agent ask <username> <text> [control|full|compact]   what it would answer that person, without posting
 #   insta-agent persona [name]      who it can be, or who answers when nobody says a name
 #   insta-agent persona push [name]   upload personas/<name>.md, or all of them; also: show, remove <name>
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
@@ -95,6 +95,7 @@ case "${1:-}" in
   deploy) ./deploy.sh "${2:-}" ;;
   login) login "${2:-}" ;;
   status) call GET /status ;;
+  meter) call GET "/meter${2:+?day=${2}}" ;;
   pause) call POST /pause ;;
   resume) call POST /resume ;;
   users) call GET /users ;;

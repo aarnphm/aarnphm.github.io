@@ -1,3 +1,4 @@
+import type { Variant } from '../budget'
 import type { Self } from '../chat/commands'
 import type { ChatLog } from '../chat/log'
 import { type Clock, toCsv } from '../text'
@@ -11,6 +12,7 @@ const MAX_PARTS = 4
 
 /** Where the model starts: small CSV tables, then the request. It looks up the rest itself. */
 export function buildInput(options: {
+  variant?: Variant
   log: ChatLog
   members: Set<string>
   self: Self
@@ -61,17 +63,22 @@ export function buildInput(options: {
         ]
       : []),
   ]
+  const history = summary && `chat.csv (older messages, up to the last time in it)\n${summary}`
+  const saved = `notes.csv\n${notes}`
+  const page = `reference.md\n${reference ?? '(nothing yet)'}`
+  const profiles = `about.csv\n${about}`
+  const schedule = tasks && `tasks.csv\n${tasks}`
+  const days = `days.csv\n${log.daysCsv()}`
+  const people = `people.csv\n${log.peopleCsv(members)}`
+  const current = `facts.csv\n${toCsv(['field', 'value'], facts)}`
+  // The dry-run control isolates the old order. Keep saved notes before generated memory
+  // and changing activity counts so consecutive questions can reuse the longest prefix.
+  const sections =
+    options.variant === 'control'
+      ? [history, current, people, page, profiles, saved, schedule, days]
+      : [saved, page, profiles, history, schedule, days, people, current]
   return [
-    // Gemini reuses identical prefixes. Explicit notes outlive learned memory;
-    // neither should follow a changing timestamp, requester, or activity count.
-    `notes.csv\n${notes}`,
-    `reference.md\n${reference ?? '(nothing yet)'}`,
-    `about.csv\n${about}`,
-    ...(summary ? [`chat.csv (older messages, up to the last time in it)\n${summary}`] : []),
-    ...(tasks ? [`tasks.csv\n${tasks}`] : []),
-    `days.csv\n${log.daysCsv()}`,
-    `people.csv\n${log.peopleCsv(members)}`,
-    `facts.csv\n${toCsv(['field', 'value'], facts)}`,
+    ...sections.filter(Boolean),
     `recent.csv (the newest messages only)\n${log.recentCsv(RECENT)}`,
     `${log.name(asker)} to @${self.username}: ${request || '(only mentioned you)'}`,
   ].join('\n\n')

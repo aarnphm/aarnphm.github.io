@@ -37,6 +37,7 @@ export type Request = {
   tools: Tool[]
   purpose: AnswerPurpose
   variant: Variant
+  onStart?: () => Promise<void>
 }
 
 /** Works out the answer to one request, as the messages to send. */
@@ -66,8 +67,10 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
   const { text, citations, searches, turns, lookups, timings } = await gemini.converse({
     purpose,
     variant,
+    onStart: request.onStart,
     system: systemPrompt(self, store.prompt(), memory.voice(), request.persona),
     input: buildInput({
+      variant,
       log,
       members: request.members,
       self,

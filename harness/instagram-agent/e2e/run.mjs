@@ -13,7 +13,7 @@ import { formulasAndMemory } from './formulas-memory.mjs'
 import { liveConnection } from './live.mjs'
 import { mentions } from './mentions.mjs'
 import { personalities } from './personas.mjs'
-import { compareMemory, concurrentLimit, learningLimit } from './spend.mjs'
+import { compareMemory, spendingLimits } from './spend.mjs'
 import { tasks } from './tasks.mjs'
 import { webAndMedia } from './web-media.mjs'
 
@@ -367,15 +367,7 @@ try {
     gemini.nonsense = []
   })
 
-  await concurrentLimit({ check, admin, gemini })
-  await learningLimit({ check, admin, gemini })
-  await check('the daily budget stops Gemini calls', async () => {
-    gemini.usage = { total_input_tokens: 3_000_000, total_output_tokens: 0 }
-    await reply(instagram.mention('3', 'expensive'))
-    const from = gemini.calls.length
-    assert.match((await reply(instagram.mention('3', 'one more'))).text, /budget/)
-    assert.equal(gemini.calls.length, from)
-  })
+  await spendingLimits({ check, admin, gemini, instagram, reply })
   await check('a checkpoint halts it, and cron does not restart it', async () => {
     instagram.checkpoint = true
     await until('halt', async () => (await admin('GET', '/status')).mode === 'halted')
