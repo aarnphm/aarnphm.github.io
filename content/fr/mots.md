@@ -1111,18 +1111,20 @@ idioms, Québec first where it has its own.
 | when pigs fly                        | {{quand les poules auront des dents}} |                                             |
 | to kill two birds with one stone     | {{faire d'une pierre deux coups}}     |                                             |
 | to feel blue                         | {{avoir le cafard}}                   |                                             |
+| a fixation                           | {{une idée fixe}}                     | `Partir est son idée fixe.` [[word]]        |
+| thinking of a comeback too late      | {{l'esprit de l'escalier}}            | `J'ai l'esprit de l'escalier.` [[word]]     |
 
 ### la fête et l'entraînement
 
 Pratique orale : [le début du sketch](https://www.instagram.com/reel/DgUBdQrgOqe/) et la suite du récit fournie pour l'exercice.
 
-| English                  | Français                 | exemple                                        |
-| ------------------------ | ------------------------ | ---------------------------------------------- |
-| to party                 | {{faire la fête}}        | `Tu faisais la fête.`                          |
-| to throw a party         | {{organiser une fête}}   | `J'ai organisé une fête.`                      |
-| to show up (informal)    | {{se pointer}}           | `Tout le monde s'est pointé avec un chapeau.`  |
-| to do push-ups           | {{faire des pompes}}     | `Ma grand-mère faisait des pompes.`            |
-| to give it one's all     | {{se donner à fond}}     | `Toute la ville se donne à fond.`              |
+| English               | Français               | exemple                                       |
+| --------------------- | ---------------------- | --------------------------------------------- |
+| to party              | {{faire la fête}}      | `Tu faisais la fête.`                         |
+| to throw a party      | {{organiser une fête}} | `J'ai organisé une fête.`                     |
+| to show up (informal) | {{se pointer}}         | `Tout le monde s'est pointé avec un chapeau.` |
+| to do push-ups        | {{faire des pompes}}   | `Ma grand-mère faisait des pompes.`           |
+| to give it one's all  | {{se donner à fond}}   | `Toute la ville se donne à fond.`             |
 
 ## les faux amis
 
