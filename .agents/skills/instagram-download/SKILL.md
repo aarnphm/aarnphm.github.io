@@ -22,16 +22,20 @@ The default request includes copying verified files into Garden and updating att
 
 ## Acquisition
 
-Use the browser controls available in the current session and read their live documentation. Open the actual post, establish its media type, and capture its own loaded files. The public browser often works for reels. A signed-in browser can expose additional media; photo-post music may remain unavailable on the web even while signed in.
+Start with [scripts/helium.mjs](scripts/helium.mjs) for posts and reels, including inspection-only requests. It launches Helium directly with cached Playwright in a fresh headless session. No browser extension, project-local CLI, or install is needed. From the Garden root, use a new local inventory path outside the final output folder:
 
-Read [references/browser-capture.md](references/browser-capture.md) for carousel ordering, DASH streams, the capture schema, and recovery from failed asset downloads.
+```sh
+node .agents/skills/instagram-download/scripts/helium.mjs 'POST_URL' /absolute/path/inventory.json
+```
+
+The inventory lists candidates, including preloads. Follow [browser capture](references/browser-capture.md) to inspect the post, traverse carousels, and select matching streams for the processing manifest. For inspection alone, keep temporary media under `docs/verification/<task>/artifacts/` and skip archiving.
 
 - For a carousel, visit every slide and retain its rendered position. Complete the traversal when the Next control disappears. Exclude suggested posts, avatars, covers for unrelated reels, and advertisements.
 - For video, identify the actual player's streams. Pair separate video and audio through their matching asset identifier and the player's duration. Inventory alone is insufficient, because Instagram preloads unrelated media.
 - For a photo with music, save the photo and the available attached audio. A suggested reel's soundtrack is unrelated. If the track is a full music asset, use the post's documented excerpt interval.
-- Use `pageAssets.bundle()` or the documented media downloader when possible. For a public CDN file observed in the page, the helper can download it directly. It removes only `bytestart` and `byteend`, which otherwise yield fragments rather than complete files.
+- Pass observed public CDN URLs directly to `process-media.py`. It removes only `bytestart` and `byteend`, which otherwise yield fragments rather than complete files.
 - If audio is absent from the accessible web view, report **audio not exposed**. Assert **no audio** only when the requested post's own media metadata or downloaded video establishes that fact. Do not invent a soundtrack or substitute another post's audio.
-- Stop on a login, access, or browser restriction that cannot be resolved within the requested access. Deliver the files obtained and name the missing media.
+- If Helium or cached Playwright is unavailable, or public playback lacks the requested media, try an authorized browser session with the needed access. Read its live documentation. An extension failure alone does not establish that the post is inaccessible. Stop at unresolved access restrictions and report any missing media.
 
 Keep browser authentication in the browser. Do not export cookies or store credentials in capture manifests. Refresh expired CDN links through the post rather than retrying guessed URLs.
 
