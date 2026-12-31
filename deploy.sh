@@ -28,14 +28,16 @@ run_stage() {
   return "$status"
 }
 
+prepare_lfs() {
+  run_stage lfs-install git lfs install --local --skip-repo
+  run_stage lfs-pull node quartz/scripts/lfs-assets.mjs hydrate-deploy
+}
+
 deploy() {
   load_env
   GIT_LFS_SKIP_SMUDGE=1 run_stage git-pull git pull
+  prepare_lfs
   run_stage pnpm-install pnpm install --frozen-lockfile
-  run_stage lfs-install git lfs install --local
-  run_stage lfs-pull git lfs pull
-  run_stage lfs-required git lfs pull --include="quartz/runtime/native/packs/**,content/triathlon/wind/**/*.json,content/thoughts/images/**,content/hinterland/app/**" --exclude=""
-  run_stage lfs-checkout git lfs checkout
   run_stage source-assets node quartz/scripts/validate-deployment-assets.mjs
   run_stage wind-validation pnpm exec tsx quartz/scripts/validate-wind-archive.ts
 

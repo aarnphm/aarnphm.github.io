@@ -35,7 +35,15 @@ git add --renormalize -- content/triathlon/wind
 
 New archives use the LFS filter when added normally. This conversion preserves the working JSON and existing Git history. Agents must leave staging to the human under the repository's Git write restriction.
 
-`deploy.sh` skips automatic LFS downloads during `git pull`, then explicitly pulls LFS objects. Its required-asset pull includes the native runtime packs and all myWindsock JSON, with an empty exclusion list to override local fetch exclusions. It checks out downloaded objects and runs `pnpm exec tsx quartz/scripts/validate-wind-archive.ts` before building. Unresolved LFS pointers or invalid archive records stop deployment. To hydrate only the wind archives in a checkout manually, run:
+### Protected post sources and deployment
+
+`nix develop` and `nix run .#install-git-hooks` register `garden-lfs` before the existing pre-push hook. Check with `git hook list pre-push` (Git 2.54+). Files under `content/posts/25/**` and `content/posts/26/**` must have `filter=lfs` and contain LFS pointers in Git. The guard checks the pushed tip and outgoing history, including merged branches. Repair the offending unpublished commit: a later deletion leaves the earlier blob in history. This local check leaves site access rules unchanged.
+
+`deploy.sh` skips smudging during `git pull`, then runs `node quartz/scripts/lfs-assets.mjs hydrate-deploy` before dependency installation. Run that command alone to hydrate the same selection without deploying. The explicit list in `deployInclude` covers the deploy checkout's selected writing and notebooks plus runtime packs, wind JSON, images and Hinterland assets. It overrides clone-specific include/exclude settings. Missing downloads, unresolved selected pointers or invalid wind records stop deployment.
+
+Run `nix develop --command bash quartz/scripts/lfs-guard.e2e.sh` for local push and hydration checks. Disposable repositories and logs go under `docs/verification/lfs-guard/artifacts/`.
+
+To hydrate only the wind archives in a checkout manually, run:
 
 ```sh
 git lfs pull --include="content/triathlon/wind/**/*.json" --exclude=""

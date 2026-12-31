@@ -23,6 +23,18 @@
       "x86_64-linux"
     ];
     forAllSystems = lib.genAttrs systems;
+    installHooks = system: ''
+      ${self.checks.${system}.pre-commit-check.shellHook}
+      # Named hooks receive the same refs before the existing hook (including git-lfs).
+      if [ -f quartz/scripts/pre-push-lfs.mjs ]; then
+        if [ ! -x "$(git rev-parse --git-path hooks/pre-push)" ]; then
+          git lfs install --local
+        fi
+        git config --local hook.garden-lfs.command 'node quartz/scripts/pre-push-lfs.mjs'
+        git config --local hook.garden-lfs.event pre-push
+        git hook list pre-push | grep -qx garden-lfs || echo 'garden-lfs: pre-push guard inactive, check Git hook support' >&2
+      fi
+    '';
     package = builtins.fromJSON (builtins.readFile ./package.json);
     inherit (package) version;
     gitRev = self.rev or self.dirtyRev or "dirty";
@@ -240,7 +252,7 @@
       in {
         install-git-hooks = {
           type = "app";
-          program = "${pkgs.writeShellScript "install-git-hooks" self.checks.${system}.pre-commit-check.shellHook}";
+          program = "${pkgs.writeShellScript "install-git-hooks" (installHooks system)}";
         };
       }
     );
@@ -281,7 +293,7 @@
             ]
             ++ preCommitCheck.enabledPackages;
           shellHook = ''
-            ${preCommitCheck.shellHook}
+            ${installHooks system}
             export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
           '';
         };

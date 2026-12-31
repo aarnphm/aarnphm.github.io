@@ -9,8 +9,15 @@ import { parseArgs } from 'node:util'
 const directory = path.dirname(fileURLToPath(import.meta.url))
 const command = process.argv[2]
 const usage =
-  'usage: node quartz/scripts/lfs-assets.mjs audit|stage-images|upload-images|hydrate|verify-hydration [--repo PATH] [--report PATH]'
-const commands = new Set(['audit', 'stage-images', 'upload-images', 'hydrate', 'verify-hydration'])
+  'usage: node quartz/scripts/lfs-assets.mjs audit|stage-images|upload-images|hydrate|hydrate-deploy|verify-hydration [--repo PATH] [--report PATH]'
+const commands = new Set([
+  'audit',
+  'stage-images',
+  'upload-images',
+  'hydrate',
+  'hydrate-deploy',
+  'verify-hydration',
+])
 const imageExtensions = new Set([
   '.jpg',
   '.jpeg',
@@ -24,6 +31,22 @@ const imageExtensions = new Set([
 const roots = ['content/thoughts/images', 'content/hinterland/app']
 const required =
   'quartz/runtime/native/packs/**,content/triathlon/wind/**/*.json,content/thoughts/images/**,content/hinterland/app/**'
+// The deploy checkout's selection, independent of per-clone fetch settings.
+const deployInclude = [
+  required,
+  'content/letters/**',
+  'content/posts/**',
+  'content/hinterland/self/**',
+  'content/stream.md',
+  'content/thoughts/Summer fellows.md',
+  'content/thoughts/joininteract.md',
+  'content/thoughts/Borealis.md',
+  'content/thoughts/anthropic safety fellow.md',
+  'content/thoughts/KV connector.md',
+  'content/thoughts/external-kv-connector-design.md',
+  'content/thoughts/external-kv-impl-plan.md',
+  '*.ipynb',
+].join(',')
 
 function run(repo, executable, args, options = {}) {
   return execFileSync(executable, args, {
@@ -39,6 +62,26 @@ function run(repo, executable, args, options = {}) {
 
 function git(repo, args, options) {
   return run(repo, 'git', args, options)
+}
+
+function hydrateDeploy(repo) {
+  const selection = [`--include=${deployInclude}`, '--exclude=']
+  git(repo, ['lfs', 'pull', ...selection])
+  const { files } = JSON.parse(git(repo, ['lfs', 'ls-files', '--json', ...selection]))
+  // LFS also reports checkout=false for edited files whose size changed.
+  const unresolved = files.filter(({ name }) => {
+    const file = path.join(repo, name)
+    return (
+      statSync(file).size < 1024 &&
+      readFileSync(file, 'utf8').startsWith('version https://git-lfs.github.com/spec/v1\n')
+    )
+  })
+  if (unresolved.length) {
+    throw new Error(
+      `Unresolved deploy LFS pointers: ${unresolved.map(file => file.name).join(', ')}`,
+    )
+  }
+  return { status: 'passed', files: files.length }
 }
 
 function validate(repo) {
@@ -196,7 +239,8 @@ try {
   } else if (command === 'hydrate') {
     git(repo, ['lfs', 'pull', `--include=${required}`, '--exclude='])
     result = audit(repo)
-  } else if (command === 'verify-hydration') result = verifyHydration(repo)
+  } else if (command === 'hydrate-deploy') result = hydrateDeploy(repo)
+  else if (command === 'verify-hydration') result = verifyHydration(repo)
   else result = audit(repo)
   result = { command, repo, ...result }
   const json = JSON.stringify(result, null, 2) + '\n'
