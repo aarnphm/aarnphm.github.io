@@ -13,6 +13,7 @@ import { formulasAndMemory } from './formulas-memory.mjs'
 import { liveConnection } from './live.mjs'
 import { mentions } from './mentions.mjs'
 import { personalities } from './personas.mjs'
+import { primers } from './primer.mjs'
 import { compareMemory, spendingLimits } from './spend.mjs'
 import { tasks } from './tasks.mjs'
 import { webAndMedia } from './web-media.mjs'
@@ -169,6 +170,7 @@ try {
   await liveConnection({ check, reply, until, polls, instagram, gemini, admin })
   await formulasAndMemory({ check, reply, until, polls, instagram, gemini, admin })
   await compareMemory({ check, admin, gemini })
+  await primers({ check, reply, until, polls, admin, instagram, gemini })
   await events({ check, reply, polls, url, instagram, gemini })
   await tasks({ check, reply, until, polls, instagram, gemini, admin })
   await personalities({ check, reply, polls, url, instagram, gemini, admin })

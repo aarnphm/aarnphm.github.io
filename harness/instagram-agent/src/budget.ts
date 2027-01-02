@@ -12,8 +12,15 @@ export type HelperPurpose =
   | 'media'
   | 'url'
   | 'export'
+  | 'primer'
 export type AnswerPurpose = 'answer' | 'scheduled' | 'dry-run'
-export type Variant = 'control' | 'full' | 'compact'
+/**
+ * How an answer gets its memory. `primed` is what people get: the short summary, sent ahead once.
+ * The others put everything in the question, to compare: `compact` with the same summary, `full`
+ * with a longer one, and `control` with the longer one in the old order.
+ */
+export const VARIANTS = ['primed', 'compact', 'full', 'control'] as const
+export type Variant = (typeof VARIANTS)[number]
 export type MeterKey = {
   purpose: HelperPurpose | AnswerPurpose
   model: string

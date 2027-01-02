@@ -204,7 +204,11 @@ export async function spendingLimits({ check, admin, gemini, instagram, reply })
           total_input_tokens: Math.floor((today.limitUsd - today.usd - 0.195) / 0.0000015),
           total_output_tokens: 0,
         }
-        await admin('POST', '/ask', JSON.stringify({ username: 'hana', request: 'almost there' }))
+        await admin(
+          'POST',
+          '/ask',
+          JSON.stringify({ username: 'hana', request: 'almost there', variant: 'full' }),
+        )
         gemini.usage = usage
         const count = gemini.calls.length
         assert.match((await reply(instagram.mention('3', 'ultrathink expensive'))).text, /budget/i)

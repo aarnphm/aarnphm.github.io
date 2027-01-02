@@ -2,6 +2,7 @@ import type { MediaFile } from './answer/opener'
 import type { ImportedMessage } from './chat/store'
 import type { AgentEnv } from './env'
 import { ChatAgent } from './agent'
+import { VARIANTS } from './budget'
 
 export { ChatAgent }
 
@@ -68,11 +69,11 @@ export default {
       const {
         username,
         request: question,
-        variant = 'full',
+        variant = 'primed',
       } = await request.json<Record<string, string>>()
-      if (variant !== 'full' && variant !== 'compact' && variant !== 'control')
-        return Response.json({ error: 'unknown history view' }, { status: 400 })
-      return Response.json(await chat(env).dryRun(String(username), String(question), variant))
+      const view = VARIANTS.find(name => name === variant)
+      if (!view) return Response.json({ error: 'unknown history view' }, { status: 400 })
+      return Response.json(await chat(env).dryRun(String(username), String(question), view))
     }
     if (route === 'POST /import') {
       return Response.json(await chat(env).importHistory(await request.json<ImportedMessage[]>()))

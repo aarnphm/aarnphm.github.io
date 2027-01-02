@@ -117,7 +117,7 @@ export class Answers {
         tasks: this.tasks.csv(),
         tools: [...this.tasks.tools(sender, job.message_id), this.reactions.tool()],
         purpose: task ? 'scheduled' : 'answer',
-        variant: 'full',
+        variant: 'primed',
       }
       if (!task && !job.attempts && isUltra(command.text)) {
         request.onStart = async () => {
@@ -258,7 +258,7 @@ export class Answers {
 
   private async think(instagram: InstagramClient, request: Request, payer: string) {
     const began = Date.now()
-    const { parts, sources, turns, lookups, timings, spent } = await think(
+    const { parts, sources, variant, turns, lookups, timings, spent } = await think(
       this.deps,
       instagram,
       request,
@@ -266,7 +266,7 @@ export class Answers {
     this.deps.budget.countAnswer(payer, spent.usd)
     const details = {
       purpose: request.purpose,
-      variant: request.variant,
+      variant,
       at: began,
       ms: Date.now() - began,
       turns,

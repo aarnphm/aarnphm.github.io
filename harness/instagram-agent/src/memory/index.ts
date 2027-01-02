@@ -62,6 +62,15 @@ export class Memory {
     return this.tree.view(variant)
   }
 
+  /** The summary for a primer, and what was added to it since. */
+  settled() {
+    return this.tree.settled()
+  }
+
+  newer(until: number) {
+    return this.tree.since(until)
+  }
+
   voice() {
     return this.store.get('voice')?.text ?? null
   }

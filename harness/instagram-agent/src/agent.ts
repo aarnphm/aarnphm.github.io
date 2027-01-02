@@ -3,6 +3,7 @@ import type { AgentEnv } from './env'
 import type { ChatMessage, Thread } from './instagram/data'
 import { Answers } from './answer'
 import { describeFiles, type MediaFile } from './answer/opener'
+import { Primers } from './answer/primer'
 import { Budget, type Variant } from './budget'
 import { DEFAULT_NAME, isAddressed, type Self } from './chat/commands'
 import { type ImportedMessage, Store } from './chat/store'
@@ -63,7 +64,9 @@ export class ChatAgent extends DurableObject<AgentEnv> {
       20 * this.active(),
     )
     const { store, budget, memory, live } = this
-    this.answers = new Answers({ env, store, budget, memory, at }, this.outbox, live, storage)
+    const primers = new Primers(storage.sql, memory)
+    const deps = { env, store, budget, memory, primers, at }
+    this.answers = new Answers(deps, this.outbox, live, storage)
   }
 
   /** Called by cron. New cookies clear a halt; a pause lasts until /resume. */

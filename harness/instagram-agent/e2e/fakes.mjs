@@ -230,6 +230,12 @@ export async function fakeInstagram() {
   return Object.assign(chat, server)
 }
 
+const said = call =>
+  call.input
+    .filter(step => step.type === 'user_input')
+    .map(step => step.content[0].text)
+    .join('\n\n')
+
 export async function fakeGemini() {
   const gemini = {
     /** One entry per turn: the [name, arguments] calls to make before answering. */
@@ -240,11 +246,14 @@ export async function fakeGemini() {
     /** Calls that read one page or file, and whether pages open. */
     reads: [],
     pagesOpen: true,
-    /** The first message the model gets, and what each tool returned in the newest request. */
-    first: () => gemini.calls.at(-1).input[0].content[0].text,
+    /** Exchanges sent ahead of the questions, and what goes wrong with the next: 'failed' or 'lookup'. */
+    primers: [],
+    primer: null,
+    /** What the model gets to read before it starts, and what each tool returned in the newest request. */
+    first: () => said(gemini.calls.at(-1)),
     results: () =>
       gemini.calls
-        .findLast(call => !call.input[0].content[0].text.includes(': (scheduled task'))
+        .findLast(call => !said(call).includes(': (scheduled task'))
         .input.filter(step => step.type === 'function_result')
         .map(step => step.result[0].text),
     calls: [],
@@ -315,9 +324,22 @@ export async function fakeGemini() {
       const steps = call.tools ? [page, output] : [output]
       return response.end(JSON.stringify({ steps, usage: gemini.usage }))
     }
+    if (call.input.length === 1 && said(call).endsWith('Reply only: ready')) {
+      gemini.primers.push(call)
+      if (gemini.primer === 'failed') {
+        response.writeHead(503)
+        return response.end('{}')
+      }
+      const ready =
+        gemini.primer === 'lookup'
+          ? { type: 'function_call', id: 'early', name: 'zoom', arguments: {} }
+          : { type: 'model_output', content: [{ type: 'text', text: 'ready' }] }
+      const thought = { type: 'thought', signature: `primer-${gemini.primers.length}` }
+      return response.end(JSON.stringify({ steps: [thought, ready], usage: gemini.usage }))
+    }
     gemini.calls.push(call)
     if (gemini.nonsense.length) return response.end(gemini.nonsense.shift())
-    const task = call.input[0].content[0].text.includes(': (scheduled task')
+    const task = said(call).includes(': (scheduled task')
     if (gemini.failures > 0 || (gemini.failTasks && task)) {
       if (!task) gemini.failures--
       response.writeHead(503)

@@ -5,7 +5,7 @@
 #   insta-agent deploy [--fast]    check, deploy and restart (--fast skips the checks)
 #   insta-agent log [username]      newest 1,000 saved messages
 #   insta-agent poll [--once] [--json]   follow messages, thinking, tools and problems as they happen
-#   insta-agent ask <username> <text> [control|full|compact]   what it would answer that person, without posting
+#   insta-agent ask <username> <text> [primed|compact|full|control]   what it would answer that person, without posting
 #   insta-agent persona [name]      who it can be, or who answers when nobody says a name
 #   insta-agent persona push [name]   upload personas/<name>.md, or all of them; also: show, remove <name>
 #   insta-agent import <folder>     add older history from an Instagram data export (JSON)
@@ -31,7 +31,7 @@ ask() {
   local body
   body="$(mktemp)"
   python3 -c 'import json, sys; print(json.dumps({"username": sys.argv[1], "request": sys.argv[2], "variant": sys.argv[3]}))' \
-    "${1:?username of the person asking}" "${2:?what they ask}" "${3:-full}" > "$body"
+    "${1:?username of the person asking}" "${2:?what they ask}" "${3:-primed}" > "$body"
   call POST /ask 240 "$body" | save_pictures
   rm -f "$body"
 }

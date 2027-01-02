@@ -10,6 +10,10 @@ const EMOJI_EVERY = 5
 export const MAX_PART = 950
 const MAX_PARTS = 4
 
+/** What the bot wrote itself, which changes about once a day. */
+export const knowledge = (reference: string | null, about: string) =>
+  `reference.md\n${reference ?? '(nothing yet)'}\n\nabout.csv\n${about}`
+
 /** Where the model starts: small CSV tables, then the request. It looks up the rest itself. */
 export function buildInput(options: {
   variant?: Variant
@@ -21,7 +25,9 @@ export function buildInput(options: {
   edited: boolean
   quiet: boolean
   quoted: { sender: string; text: string; media: number | null } | undefined
+  /** The summary, or only its newest lines when a primer has the rest. */
   summary: string
+  primed?: boolean
   notes: string
   tasks: string
   reference: string | null
@@ -63,10 +69,12 @@ export function buildInput(options: {
         ]
       : []),
   ]
-  const history = summary && `chat.csv (older messages, up to the last time in it)\n${summary}`
+  const title = options.primed
+    ? 'chat.csv, newer lines'
+    : 'chat.csv (older messages, up to the last time in it)'
+  const history = summary && `${title}\n${summary}`
   const saved = `notes.csv\n${notes}`
-  const page = `reference.md\n${reference ?? '(nothing yet)'}`
-  const profiles = `about.csv\n${about}`
+  const learned = knowledge(reference, about)
   const schedule = tasks && `tasks.csv\n${tasks}`
   const days = `days.csv\n${log.daysCsv()}`
   const people = `people.csv\n${log.peopleCsv(members)}`
@@ -75,8 +83,8 @@ export function buildInput(options: {
   // and changing activity counts so consecutive questions can reuse the longest prefix.
   const sections =
     options.variant === 'control'
-      ? [history, current, people, page, profiles, saved, schedule, days]
-      : [saved, page, profiles, history, schedule, days, people, current]
+      ? [history, current, people, learned, saved, schedule, days]
+      : [saved, !options.primed && learned, history, schedule, days, people, current]
   return [
     ...sections.filter(Boolean),
     `recent.csv (the newest messages only)\n${log.recentCsv(RECENT)}`,

@@ -43,7 +43,7 @@ case $state in
         ;;
       log | ask)
         if [[ $line[1] == ask && CURRENT -eq 4 ]]; then
-          _values 'prompt variant' 'control' 'full' 'compact'
+          _values 'prompt variant' 'primed' 'compact' 'full' 'control'
           return
         fi
         ((CURRENT == 2)) || return

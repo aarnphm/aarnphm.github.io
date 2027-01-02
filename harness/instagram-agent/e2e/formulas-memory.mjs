@@ -204,7 +204,11 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
   await check('the summary covers the whole chat, and zooming reaches every message', async () => {
     const lines = csv => [...csv.matchAll(/^(\d+)\/(-?\d+),(.+?) to (.+?),/gm)]
     const span = ([, level, i]) => [i * 2 ** level, (Number(i) + 1) * 2 ** level]
-    await dry('hi')
+    await admin(
+      'POST',
+      '/ask',
+      JSON.stringify({ username: 'hana', request: 'hi', variant: 'full' }),
+    )
     const [, view] = /(?:^|\n\n)chat\.csv[^\n]*\n([\s\S]*?)\n\n/.exec(gemini.first())
     assert.equal((await admin('GET', '/memory')).tree.join('\n'), view)
     const rows = lines(view)
@@ -236,7 +240,7 @@ export async function formulasAndMemory({ check, reply, until, polls, instagram,
   })
   await check('changing the asker reuses the complete stored-memory prefix', async () => {
     const ask = async (username, request) => {
-      await admin('POST', '/ask', JSON.stringify({ username, request }))
+      await admin('POST', '/ask', JSON.stringify({ username, request, variant: 'full' }))
       return gemini.calls.at(-1)
     }
     const before = await ask('hana', 'who was there last month?')

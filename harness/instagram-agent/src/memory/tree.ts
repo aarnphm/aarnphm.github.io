@@ -14,6 +14,8 @@ export const LEAF = 32
 const MAX_LINE = 480
 /** Lines the view keeps at each level before it moves to broader ones. */
 const PER_LEVEL = { full: 6, compact: 2 }
+/** How far back to look for a view in which every line is written. */
+const UNSETTLED = 8
 /** Requests at once. A Worker can wait for six. */
 const TOGETHER = 5
 
@@ -89,24 +91,44 @@ export class Tree {
   }
 
   /** The whole chat, oldest first: broad lines for long ago, finer ones for lately. */
-  view(variant: Variant) {
-    const lines = this.lines(variant)
+  view(variant: Variant, until?: number) {
+    return this.rows(this.lines(variant, until))
+  }
+
+  /** The newest short view without a line that is still being written, and the leaf it ends before. */
+  settled() {
+    const { last } = this.ends()
+    const newest = last ? last.i + 1 : 0
+    const ends = Array.from({ length: UNSETTLED }, (_, n) => newest - n)
+    const until = ends.find(end => !this.lines('compact', end).includes(null)) ?? newest
+    return { until, csv: this.view('compact', until) }
+  }
+
+  /** The leaves from `start` on, one line each. */
+  since(start: number) {
+    const leaves = this.nodes('level = 0 AND i >= ? ORDER BY i', start)
+    return { count: leaves.length, csv: this.rows(leaves.map(leaf => (leaf.text ? leaf : null))) }
+  }
+
+  private rows(lines: (Node | null)[]) {
     // Stretches that are not written yet share one row.
     const rows = lines.filter((node, n) => node?.text || lines[n - 1]?.text || n === 0)
     return rows.length ? this.csv(rows.map(node => node ?? { text: null })) : ''
   }
 
-  private lines(variant: Variant = 'full') {
+  private lines(variant: Variant = 'full', until?: number) {
     const { first, last } = this.ends()
     if (!first || !last) return []
     const lines: (Node | null)[] = []
-    let end = last.i + 1
+    let end = until ?? last.i + 1
     for (let level = 0; end > first.i; level++) {
       const size = 2 ** level
       const start = Math.max(
         first.i,
         Math.floor(
-          (end - PER_LEVEL[variant === 'compact' ? 'compact' : 'full'] * size) / (2 * size),
+          (end -
+            PER_LEVEL[variant === 'compact' || variant === 'primed' ? 'compact' : 'full'] * size) /
+            (2 * size),
         ) *
           2 *
           size,

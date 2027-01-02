@@ -7,6 +7,7 @@ import type { InstagramClient } from '../instagram/client'
 import type { Part } from '../instagram/outbox'
 import type { Memory } from '../memory'
 import type { Clock } from '../text'
+import type { Primers } from './primer'
 import { nicknameTool, queryTool, searchTool } from '../chat/tools'
 import { Gemini } from '../gemini'
 import { type Tool, toolbox } from '../tool'
@@ -18,7 +19,14 @@ import { systemPrompt } from './prompt'
 import { namePages, type Receipt, sourceList } from './sources'
 import { isUltra, withoutUltra } from './ultra'
 
-export type Deps = { env: AgentEnv; store: Store; budget: Budget; memory: Memory; at: Clock }
+export type Deps = {
+  env: AgentEnv
+  store: Store
+  budget: Budget
+  memory: Memory
+  primers: Primers
+  at: Clock
+}
 export type Request = {
   self: Self
   persona: Persona | undefined
@@ -43,7 +51,7 @@ export type Request = {
 /** Works out the answer to one request, as the messages to send. */
 export async function think(deps: Deps, instagram: InstagramClient, request: Request) {
   const { env, store, budget, memory, at } = deps
-  const { self, asker, quoted, purpose, variant } = request
+  const { self, asker, quoted, purpose } = request
   const gemini = new Gemini(env, budget, request.persona)
   const log = store.chatLog(request.until, self)
   const asked = [...linksIn(request.text), ...linksIn(quoted?.text ?? '')]
@@ -64,11 +72,19 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
           ...request.tools,
         ]),
   ]
+  const box = toolbox(tools, env.WEB_SEARCH === 'on')
+  const system = systemPrompt(self, store.prompt(), memory.voice(), request.persona)
+  const ultra = isUltra(request.text)
+  // Rare kinds of requests have their own prompt, and a primer pays off from the second question.
+  const wanted = request.variant === 'primed' && !ultra && purpose !== 'scheduled'
+  const primer = wanted ? await deps.primers.open(gemini, { system, tools: box.definitions }) : null
+  const variant = primer || request.variant !== 'primed' ? request.variant : 'compact'
   const { text, citations, searches, turns, lookups, timings } = await gemini.converse({
     purpose,
     variant,
     onStart: request.onStart,
-    system: systemPrompt(self, store.prompt(), memory.voice(), request.persona),
+    system,
+    before: primer?.steps ?? [],
     input: buildInput({
       variant,
       log,
@@ -79,20 +95,21 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
       edited: request.edited,
       quiet: request.quiet,
       quoted: quoted && { ...quoted, media: store.mediaId(quoted.id) },
-      summary: memory.summary(variant),
+      summary: primer ? primer.newer : memory.summary(variant),
+      primed: !!primer,
       notes: memory.notesCsv(),
       tasks: request.tasks,
       about: memory.people.csv(),
       reference: memory.reference.text(),
       at,
     }),
-    tools: toolbox(tools, env.WEB_SEARCH === 'on'),
-    ultra: isUltra(request.text),
+    tools: box,
+    ultra,
   })
   // How the prompt lets it stay quiet. No parts means nothing is sent.
   if (/^\W*PASS\W*$/.test(text)) {
     const none = async () => null
-    return { parts: [], sources: none, turns, lookups, timings, spent: gemini.spent }
+    return { parts: [], sources: none, variant, turns, lookups, timings, spent: gemini.spent }
   }
   const naming = namePages(citations)
   // The names take seconds, so the answer waits for them only when it has a link to check.
@@ -106,5 +123,5 @@ export async function think(deps: Deps, instagram: InstagramClient, request: Req
     const list = sourceList(shown, MAX_PART)
     return list ? { list, receipt: { searches, results: citations, shown } } : null
   }
-  return { parts, sources, turns, lookups, timings, spent: gemini.spent }
+  return { parts, sources, variant, turns, lookups, timings, spent: gemini.spent }
 }

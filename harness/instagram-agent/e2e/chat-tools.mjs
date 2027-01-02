@@ -96,19 +96,14 @@ export async function chatTools({ check, reply, polls, instagram, gemini, admin 
     assert.equal(gemini.calls.length, from + 3)
     assert.deepEqual(two.slice(0, one.length), one)
     assert.deepEqual(three.slice(0, two.length), two)
+    // Whatever came before the question stays in front of it.
+    const added = two.slice(one.length)
     assert.deepEqual(
-      two.map(step => step.type),
-      [
-        'user_input',
-        'thought',
-        'function_call',
-        'function_call',
-        'function_result',
-        'function_result',
-      ],
+      added.map(step => step.type),
+      ['thought', 'function_call', 'function_call', 'function_result', 'function_result'],
     )
-    assert.match(two[1].signature, /^signed-/)
-    assert.deepEqual([two[4].call_id, two[5].call_id], [two[2].id, two[3].id])
+    assert.match(added[0].signature, /^signed-/)
+    assert.deepEqual([added[3].call_id, added[4].call_id], [added[1].id, added[2].id])
     const { turns, lookups } = (await admin('GET', '/status')).lastAnswer
     assert.deepEqual([turns, lookups.length], [3, 3])
   })

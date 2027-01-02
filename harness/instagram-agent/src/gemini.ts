@@ -29,6 +29,8 @@ const MAX_TURNS = 10
 /** After this long the model has to answer with what it has. */
 const MAX_MS = 60_000
 const TRIES = 3
+/** A primer only saves money, so an answer does not wait long for one. */
+const PRIMER_TIMEOUT_MS = 15_000
 
 export class GeminiError extends Error {
   constructor(
@@ -86,8 +88,8 @@ const said = (text: string) => ({ type: 'user_input', content: [{ type: 'text', 
 
 /** Every call is charged to the budget here, so no caller has to remember it. */
 export class Gemini {
-  private model: string
-  private thinking: string
+  readonly model: string
+  readonly thinking: string
   readonly spent: Usage = { usd: 0, input: 0, cached: 0, output: 0 }
 
   constructor(
@@ -105,6 +107,8 @@ export class Gemini {
    */
   async converse(request: {
     system: string
+    /** An earlier exchange that this one continues. */
+    before: object[]
     input: string
     tools: Toolbox
     ultra: boolean
@@ -115,7 +119,7 @@ export class Gemini {
     const thinking = request.ultra && this.thinking !== 'xhigh' ? 'high' : this.thinking
     const hard = thinking === 'high' || thinking === 'xhigh'
     const effort = hard ? HARD : { tokens: 8192, timeout: TIMEOUT_MS, ms: MAX_MS }
-    const steps: object[] = [said(request.input)]
+    const steps: object[] = [...request.before, said(request.input)]
     const lookups: Lookup[] = []
     const searches: string[] = []
     const timings: number[] = []
@@ -195,6 +199,40 @@ export class Gemini {
     }
   }
 
+  /**
+   * Sends the start of later conversations once, and returns the steps they have to begin with.
+   * Everything but the input must be the same as in `converse`, or nothing is reused.
+   */
+  async prime(request: { system: string; tools: object[]; text: string }) {
+    const input = said(request.text)
+    const body = {
+      input: [input],
+      tools: request.tools,
+      system_instruction: request.system,
+      generation_config: {
+        thinking_level: this.thinking,
+        max_output_tokens: 8192,
+        tool_choice: 'auto',
+      },
+    }
+    const reply = await this.interact(
+      body,
+      {
+        purpose: 'primer',
+        model: this.model,
+        thinking: this.thinking,
+        phase: 'single',
+        variant: 'single',
+      },
+      this.estimate(JSON.stringify(body).length, 8192),
+      PRIMER_TIMEOUT_MS,
+      1,
+    )
+    // A lookup would need a result, so only a finished reply can be continued.
+    const finished = textOf(reply) && !reply.some(step => step.type === 'function_call')
+    return finished ? [input, ...reply] : null
+  }
+
   /** One question with no memory and no access to the chat. */
   async ask(request: {
     purpose: HelperPurpose
@@ -235,7 +273,13 @@ export class Gemini {
   }
 
   /** One turn. A busy model is asked again here, so an answer keeps the lookups it already made. */
-  private async interact(body: object, key: MeterKey, estimate: number, timeout = TIMEOUT_MS) {
+  private async interact(
+    body: object,
+    key: MeterKey,
+    estimate: number,
+    timeout = TIMEOUT_MS,
+    tries = TRIES,
+  ) {
     for (let attempt = 1; ; attempt++) {
       const release = this.reserve(key.purpose, estimate)
       try {
@@ -252,7 +296,7 @@ export class Gemini {
         }
         return result.steps ?? []
       } catch (error) {
-        if (!(error instanceof GeminiError) || !error.retryable || attempt >= TRIES) throw error
+        if (!(error instanceof GeminiError) || !error.retryable || attempt >= tries) throw error
       } finally {
         release()
       }

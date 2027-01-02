@@ -82,17 +82,23 @@ In the code, `record` and `warn` from `src/events.ts` add an event.
 
 ## Measuring prompt changes
 
-Live answers and scheduled tasks use `full`. Only the table description changed in Bob's system prompt. Persona and tools stay the same. The input starts with explicit saved notes, then the learned reference page, profiles and history. Counts, the clock and the question change near the end. Notes stay chat data. Each request reads the current notes from storage. There is no new local copy to invalidate.
+Google reuses an earlier request only when a new one continues it, with the model's own reply in it. Two questions that only start the same reuse nothing. So `src/answer/primer.ts` sends the part of the memory that rarely changes (the reference page, the notes about people and a short summary) once, as an exchange that ends in "ready". Every question then continues that exchange, and the shared part costs a twentieth.
+
+- Each prompt has its own primer, so each personality, model and thinking level does too.
+- Saved notes, tasks and newer summary lines come with the question, so they count at once.
+- A new primer is made when the reference page or a note about someone changes, or after 8 new summary lines.
+- Google keeps it for about a minute after the last use. After that a question costs the full price once, and no new primer is needed.
+- Without a primer, for "ultrathink" and for scheduled tasks, everything goes in the question.
 
 For an offline check, run `pnpm exec tsx harness/instagram-agent/e2e/prefix-eval.mjs` at the repository root. It compares identical fixtures to the pre-change revision. A longer shared prefix only makes more input eligible for reuse.
 
-For a paid comparison, the last argument of `insta-agent ask <username> "question" [control|full|compact]` selects the view:
+For a paid comparison, the last argument of `insta-agent ask <username> "question" [primed|compact|full|control]` selects the view:
 
-- `control` uses the original table order with today's system instructions.
-- `full` (default) moves the same data into the new order.
-- `compact` also shows fewer lines per summary level. The underlying messages, zoom IDs, saved notes and 40 recent messages stay available.
+- `primed` (default) is what people get.
+- `compact` puts the same short summary in the question, without a primer.
+- `full` has more summary lines, and `control` has those in the original order.
 
-Repeat the same set of distinct questions per view, alternating which view goes first across runs. Keep the asker, persona, model and thinking fixed. Compare `control` to `full` for prefix reuse, then `full` to `compact` for recall. Check voice, corrections to plans, exact quotes and unknown facts blind before comparing mean `usd` per completed preview. Each preview consumes budget, has fewer tools than a live reply, and may upload a formula image for validation.
+Repeat the same set of distinct questions per view, alternating which view goes first across runs. Keep the asker, persona, model and thinking fixed. Compare `compact` to `primed` for reuse, then `full` to `compact` for recall. Check voice, corrections to plans, exact quotes and unknown facts blind before comparing mean `usd` per completed preview. Each preview consumes budget, has fewer tools than a live reply, and may upload a formula image for validation.
 
 `meter` groups attempts by purpose, model, thinking, phase and view. The day starts at local midnight. `input` includes `cached`; `tool` is separate. `output` excludes `thought`. Check first-turn `cached / input` across matched groups. Include follow-ups in spend. Media and URL helpers have separate rows and are already included in each preview's total. Unknown attempts lack complete usage or are still pending. The old daily totals include pre-meter work.
 
