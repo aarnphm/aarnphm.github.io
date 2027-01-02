@@ -64,39 +64,43 @@ final class RouterModel: ObservableObject {
             defaultOutputID = defaultID
             master.configure(outputs: outputs, defaultID: defaultID, paused: paused)
             defaultOutputName = outputs.first { $0.id == defaultID }?.name ?? "Unavailable"
-            for site in SiteRouting.load().sites where !siteRules.contains(where: { $0.id == site.id }) {
-                siteRules.append(site)
-            }
             applications = try Hardware.applications()
-            for app in applications {
-                guard let host = app.siteHost, SiteRouting.validHost(host) else { continue }
-                if !siteRules.contains(where: { $0.id == host }) {
-                    siteRules.append(SiteRule(id: host, name: app.name, outputUID: "", outputName: "Normal output"))
-                }
-                if let old = assignments.first(where: { $0.id == app.id }),
-                   let index = siteRules.firstIndex(where: { $0.id == host }) {
-                    siteRules[index].outputUID = old.deviceUID
-                    siteRules[index].outputName = old.deviceName
-                    siteRules[index].volume = old.volume
-                    assignments.removeAll { $0.id == app.id }
-                    persist()
+            var migrated = Set<String>()
+            let published = publishSites { sites in
+                for app in applications {
+                    guard let host = app.siteHost, SiteRouting.validHost(host) else { continue }
+                    if !sites.contains(where: { $0.id == host }) {
+                        sites.append(SiteRule(id: host, name: app.name, outputUID: "", outputName: "Normal output"))
+                    }
+                    if let old = assignments.first(where: { $0.id == app.id }),
+                       let index = sites.firstIndex(where: { $0.id == host }) {
+                        sites[index].outputUID = old.deviceUID
+                        sites[index].outputName = old.deviceName
+                        sites[index].volume = old.volume
+                        migrated.insert(app.id)
+                    }
                 }
             }
-            publishSites()
+            if published, !migrated.isEmpty {
+                assignments.removeAll { migrated.contains($0.id) }
+                persist()
+            }
             reconcile()
         } catch { issue = error.localizedDescription; stopAll() }
     }
 
     func assignSite(_ site: SiteRule, uid: String) {
-        guard let index = siteRules.firstIndex(where: { $0.id == site.id }) else { return }
-        siteRules[index].outputUID = uid
-        siteRules[index].outputName = outputs.first { $0.uid == uid }?.name ?? "Normal output"
-        publishSites()
+        publishSites { sites in
+            guard let index = sites.firstIndex(where: { $0.id == site.id }) else { return }
+            sites[index].outputUID = uid
+            sites[index].outputName = outputs.first { $0.uid == uid }?.name ?? "Normal output"
+        }
     }
 
-    private func publishSites() {
+    @discardableResult
+    private func publishSites(_ edit: (inout [SiteRule]) -> Void = { _ in }) -> Bool {
         do {
-            try SiteRouting.save(SiteConfiguration(enabled: !paused && !sleeping, sites: siteRules))
+            siteRules = try SiteRouting.update(enabled: !paused && !sleeping, edit).sites
             siteStatuses = Dictionary(uniqueKeysWithValues: siteRules.map { site in
                 let status = SiteRouting.status(site.id)
                 let detail: String
@@ -106,7 +110,8 @@ final class RouterModel: ObservableObject {
                 else { detail = "Waiting for browser extension" }
                 return (site.id, detail)
             })
-        } catch { issue = error.localizedDescription }
+            return true
+        } catch { issue = error.localizedDescription; return false }
     }
 
     func setVolume(_ app: AudioApplication, percent: Double) {
@@ -126,9 +131,10 @@ final class RouterModel: ObservableObject {
     }
 
     func setSiteVolume(_ site: SiteRule, percent: Double) {
-        guard let index = siteRules.firstIndex(where: { $0.id == site.id }) else { return }
-        siteRules[index].volume = min(300, max(0, percent)) / 100
-        publishSites()
+        publishSites { sites in
+            guard let index = sites.firstIndex(where: { $0.id == site.id }) else { return }
+            sites[index].volume = min(300, max(0, percent)) / 100
+        }
     }
 
     func assign(_ app: AudioApplication, uid: String) {
@@ -233,6 +239,6 @@ final class RouterModel: ObservableObject {
         for observer in observers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         observers.removeAll()
         stopAll()
-        try? SiteRouting.save(SiteConfiguration(enabled: false, sites: siteRules))
+        _ = try? SiteRouting.update(enabled: false)
     }
 }

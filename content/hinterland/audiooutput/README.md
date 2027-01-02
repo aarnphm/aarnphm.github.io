@@ -39,9 +39,13 @@ just install-bridge
 4. Select its output in Audio Output.
 5. If device access is requested, approve it on the page. On Chromium versions without `selectAudioOutput`, output discovery requires microphone permission for that site. The extension immediately stops the microphone stream.
 
+Open the extension on an enabled site to adjust **Software volume** from 0–300% in 5% steps. **100%** resets it. The popup and desktop app share one level per hostname across tabs. Adjustments made while routing is paused or the app is closed apply when routing resumes.
+
 YouTube Music is enabled by default. For another HTTPS site, open the extension popup and choose **Enable on this site**. Permission is requested for that origin only. Web Audio graphs and cross-origin embedded players are not supported by this media-element implementation.
 
 Sites return to normal output when paused, when the bridge disconnects, or within ten seconds of the desktop app exiting. Browser device permission remains under the browser's site settings.
+
+Open site tabs share one native helper while routing is enabled. Closing the last tab stops it. When routing is paused or the desktop app is closed, an open site checks for a restart every ten seconds and releases the helper after each check. The extension popup uses one-shot requests. Reload the unpacked extension after updating its background script.
 
 ## Development
 
@@ -53,6 +57,8 @@ just install         # build and add the Applications launcher
 just icons           # regenerate the SVG, PNG, ICNS and menu-bar artwork
 just probe           # real tap + render check through two installed BlackHole devices
 python3 scripts/verify-bridge.py
+uv run --no-sync python scripts/verify-bridge-memory.py # 10,000 snapshots after warmup
+node scripts/verify-extension.mjs # isolated profile; requires Playwright with full Chromium
 ```
 
 The app is at `dist/Audio Output.app`. The build selects the sole available code-signing identity, or uses `AUDIOOUTPUT_SIGN_IDENTITY` when specified. A stable identity preserves the designated requirement across rebuilds. With multiple identities, select one explicitly. `AUDIOOUTPUT_SIGN_IDENTITY=-` opts into ad-hoc signing; each changed binary then needs renewed permissions. Local builds are not notarized.

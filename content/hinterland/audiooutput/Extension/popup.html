@@ -6,10 +6,21 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <h1>Audio Output</h1>
-    <p id="status">Connecting…</p>
-    <button id="enable">Enable on this site</button>
-    <p class="hint">Choose its output in the menu-bar app.</p>
+    <h1 id="site">Audio Output</h1>
+    <p id="status" role="status">Connecting…</p>
+    <button id="enable" hidden>Enable on this site</button>
+    <section id="volume" hidden>
+      <div class="level">
+        <label for="gain">Software volume</label>
+        <output id="percent" for="gain">100%</output>
+      </div>
+      <div class="controls">
+        <input id="gain" type="range" min="0" max="300" step="5" value="100" />
+        <button id="reset" aria-label="Reset software volume to 100%" title="Reset to 100%">
+          100%
+        </button>
+      </div>
+    </section>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

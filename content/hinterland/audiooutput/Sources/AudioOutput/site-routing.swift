@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 struct SiteRule: Codable, Identifiable, Equatable {
@@ -12,6 +13,7 @@ struct SiteRule: Codable, Identifiable, Equatable {
 struct SiteConfiguration: Codable {
     var enabled: Bool
     var sites: [SiteRule]
+    var heartbeat: Date?
 }
 
 struct SiteStatus: Codable {
@@ -36,16 +38,37 @@ enum SiteRouting {
         return configuration
     }
 
-    static func save(_ configuration: SiteConfiguration) throws {
+    // Both the menu-bar app and native messaging hosts edit sites. Lock a stable
+    // sibling because each atomic write replaces the configuration's inode.
+    static func update(
+        enabled: Bool? = nil, _ edit: (inout [SiteRule]) throws -> Void = { _ in }
+    ) throws -> SiteConfiguration {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let lockPath = directory.appendingPathComponent("sites.lock").path
+        let lock = open(lockPath, O_CREAT | O_RDWR | O_EXLOCK | O_CLOEXEC, 0o600)
+        guard lock >= 0 else { throw AudioFailure(message: "Cannot lock site settings.") }
+        defer { close(lock) }
+        var configuration = snapshot()
+        if let enabled {
+            configuration.enabled = enabled
+            configuration.heartbeat = Date()
+        }
+        try edit(&configuration.sites)
         try JSONEncoder().encode(configuration).write(to: configurationURL, options: .atomic)
+        return configuration
     }
 
     static func snapshot() -> SiteConfiguration {
         var configuration = load()
-        let attributes = try? FileManager.default.attributesOfItem(atPath: configurationURL.path)
-        let modified = attributes?[.modificationDate] as? Date
-        if modified == nil || Date().timeIntervalSince(modified ?? .distantPast) > 10 { configuration.enabled = false }
+        guard configuration.enabled else { return configuration }
+        // Preserve a legacy desktop heartbeat before a popup edit replaces the file.
+        if configuration.heartbeat == nil {
+            let attributes = try? FileManager.default.attributesOfItem(atPath: configurationURL.path)
+            configuration.heartbeat = attributes?[.modificationDate] as? Date
+        }
+        if Date().timeIntervalSince(configuration.heartbeat ?? .distantPast) > 10 {
+            configuration.enabled = false
+        }
         return configuration
     }
 
